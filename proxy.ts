@@ -23,6 +23,13 @@ export async function proxy(request: NextRequest) {
 
   const authResponse = await (pathname.startsWith("/admin") ? protectAdminWithNeonAuth : pathname.startsWith("/counselor") ? protectCounselorWithNeonAuth : protectWithNeonAuth)(request);
   if (authResponse.headers.has("location")) {
+    // Keep the originally requested protected page so a successful sign-in
+    // returns the user to Companion AI (or whichever page they opened).
+    const loginUrl = new URL(authResponse.headers.get("location")!, request.url);
+    if (!loginUrl.searchParams.has("redirectTo")) {
+      loginUrl.searchParams.set("redirectTo", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+      authResponse.headers.set("location", loginUrl.toString());
+    }
     return authResponse;
   }
 

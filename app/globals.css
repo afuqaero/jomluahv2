@@ -12,7 +12,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-plus-jakarta);
   --font-display: var(--font-plus-jakarta);
-  --font-journal: var(--font-caveat);
+  --font-journal: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
 }
 
 @media (prefers-color-scheme: dark) {

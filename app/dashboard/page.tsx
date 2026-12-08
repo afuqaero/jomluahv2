@@ -174,7 +174,7 @@ export default function StudentDashboard() {
   const [modalReadOnly, setModalReadOnly] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [displayName, setDisplayName] = useState<string>("there");
+  const [displayName, setDisplayName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEncryptionReady, setIsEncryptionReady] = useState(false);
   const [encryptionPassword, setEncryptionPassword] = useState("");
@@ -262,18 +262,20 @@ export default function StudentDashboard() {
       }
       setUser(session.user);
       setUserId(session.user.id);
+      // Resolve the greeting name as soon as auth is available. Encryption
+      // restoration and diary loading can take a moment and should not leave
+      // the UI showing the fallback name in the meantime.
+      const name =
+        session.user.name ||
+        session.user.email?.split("@")[0] ||
+        "there";
+      setDisplayName(name);
       const canUnlock = await restoreChatEncryptionKey(session.user.id);
       if (!canUnlock) {
         setIsLoading(false);
         return;
       }
       setIsEncryptionReady(true);
-      // Neon Auth stores the display name directly on the user record.
-      const name =
-        session.user.name ||
-        session.user.email?.split("@")[0] ||
-        "there";
-      setDisplayName(name);
       // Fetch real entries from DB — empty array if none yet
       await loadDiaryEntries(session.user.id);
 
@@ -1124,7 +1126,7 @@ export default function StudentDashboard() {
                   )}
                 </div>
                 <h1 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-tight leading-tight">
-                  {greeting}, <span className="font-extrabold text-[#6366F1] drop-shadow-[0_0_20px_rgba(99,102,241,0.2)]">{displayName}</span>
+                  {greeting}{displayName ? <>, <span className="font-extrabold text-[#6366F1] drop-shadow-[0_0_20px_rgba(99,102,241,0.2)]">{displayName}</span></> : null}
                 </h1>
               </div>
 

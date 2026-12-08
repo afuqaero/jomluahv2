@@ -1,6 +1,6 @@
 # JomLuah RAG Precision and Latency Diagnostics
 
-- Run ID: `jl-rag20-be1ce5ca-9618-4e0d-b688-3f25aae55a0c`
+- Run ID: `jl-rag20-81610cb9-252b-40c5-9c05-806c3632d4ea`
 - Mode: real Qwen provider + isolated Neon Data API; synthetic journals only
 - Real queries executed: 0 (original 20 plus 8 added diagnostics)
 - Qwen provider calls: 0 (fixture batch + per-question embeddings; sanitized trace in JSON)

@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { createRouteNeonClient } from "../../../lib/serverNeon";
+import { callChatProvider } from "../../../lib/chatProviderClient";
+
+export async function POST(request: Request) {
+  const neon = await createRouteNeonClient();
+  const { data: { user } } = await neon.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json().catch(() => ({}));
+  const messages = Array.isArray(body?.messages)
+    ? body.messages
+      .filter((message: unknown): message is { sender: string; text: string } => (
+        !!message && typeof message === "object" &&
+        (message as { sender?: unknown }).sender !== undefined &&
+        typeof (message as { text?: unknown }).text === "string"
+      ))
+      .slice(-12)
+      .map((message: { sender: string; text: string }) => `${message.sender === "user" ? "User" : "JomLuah"}: ${message.text.slice(0, 1000)}`)
+      .join("\n")
+    : "";
+  if (!messages) return NextResponse.json({ error: "Conversation messages are required" }, { status: 400 });
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await callChatProvider([
+      {
+        role: "system",
+        content: "Create a short, accurate title for this emotional-support conversation. Return only 2-6 words, no quotes, no punctuation at the end, and do not use the user's name. Use the conversation's main topic, not a generic greeting.",
+      },
+      { role: "user", content: messages },
+    ], { purpose: "summary", maxTokens: 24 }, controller.signal);
+    const title = response.choices?.[0]?.message?.content?.trim().replace(/^['"`]+|['"`]+$/g, "").replace(/[.!?]+$/, "").slice(0, 80);
+    if (!title) return NextResponse.json({ error: "Could not generate a title" }, { status: 502 });
+    return NextResponse.json({ title });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not generate a title" }, { status: 502 });
+  } finally {
+    clearTimeout(timeout);
+  }
+}

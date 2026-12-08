@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense, useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Eye, EyeSlash } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
 import { unlockAndMigrateChat } from "../lib/chatEncryption";
@@ -42,9 +42,11 @@ function CuteRobotFace({ className }: { className?: string }) {
 }
 
 function LoginPageContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirectTo") || "/dashboard";
+  const requestedRedirect = searchParams.get("redirectTo");
+  const redirectTo = requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//")
+    ? requestedRedirect
+    : "/dashboard";
   const timedOut = searchParams.get("reason") === "timeout";
   const verified = searchParams.get("verified") === "true";
 
@@ -56,25 +58,71 @@ function LoginPageContent() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const isSigningInRef = useRef(false);
+  const hasStartedRedirectRef = useRef(false);
+
+  const redirectAfterAuthentication = (destination: string) => {
+    if (hasStartedRedirectRef.current) return;
+    hasStartedRedirectRef.current = true;
+
+    // Authentication happens through a fetch request, outside the Next router.
+    // A document navigation guarantees that the newly-set session/onboarding
+    // cookies reach the protected route instead of reusing stale router data.
+    window.location.replace(destination);
+  };
 
   // Redirect if already authenticated on mount
   useEffect(() => {
+    let isCurrent = true;
+
     const checkSession = async () => {
-      const { data } = await neon.auth.getSession();
-      if (data.session) {
+      try {
+        const { data } = await neon.auth.getSession();
+        if (!data.session || !isCurrent || isSigningInRef.current) return;
+
         setSuccessMsg("Already signed in! Redirecting...");
-        const { data: profile } = await neon.from("profiles")
+        if (document.cookie.split("; ").includes("jl_ob=1")) {
+          redirectAfterAuthentication(redirectTo);
+          return;
+        }
+
+        const { data: profile, error: profileError } = await neon.from("profiles")
           .select("role, onboarding_completed")
           .eq("id", data.session.user.id)
           .maybeSingle();
-        const destination = profile?.role === "admin" ? "/admin"
-          : profile?.role === "counselor" ? "/counselor"
-          : redirectTo;
-        setTimeout(() => router.push(destination), 1200);
+        if (!isCurrent) return;
+
+        if (profileError) {
+          console.error("Could not read the signed-in user's profile:", profileError);
+          redirectAfterAuthentication(redirectTo);
+          return;
+        }
+
+        if (profile?.role === "admin" || profile?.role === "counselor") {
+          document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+          redirectAfterAuthentication(profile.role === "admin" ? "/admin" : "/counselor");
+          return;
+        }
+
+        if (profile?.onboarding_completed) {
+          document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
+          redirectAfterAuthentication(redirectTo);
+          return;
+        }
+
+        redirectAfterAuthentication("/onboarding");
+      } catch (sessionError) {
+        if (!isCurrent) return;
+        console.error("Could not complete the existing-session redirect:", sessionError);
+        setErrorMsg("Your session is ready, but we could not open your account. Please try again.");
       }
     };
-    checkSession();
-  }, [router, redirectTo]);
+    void checkSession();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [redirectTo]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +136,7 @@ function LoginPageContent() {
       return;
     }
     setLoading(true);
+    isSigningInRef.current = true;
     setErrorMsg("");
     setSuccessMsg("");
 
@@ -95,47 +144,47 @@ function LoginPageContent() {
       const { data: signInData, error } = await neon.auth.signInWithPassword({ email, password });
       if (error) {
         setErrorMsg(error.message ?? "Unable to sign in");
-      } else {
-        // Read onboarding status once here → write lightweight cookie →
-        // middleware will use cookie only from now on (zero DB calls per request)
-        const signedInSession = signInData.session;
-        const userId = signedInSession?.user.id;
-        if (signedInSession && userId) {
-          await syncPendingProfile(signedInSession.user);
-          try {
-            const { data: profile } = await neon
-              .from("profiles")
-              .select("role, onboarding_completed")
-              .eq("id", userId)
-              .single();
-            if (profile?.role === "admin" || profile?.role === "counselor") {
-              document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-            } else if (profile?.onboarding_completed) {
-              document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
-            } else {
-              document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-            }
-            if (profile?.role !== "admin" && profile?.role !== "counselor") {
-              await unlockAndMigrateChat(userId, password, rememberChatOnDevice);
-            }
-            const destination = profile?.role === "admin" ? "/admin"
-              : profile?.role === "counselor" ? "/counselor"
-              : redirectTo;
-            setSuccessMsg("Signed in! Redirecting...");
-            setTimeout(() => router.push(destination), 800);
-            return;
-          } catch (profileErr) {
-            console.error("Error reading profile onboarding status:", profileErr);
-            document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-          }
-        }
-        setSuccessMsg("Signed in! Redirecting...");
-        setTimeout(() => router.push(redirectTo), 800);
+        return;
       }
+
+      // Read onboarding status once here → write lightweight cookie →
+      // middleware will use cookie only from now on (zero DB calls per request)
+      const signedInSession = signInData.session;
+      const userId = signedInSession?.user.id;
+      if (!signedInSession || !userId) {
+        throw new Error("Your account session could not be started. Please try again.");
+      }
+
+      await syncPendingProfile(signedInSession.user);
+      const { data: profile, error: profileError } = await neon
+        .from("profiles")
+        .select("role, onboarding_completed")
+        .eq("id", userId)
+        .single();
+      if (profileError || !profile) {
+        throw new Error("We could not prepare your account. Please try signing in again.");
+      }
+
+      if (profile.role === "admin" || profile.role === "counselor") {
+        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+      } else if (profile.onboarding_completed) {
+        document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
+      } else {
+        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+      }
+      if (profile.role !== "admin" && profile.role !== "counselor") {
+        await unlockAndMigrateChat(userId, password, rememberChatOnDevice);
+      }
+      const destination = profile.role === "admin" ? "/admin"
+        : profile.role === "counselor" ? "/counselor"
+        : profile.onboarding_completed ? redirectTo : "/onboarding";
+      setSuccessMsg("Signed in! Redirecting...");
+      redirectAfterAuthentication(destination);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "An unexpected error occurred");
     } finally {
       setLoading(false);
+      isSigningInRef.current = false;
     }
   };
 

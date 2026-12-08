@@ -63,7 +63,12 @@ This comprehensive documentation covers:
 *   **[JomLuah_Documentation.md](./JomLuah_Documentation.md)** — Core project specification and system architecture.
 *   **[JomLuah_Technical_Architecture.md](./JomLuah_Technical_Architecture.md)** — Current implementation architecture and runtime behavior.
 *   **[AI_IMPLEMENTATION_TODO.md](./AI_IMPLEMENTATION_TODO.md)** — Detailed AI completion and deployment checklist.
+*   **[PROJECT_CHECKLIST.md](./PROJECT_CHECKLIST.md)** — Active whole-project checklist, including PSM2 chapters, lecturer/Turnitin/submission deadlines, the IT presentation, UI/UX decisions, validation work, and known bugs.
 *   **[brainstorming_ideas.md](./brainstorming_ideas.md)** — Advanced engineering concepts under exploration (Cognitive Distortion Classifiers, Semantic Topic Clustering, and Distress Escalation UIs).
+
+### Current project priority
+
+The active checklist is the project-level source for unfinished work. As of 8 December 2026, PSM2 completion and submission work takes priority: finish the remaining chapters, review senior examples, submit the lecturer draft and Turnitin version this week, prepare the 9 December IT presentation, and submit the final documents on 15–16 December 2026.
 
 ---
 
@@ -180,7 +185,7 @@ All entries use Malaysia Time (`Asia/Kuala_Lumpur`, UTC+08:00). Newest entry sta
 
 #### Landing page redesign and design tooling
 
-* Made the selected interactive Design 1 landing page the main `/` page and removed the temporary Aurora and alternative landing-page previews. The anti-slop comparison preview remains available for reference.
+* Made the selected interactive Design 1 landing page the main `/` page and removed the obsolete alternative landing-page previews. The anti-slop comparison preview remains available for reference.
 * Reworked the hero with a looping Companion AI conversation, a two-dimensional cartoon room illustration, and a layout that keeps the student's face and hand visible beside the chat card.
 * Rebuilt the feature section around Companion AI, Private Journal, and Mood Spectrum using custom illustrated assets and vector icons instead of emoji-style graphics.
 * Added the anti-slop project skills and recorded the landing-page visual direction in `DESIGN.md`.
@@ -202,13 +207,11 @@ All entries use Malaysia Time (`Asia/Kuala_Lumpur`, UTC+08:00). Newest entry sta
 
 ### Monday, 19 October 2026 — 12:41 MYT
 
-#### Companion foundation, context controls, and Aurora design exploration
+#### Companion foundation and context controls
 
 * Completed the Neon production migration for the per-user conversation context profile and schema-verified it after application. Users can select Quick (8K), Balanced (16K default), or Deep (32K) working context budgets; the server enforces each budget with bounded recent history, rolling summaries, relevant private retrieval, safety instructions, and reply allowance.
 * Completed and locally verified the current production chat fixes: the DeepSeek runtime configuration, independent message-pane scrolling, stable dynamic viewport behavior, and removal of the unintended dark header strip.
 * Added the production chat-history experience: a collapsible secondary history area on desktop, a mobile slide-over, compact recent-session rows, and scrolling for older conversations.
-* Built interactive **temporary Aurora Companion** light and dark design previews for review. The previews include a dashboard return control, an animated companion state, reflection-history shelf, in-shelf scrolling, and a shelf collapse/reopen control.
-* Corrected the Aurora preview collapse behavior so the shelf slides away while the central companion area remains centred. The Aurora work is a design prototype only; it has not replaced the live `/chat` UI yet.
 * Confirmed secret values remain excluded from Git tracking. Credentials are never recorded in this change log.
 
 ### Monday, 19 October 2026 — 10:52 MYT

@@ -8,6 +8,9 @@ import {
   X,
   ArrowBendUpLeft,
   Trash,
+  PencilSimple,
+  Check,
+  XCircle,
   ThumbsUp,
   ThumbsDown
 } from "@phosphor-icons/react";
@@ -75,6 +78,9 @@ export default function ChatPage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [recentChats, setRecentChats] = useState<{ id: string; title: string; date: string; preview: string }[]>([]);
+  const [editingChatId, setEditingChatId] = useState<string | null>(null);
+  const [editingChatTitle, setEditingChatTitle] = useState("");
+  const manuallyRenamedChatIds = useRef(new Set<string>());
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [contextSummary, setContextSummary] = useState("");
   const [summaryMessageCount, setSummaryMessageCount] = useState(0);
@@ -182,6 +188,58 @@ export default function ChatPage() {
       }
     } catch (err) {
       console.error("Failed to delete chat session:", err);
+    }
+  };
+
+  const startRenameChat = (chat: { id: string; title: string }) => {
+    setEditingChatId(chat.id);
+    setEditingChatTitle(chat.title);
+  };
+
+  const cancelRenameChat = () => {
+    setEditingChatId(null);
+    setEditingChatTitle("");
+  };
+
+  const saveRenameChat = async (chatId: string) => {
+    const title = editingChatTitle.trim().slice(0, 80);
+    if (!title || !chatUserId) return;
+
+    try {
+      const { error } = await neon
+        .from("chat_sessions")
+        .update({ title: await encryptSessionText(chatUserId, title) })
+        .eq("id", chatId);
+      if (error) throw error;
+      setRecentChats((previous) => previous.map((chat) => (
+        chat.id === chatId ? { ...chat, title } : chat
+      )));
+      manuallyRenamedChatIds.current.add(chatId);
+      cancelRenameChat();
+    } catch (error) {
+      console.error("Failed to rename chat:", error);
+    }
+  };
+
+  const refreshConversationTitle = async (sessionId: string, conversation: Message[]) => {
+    if (conversation.length < 2 || !chatUserId || manuallyRenamedChatIds.current.has(sessionId)) return;
+    try {
+      const response = await fetch("/api/chat/title", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: conversation }),
+      });
+      if (!response.ok) return;
+      const { title } = await response.json() as { title?: string };
+      if (!title) return;
+      const { error } = await neon
+        .from("chat_sessions")
+        .update({ title: await encryptSessionText(chatUserId, title) })
+        .eq("id", sessionId);
+      if (error) return;
+      setRecentChats((previous) => previous.map((chat) => chat.id === sessionId ? { ...chat, title } : chat));
+    } catch (error) {
+      console.warn("Could not refresh conversation title:", error);
     }
   };
 
@@ -390,6 +448,8 @@ export default function ChatPage() {
         ));
       }
 
+      void refreshConversationTitle(sessionId, [...currentMessages, { id: botMsgId, sender: "bot", text: replyText, timestamp: getFormattedTime() }]);
+
       // Reload sidebar list to show updated preview
       const { data: { session } } = await neon.auth.getSession();
       if (session) {
@@ -532,7 +592,8 @@ export default function ChatPage() {
     const checkAuth = async () => {
       const { data: { session } } = await neon.auth.getSession();
       if (!session) {
-        router.replace("/login");
+        const returnPath = `${window.location.pathname}${window.location.search}`;
+        router.replace(`/login?redirectTo=${encodeURIComponent(returnPath)}`);
         return;
       }
       setIsAuthReady(true);
@@ -716,7 +777,24 @@ export default function ChatPage() {
           </p>
         ) : recentChats.map((chat, index) => (
           <div key={chat.id} className="w-full relative group animate-slide-in-item" style={{ animationDelay: `${Math.min(index, 9) * 45}ms` }}>
-            <button
+            {editingChatId === chat.id ? (
+              <div className={`min-h-15 p-3 rounded-2xl border flex items-center gap-2 ${isDarkMode ? "border-indigo-400/50 bg-indigo-500/10" : "border-indigo-300 bg-indigo-50"}`}>
+                <input
+                  autoFocus
+                  value={editingChatTitle}
+                  onChange={(event) => setEditingChatTitle(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void saveRenameChat(chat.id);
+                    if (event.key === "Escape") cancelRenameChat();
+                  }}
+                  maxLength={80}
+                  aria-label="Conversation title"
+                  className={`min-w-0 flex-1 rounded-lg border px-2 py-1 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${isDarkMode ? "border-white/10 bg-stone-900 text-white" : "border-indigo-100 bg-white text-neutral-800"}`}
+                />
+                <button onClick={() => void saveRenameChat(chat.id)} aria-label="Save conversation title" className="rounded-full p-1.5 text-emerald-600 hover:bg-emerald-500/10"><Check size={16} weight="bold" /></button>
+                <button onClick={cancelRenameChat} aria-label="Cancel renaming conversation" className="rounded-full p-1.5 text-neutral-500 hover:bg-black/5"><XCircle size={16} weight="bold" /></button>
+              </div>
+            ) : <button
               onClick={() => handleLoadChat(chat.id)}
               aria-current={currentSessionId === chat.id ? "page" : undefined}
               className={`w-full min-h-15 text-left p-3 pr-10 rounded-2xl border transition duration-300 flex flex-col gap-1 shadow-sm ${
@@ -730,7 +808,18 @@ export default function ChatPage() {
                 <span className="text-[10px] uppercase font-bold text-neutral-400 dark:text-neutral-500 shrink-0">{chat.date}</span>
               </div>
               <span className="text-xs text-neutral-500 dark:text-stone-400 line-clamp-1 truncate block max-w-full">{chat.preview}</span>
-            </button>
+            </button>}
+            {editingChatId !== chat.id && <button
+              onClick={(event) => {
+                event.stopPropagation();
+                startRenameChat(chat);
+              }}
+              className="absolute right-10 top-1/2 -translate-y-1/2 p-2 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-500 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-200"
+              title="Rename conversation"
+              aria-label={`Rename ${chat.title}`}
+            >
+              <PencilSimple size={14} weight="bold" />
+            </button>}
             <button
               onClick={async (event) => {
                 event.stopPropagation();
