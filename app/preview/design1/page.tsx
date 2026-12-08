@@ -92,7 +92,7 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
             <a href="#features" className="pill-link">Features</a>
             {antiSlopPreview && <span className="preview-label">Design preview</span>}
             <Link href="/register" className="pill-cta">
-              Start Free
+              Get Started
               <ArrowRight weight="bold" className="w-3.5 h-3.5" />
             </Link>
           </div>
