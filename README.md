@@ -74,6 +74,13 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 10 December 2026 — In-chat personalization modal
+
+* Replaced the Companion AI sidebar link to the full Personalization page with a focused in-chat modal.
+* Added separate **About you**, **Response style**, and **Saved memories** sections for faster navigation.
+* Restyled the modal with JomLuah's white, neutral visual language instead of the previous blue-tinted full-page layout.
+* Kept the existing account-scoped preference, memory, add, and delete API behavior.
+
 ### 10 December 2026 — Pinned conversation feedback
 
 * Added a lift-and-settle animation when a conversation is pinned into the pinned section.

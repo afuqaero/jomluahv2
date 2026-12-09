@@ -19,7 +19,6 @@ import {
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useAppTheme } from "../components/useAppTheme";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { neon as neon } from "../lib/neonClient";
@@ -33,6 +32,7 @@ import {
 import { useInactivityLogout } from "../lib/useInactivityLogout";
 import { upsertBotFallback } from "../lib/chatFallback";
 import AppSidebar from "../components/AppSidebar";
+import PersonalizationModal from "../components/PersonalizationModal";
 
 type Message = {
   id: string;
@@ -135,6 +135,7 @@ export default function ChatPage() {
   const [stoppedNotice, setStoppedNotice] = useState("");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isConversationSearchOpen, setIsConversationSearchOpen] = useState(false);
+  const [isPersonalizationOpen, setIsPersonalizationOpen] = useState(false);
   const [conversationSearch, setConversationSearch] = useState("");
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
@@ -1064,10 +1065,10 @@ export default function ChatPage() {
       >
         <Plus size={18} /> New chat
       </button>
-      <Link href="/memory-settings" className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#777887] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]">
+      <button type="button" onClick={() => setIsPersonalizationOpen(true)} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#777887] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]">
         <BookOpen size={21} weight="duotone" />
         Personalization
-      </Link>
+      </button>
       <p className="mt-9 text-sm font-bold tracking-tight text-[#635bdf]">Pinned</p>
       <div className="mt-3 space-y-1.5">
         {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).map((chat) => (
@@ -1388,6 +1389,7 @@ export default function ChatPage() {
         </div>
       </div>
       </div>
+      {isPersonalizationOpen && <PersonalizationModal onClose={() => setIsPersonalizationOpen(false)} />}
     </div>
   );
 }
