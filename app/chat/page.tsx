@@ -15,6 +15,7 @@ import {
   ThumbsDown,
   BookOpen,
   MagnifyingGlass,
+  Sparkle,
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -1022,7 +1023,12 @@ export default function ChatPage() {
           </div>
         ) : (
           <>
-            <p className="text-lg font-medium" style={{ color: "#1d2030" }}>Chat</p>
+            <div className="flex items-center gap-2">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4]" aria-hidden="true">
+                <Sparkle size={18} weight="fill" />
+              </span>
+              <p className="text-lg font-semibold tracking-tight" style={{ color: "#1d2030" }}>JomLuah</p>
+            </div>
             <button type="button" onClick={() => setIsConversationSearchOpen(true)} aria-label="Search conversations" title="Search conversations" className="rounded-lg p-1.5 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagnifyingGlass size={27} weight="bold" /></button>
           </>
         )}
@@ -1122,7 +1128,7 @@ export default function ChatPage() {
   return (
     <div className="h-dvh overflow-clip bg-[#fbfbfd] font-sans antialiased">
       <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[84px_360px_minmax(0,1fr)]">
-      <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} />
+      <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} hideHomeLogo />
 
       <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-6 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
         {promptDockHistory}
@@ -1348,7 +1354,12 @@ export default function ChatPage() {
             <button onClick={() => setIsHistoryOpen(false)} className="absolute inset-0 w-full h-full bg-black/30 backdrop-blur-xs animate-backdrop-fade" aria-label="Close conversation history" />
             <aside id="conversation-history-mobile" className="absolute bottom-0 left-0 top-0 w-84 max-w-[88vw] overflow-y-auto border-r bg-white p-4 shadow-2xl animate-slide-in-left" aria-label="Conversation history">
               <div className="mb-4 flex items-center justify-between">
-                <span className="text-sm font-medium" style={{ color: "#1d2030" }}>Chat</span>
+                <span className="flex items-center gap-2 text-sm font-semibold tracking-tight" style={{ color: "#1d2030" }}>
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4]" aria-hidden="true">
+                    <Sparkle size={16} weight="fill" />
+                  </span>
+                  JomLuah
+                </span>
                 <button onClick={() => setIsHistoryOpen(false)} className="rounded-md p-2 text-[#777887] hover:bg-[#f7f6ff]" aria-label="Close conversation history">
                   <X size={17} weight="bold" />
                 </button>

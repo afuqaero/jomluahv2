@@ -74,6 +74,11 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 10 December 2026 — Chat sidebar branding
+
+* Replaced the chat history heading with **JomLuah** and its star logo for clearer product branding.
+* Removed the duplicate standalone star home icon from the Companion AI rail.
+
 ### 10 December 2026 — Faster conversation restore
 
 * Optimized chat startup so the latest conversation is identified with a lightweight activity query instead of loading and decrypting the entire history first.
