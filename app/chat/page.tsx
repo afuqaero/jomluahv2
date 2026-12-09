@@ -985,12 +985,12 @@ export default function ChatPage() {
             </div>
           ) : (
             /* --- ACTIVE CHAT MESSAGE HISTORY --- */
-            <div className="relative flex-1 flex flex-col min-h-0 overflow-hidden">
-              <div ref={messagesScrollRef} className="flex-1 overflow-y-auto px-1 pt-4 pb-4 space-y-6 scrollbar-none">
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-4 sm:px-8">
+              <div ref={messagesScrollRef} className="flex-1 overflow-y-auto px-1 pb-8 pt-10 space-y-8 scrollbar-none">
               {messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`flex items-start gap-3 w-full animate-fade-slide-up group ${
+                  className={`mx-auto flex w-full max-w-6xl items-start gap-3 animate-fade-slide-up group ${
                     msg.sender === "user" ? "justify-end" : "justify-start"
                   }`}
                 >
@@ -1002,7 +1002,7 @@ export default function ChatPage() {
                   )}
  
                   {/* Message Bubble Container */}
-                  <div className={`flex flex-col max-w-[85%] sm:max-w-[80%] gap-1.5 text-left`}>
+                  <div className={`flex max-w-[92%] flex-col gap-1.5 text-left sm:max-w-[78%]`}>
                     <div
                       className={`px-5 py-3.5 rounded-3xl text-sm sm:text-base leading-relaxed backdrop-blur-md ${
                         msg.sender === "user"
@@ -1144,7 +1144,7 @@ export default function ChatPage() {
                   }
                 }}
                 rows={2}
-                placeholder="Share what’s on your mind…"
+                placeholder={messages.length === 0 ? "Share what’s on your mind…" : "Reply to Sanctuary…"}
                 className="w-full resize-none bg-transparent px-1 py-1 text-sm leading-6 outline-none placeholder:text-[#aaa8b6]"
               />
               <div className="mt-2 flex items-center justify-between border-t pt-2.5" style={{ borderColor: "#f0eff4" }}>
