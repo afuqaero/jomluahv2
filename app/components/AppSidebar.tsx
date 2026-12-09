@@ -98,11 +98,11 @@ export default function AppSidebar({
   return (
     <>
       {/* Persistent sidebar (desktop): one readable, expanded icon rail on every page. */}
-      <aside className={`hidden lg:flex lg:w-44 lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-r ${theme.sidebar}`}>
-        <div className="flex h-full flex-col items-center justify-between overflow-y-auto px-5 py-8 scrollbar-none">
-          <div className="flex w-full flex-col items-center gap-10">
-            <Link href="/dashboard" aria-label="JomLuah home" title="JomLuah" className="grid h-14 w-14 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4] transition-transform hover:scale-105">
-              <Sparkle size={31} weight="fill" />
+      <aside className={`hidden lg:flex lg:w-[84px] lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-r ${theme.sidebar}`}>
+        <div className="flex h-full flex-col items-center justify-between overflow-y-auto px-3 py-7 scrollbar-none">
+          <div className="flex w-full flex-col items-center gap-12">
+            <Link href="/dashboard" aria-label="JomLuah home" title="JomLuah" className="grid h-11 w-11 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4] transition-transform hover:scale-105">
+              <Sparkle size={23} weight="fill" />
             </Link>
             <nav className="flex w-full flex-col items-center gap-7" aria-label="Main navigation">
               {renderNavLinks(true)}

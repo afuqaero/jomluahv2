@@ -14,6 +14,14 @@ export const metadata: Metadata = {
   title: "JomLuah — Your Safe Space to Express & Reflect",
   description: "AI-Powered Emotional Management Assistant for UTHM Students",
   manifest: "/manifest.json",
+  icons: { icon: "/images/ai-companion-avatar.png", apple: "/images/ai-companion-avatar.png" },
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
@@ -30,6 +38,7 @@ export default function RootLayout({
         <ThemeProvider>
           {children}
         </ThemeProvider>
+        <script dangerouslySetInnerHTML={{ __html: `if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));` }} />
         <Analytics />
       </body>
     </html>
