@@ -156,7 +156,7 @@ export default function ChatPage() {
           const lastMsg = sortedMsgs[0];
 
           const dateObj = new Date(s.created_at);
-          const dateStr = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        const dateStr = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Kuala_Lumpur" });
 
           return {
             id: s.id,
@@ -305,7 +305,7 @@ export default function ChatPage() {
       if (dbMsgs) {
         const formatted: Message[] = await Promise.all(dbMsgs.map(async (m) => {
           const dateObj = new Date(m.created_at);
-          const timeStr = dateObj.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+          const timeStr = dateObj.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kuala_Lumpur" });
           const payload = await decryptChatPayload<{
             text: string;
             options?: string[];
@@ -339,7 +339,8 @@ export default function ChatPage() {
     return new Date().toLocaleTimeString("en-US", {
       hour: "numeric",
       minute: "2-digit",
-      hour12: true
+      hour12: true,
+      timeZone: "Asia/Kuala_Lumpur"
     });
   };
 

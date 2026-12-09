@@ -544,7 +544,13 @@ export async function POST(req: Request) {
       contextBudget.recentTokens,
       contextBudget.currentMessageTokens
     );
-    const boundedSystemPrompt = clipToEstimatedTokens(systemPrompt, contextBudget.systemTokens);
+    const malaysiaNow = new Intl.DateTimeFormat("en-MY", {
+      timeZone: "Asia/Kuala_Lumpur",
+      dateStyle: "full",
+      timeStyle: "long",
+    }).format(new Date());
+    const timeContext = `CURRENT MALAYSIA TIME: ${malaysiaNow}. When the user asks what day or time it is, answer from this current Asia/Kuala_Lumpur clock context. Do not claim you lack real-time date or time access.`;
+    const boundedSystemPrompt = clipToEstimatedTokens(`${systemPrompt}\n\n${timeContext}`, contextBudget.systemTokens);
     const modelMessages: ModelMessage[] = [
       { role: "system", content: `${boundedSystemPrompt}${contextParts.length ? `\n\nPRIVATE CONTEXT:\n${contextParts.join("\n\n")}` : ""}` },
       ...toModelMessages(boundedAnswerMessages),
