@@ -1156,7 +1156,7 @@ export default function StudentDashboard() {
             </div>
           </div>
 
-          {/* Row 1: Moods and Featured Sanctuary Space */}
+          {/* Row 1: Moods and Featured Proxima Space */}
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch animate-fade-in-up [animation-delay:100ms]">
 
             {/* Card 1: How are you feeling? Mood Selector */}

@@ -939,7 +939,7 @@ export default function ChatPage() {
   return (
     <div className="h-dvh overflow-hidden bg-[#fbfbfd] font-sans antialiased">
       <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[62px_210px_minmax(0,1fr)]">
-      <aside className="hidden min-h-0 border-r bg-white py-5 lg:flex lg:flex-col lg:items-center" style={{ borderColor: "#e8e7ee" }} aria-label="Sanctuary navigation">
+      <aside className="hidden min-h-0 border-r bg-white py-5 lg:flex lg:flex-col lg:items-center" style={{ borderColor: "#e8e7ee" }} aria-label="Proxima navigation">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-[#efeeff] text-[#635bdf]"><Sparkle size={16} weight="fill" /></span>
         <nav className="mt-10 flex flex-col gap-5 text-[#9998a5]" aria-label="JomLuah navigation">
           <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-9 w-9 place-items-center rounded-lg bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={22} weight="duotone" /></a>
@@ -970,7 +970,7 @@ export default function ChatPage() {
               <InteractiveLiquidOrb size={84} />
               <p className="mt-6 text-sm text-[#777581]">Hi, there</p>
               <h1 className="mt-3 text-[40px] font-semibold leading-tight tracking-[-0.06em] sm:text-[46px]" style={{ color: "#1d2030" }}>
-                Tell Sanctuary what you need,<br /><span style={{ color: "#635bdf" }}>and we’ll handle the rest.</span>
+                Tell Proxima what you need,<br /><span style={{ color: "#635bdf" }}>and we’ll handle the rest.</span>
               </h1>
               <div className="mt-10 grid w-full max-w-[760px] gap-4 md:grid-cols-3">
                 <button type="button" onClick={() => setInputValue("I need a safe place to say what I have been holding in")} className="group min-h-[178px] rounded-[28px] border bg-[#272936] p-6 text-left text-white shadow-sm transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-1 hover:bg-[#303142] hover:shadow-[0_16px_32px_rgba(39,41,54,0.18)] active:translate-y-0" style={{ borderColor: "#272936" }}>
@@ -1148,7 +1148,7 @@ export default function ChatPage() {
                   }
                 }}
                 rows={1}
-                placeholder={messages.length === 0 ? "Share what’s on your mind…" : "Reply to Sanctuary…"}
+                placeholder={messages.length === 0 ? "Share what’s on your mind…" : "Reply to Proxima…"}
                 className="min-h-9 max-h-32 flex-1 resize-none bg-transparent px-1 py-2 text-base leading-6 outline-none placeholder:text-[#aaa8b6]"
               />
               <button type="button" onClick={() => handleSendMessage()} disabled={!inputValue.trim()} aria-label="Send message" className="mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-transform hover:scale-105 disabled:opacity-40"><PaperPlaneRight size={17} weight="fill" /></button>

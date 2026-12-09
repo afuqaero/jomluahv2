@@ -84,7 +84,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ### 9 December 2026 — Chat-first experience
 
-* Students now open **Sanctuary Chat** first after signing in.
+* Students now open **Proxima Chat** first after signing in.
 * The old dashboard is now called **Mood analysis** and sits at the bottom of the sidebar.
 * Mood analysis is presented as a personal reflection view, not a traditional dashboard.
 * Prompt Dock cards were added to the chat home. They are rounded, interactive, and gently lift when hovered.
@@ -92,7 +92,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Conversations can be renamed, pinned, and unpinned. A renamed conversation is automatically saved in **Pinned chats**.
 * The latest chat history and pin preferences are kept private to the signed-in user.
 * Added more save-memory wording, including “keep this in memory” and “keep this to memory.”
-* Sanctuary now shows a small 💾 confirmation animation when a memory is successfully saved.
+* Proxima now shows a small 💾 confirmation animation when a memory is successfully saved.
 
 ### Monday, 2 November 2026 — Better journal recall in everyday language
 
@@ -486,7 +486,7 @@ UI/UX, offline service-worker outbox, retry/cancel controls, memory settings scr
 #### Implemented in code
 
 * Replaced Ollama/OpenRouter chat routing with the official DeepSeek OpenAI-compatible endpoint and default model `deepseek-v4-pro`.
-* Added real token streaming from DeepSeek through `/api/chat` into Sanctuary Chat.
+* Added real token streaming from DeepSeek through `/api/chat` into Proxima Chat.
 * Kept rolling per-session context summaries: full transcripts remain in Neon while bounded context reaches the LLM.
 * Added cross-chat saved memory with explicit save, list, and forget tools.
 * Added explicit English/BM intent gates so memory writes require phrases such as “remember”, “store memory”, or “simpan”.
