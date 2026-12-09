@@ -13,13 +13,7 @@ import {
   XCircle,
   ThumbsUp,
   ThumbsDown,
-  ChatCircleDots,
-  Notebook,
-  SquaresFour,
-  SignOut,
   BookOpen,
-  Sparkle,
-  ClockCounterClockwise,
   MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
@@ -37,6 +31,7 @@ import {
 } from "../lib/chatEncryption";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
 import { upsertBotFallback } from "../lib/chatFallback";
+import AppSidebar from "../components/AppSidebar";
 
 type Message = {
   id: string;
@@ -1013,18 +1008,7 @@ export default function ChatPage() {
   return (
     <div className="h-dvh overflow-clip bg-[#fbfbfd] font-sans antialiased">
       <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[84px_300px_minmax(0,1fr)]">
-      <aside className="hidden min-h-0 border-r bg-white py-7 lg:flex lg:flex-col lg:items-center" style={{ borderColor: "#e8e7ee" }} aria-label="Proxima navigation">
-        <span className="grid h-11 w-11 place-items-center rounded-full bg-[#efeeff] text-[#635bdf]"><Sparkle size={23} weight="fill" /></span>
-        <nav className="mt-12 flex flex-col gap-7 text-[#9998a5]" aria-label="JomLuah navigation">
-          <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-11 w-11 place-items-center rounded-xl bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={27} weight="duotone" /></a>
-          <a href="/journal" aria-label="Idea Board" title="Idea Board" className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Notebook size={27} weight="duotone" /></a>
-          <a href="/memories" aria-label="Memories" title="Memories" className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={27} weight="duotone" /></a>
-          <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><SquaresFour size={27} weight="duotone" /></a>
-        </nav>
-        <div className="mt-auto flex flex-col items-center gap-5 text-[#777887]">
-          <Link href="/" aria-label="Logout" title="Logout" onClick={async () => { document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax"; await neon.auth.signOut(); }} className="grid h-11 w-11 place-items-center rounded-xl text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-600"><SignOut size={27} weight="duotone" /></Link>
-        </div>
-      </aside>
+      <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} />
 
       <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-6 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
         {promptDockHistory}

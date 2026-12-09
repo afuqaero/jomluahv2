@@ -58,7 +58,7 @@ export default function AppSidebar({
   }, [isSidebarOpen, onCloseSidebar]);
 
   const navLinkClass = (isActive: boolean, collapsed: boolean) => `group flex items-center gap-3 rounded-xl text-sm transition ${
-    collapsed ? "justify-center px-0 py-2.5" : "px-3 py-2.5"
+    collapsed ? "grid h-11 w-11 place-items-center rounded-xl px-0 py-0" : "px-3 py-2.5"
   } ${
     isActive
       ? "bg-[#6366F1]/10 text-[#6366F1] font-bold"
@@ -74,7 +74,7 @@ export default function AppSidebar({
       aria-label={collapsed ? label : undefined}
       className={navLinkClass(pathname === href, collapsed)}
     >
-      <Icon weight="duotone" className={`${collapsed ? "w-[22px] h-[22px]" : "w-4 h-4"} shrink-0 transition-transform duration-200 group-hover:scale-110`} /> {!collapsed && label}
+      <Icon weight="duotone" className={`${collapsed ? "w-[27px] h-[27px]" : "w-4 h-4"} shrink-0 transition-transform duration-200 group-hover:scale-110`} /> {!collapsed && label}
     </Link>
   ));
 
@@ -88,9 +88,9 @@ export default function AppSidebar({
         }}
         title={collapsed ? "Logout" : undefined}
         aria-label={collapsed ? "Logout" : undefined}
-        className={`group flex items-center gap-3 rounded-lg text-rose-500 hover:text-rose-700 text-sm font-bold transition ${collapsed ? "justify-center px-0 py-2" : "px-3 py-2"}`}
+        className={`group flex items-center gap-3 rounded-xl text-rose-500 hover:text-rose-700 text-sm font-bold transition ${collapsed ? "grid h-11 w-11 place-items-center px-0 py-0" : "px-3 py-2"}`}
       >
-        <SignOut weight="duotone" className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" /> {!collapsed && "Logout"}
+        <SignOut weight="duotone" className={`${collapsed ? "w-[27px] h-[27px]" : "w-4 h-4"} shrink-0 transition-transform duration-200 group-hover:translate-x-0.5`} /> {!collapsed && "Logout"}
       </Link>
     </div>
   );
