@@ -2,7 +2,6 @@
 
 import {
   Plus,
-  Microphone,
   PaperPlaneRight,
   X,
   ArrowBendUpLeft,
@@ -14,9 +13,12 @@ import {
   ThumbsUp,
   ThumbsDown,
   ChatCircleDots,
+  Notebook,
+  SquaresFour,
+  GearSix,
+  SignOut,
+  Moon,
   Sparkle,
-  MagicWand,
-  Quotes,
   ClockCounterClockwise,
   DotsThree,
   UploadSimple,
@@ -24,6 +26,7 @@ import {
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAppTheme } from "../components/useAppTheme";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { neon as neon } from "../lib/neonClient";
@@ -74,7 +77,7 @@ function isContextProfile(value: unknown): value is ContextProfile {
 
 export default function ChatPage() {
   const router = useRouter();
-  const { isDarkMode, theme } = useAppTheme();
+  const { isDarkMode, setIsDarkMode, theme } = useAppTheme();
   useInactivityLogout();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -934,13 +937,16 @@ export default function ChatPage() {
       <aside className="hidden min-h-0 border-r bg-white py-5 lg:flex lg:flex-col lg:items-center" style={{ borderColor: "#e8e7ee" }} aria-label="Sanctuary navigation">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-[#efeeff] text-[#635bdf]"><Sparkle size={16} weight="fill" /></span>
         <nav className="mt-10 flex flex-col gap-5 text-[#9998a5]" aria-label="JomLuah navigation">
-          <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-9 w-9 place-items-center rounded-lg bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={18} weight="fill" /></a>
-          <a href="/journal" aria-label="Journal" title="Journal" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Microphone size={18} /></a>
-          <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagicWand size={18} /></a>
-          <a href="/memories" aria-label="Memories" title="Memories" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Quotes size={18} /></a>
-          <a href="/dashboard" aria-label="Mood history" title="Mood history" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={18} /></a>
+          <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-9 w-9 place-items-center rounded-lg bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={22} weight="duotone" /></a>
+          <a href="/journal" aria-label="Idea Board" title="Idea Board" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Notebook size={22} weight="duotone" /></a>
+          <a href="/memories" aria-label="Memories" title="Memories" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={22} weight="duotone" /></a>
+          <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><SquaresFour size={22} weight="duotone" /></a>
         </nav>
-        <div className="mt-auto grid h-8 w-8 place-items-center rounded-full bg-[#635bdf] text-xs text-white">{(chatUserId?.slice(0, 1) || "F").toUpperCase()}</div>
+        <div className="mt-auto flex flex-col items-center gap-4 text-[#777887]">
+          <button type="button" onClick={() => setIsDarkMode(!isDarkMode)} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"} title={isDarkMode ? "Light mode" : "Dark mode"} className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Moon size={22} weight="duotone" /></button>
+          <a href="/settings" aria-label="Settings" title="Settings" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><GearSix size={22} weight="duotone" /></a>
+          <Link href="/" aria-label="Logout" title="Logout" onClick={async () => { document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax"; await neon.auth.signOut(); }} className="grid h-9 w-9 place-items-center rounded-lg text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-600"><SignOut size={22} weight="duotone" /></Link>
+        </div>
       </aside>
 
       <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-4 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
