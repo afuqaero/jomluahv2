@@ -27,11 +27,12 @@ export async function POST(request: Request) {
     const response = await callChatProvider([
       {
         role: "system",
-        content: "Create a short, accurate title for this emotional-support conversation. Return only 2-6 words, no quotes, no punctuation at the end, and do not use the user's name. Use the conversation's main topic, not a generic greeting.",
+        content: "Create a short, simple title for this emotional-support conversation. Return only 2-5 words, no quotes, no punctuation at the end, and do not use the user's name. Use the main topic, not a generic greeting or a full sentence.",
       },
       { role: "user", content: messages },
     ], { purpose: "summary", maxTokens: 24 }, controller.signal);
-    const title = response.choices?.[0]?.message?.content?.trim().replace(/^['"`]+|['"`]+$/g, "").replace(/[.!?]+$/, "").slice(0, 80);
+    const rawTitle = response.choices?.[0]?.message?.content?.trim().replace(/^['"`]+|['"`]+$/g, "").replace(/[.!?]+$/, "");
+    const title = rawTitle?.split(/\s+/).slice(0, 5).join(" ").slice(0, 56);
     if (!title) return NextResponse.json({ error: "Could not generate a title" }, { status: 502 });
     return NextResponse.json({ title });
   } catch (error) {

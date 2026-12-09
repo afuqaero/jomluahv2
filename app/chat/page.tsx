@@ -853,7 +853,7 @@ export default function ChatPage() {
               }`}
             >
               <div className="flex items-center justify-between w-full gap-2">
-                <span className={`text-sm font-extrabold truncate ${theme.textHeading}`}>{chat.title}</span>
+                <span className={`min-w-0 flex-1 line-clamp-2 text-sm font-extrabold leading-5 ${theme.textHeading}`}>{chat.title}</span>
                 <button type="button" onClick={(event) => { event.stopPropagation(); togglePinChat(chat.id); }} aria-label={`${pinnedChatIds.includes(chat.id) ? "Unpin" : "Pin"} ${chat.title}`} className={`shrink-0 rounded-full p-1 transition-colors ${pinnedChatIds.includes(chat.id) ? "text-indigo-500 bg-indigo-500/10" : "text-neutral-300 hover:text-indigo-500 hover:bg-indigo-500/10"}`} title={pinnedChatIds.includes(chat.id) ? "Unpin chat" : "Pin chat"}>
                   <PushPin size={13} weight={pinnedChatIds.includes(chat.id) ? "fill" : "regular"} />
                 </button>
@@ -944,7 +944,7 @@ export default function ChatPage() {
             {editingChatId === chat.id ? (
               <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
             ) : (
-              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 truncate text-left text-sm ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
+              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 flex-1 line-clamp-2 text-left text-sm leading-5 ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
             )}
             <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               {editingChatId === chat.id ? (
@@ -971,7 +971,7 @@ export default function ChatPage() {
             {editingChatId === chat.id ? (
               <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
             ) : (
-              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 flex-1 truncate text-left text-sm ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
+              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 flex-1 line-clamp-2 text-left text-sm leading-5 ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
             )}
             <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               {editingChatId === chat.id ? (
@@ -1007,7 +1007,7 @@ export default function ChatPage() {
 
   return (
     <div className="h-dvh overflow-clip bg-[#fbfbfd] font-sans antialiased">
-      <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[84px_300px_minmax(0,1fr)]">
+      <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[84px_360px_minmax(0,1fr)]">
       <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} />
 
       <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-6 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
