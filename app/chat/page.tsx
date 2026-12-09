@@ -132,7 +132,7 @@ export default function ChatPage() {
     }
   };
 
-  const loadRecentChats = async (uid: string) => {
+  const loadRecentChats = async (uid: string): Promise<RecentChat[]> => {
     try {
       const { data: sessions, error } = await neon
         .from("chat_sessions")
@@ -178,11 +178,14 @@ export default function ChatPage() {
           return pinDiff || new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
         });
         setRecentChats(formatted);
+        return formatted;
       } else {
         setRecentChats([]);
+        return [];
       }
     } catch (err) {
       console.error("Failed to load recent chats:", err);
+      return [];
     }
   };
 
@@ -656,9 +659,18 @@ export default function ChatPage() {
         // Ignore malformed local pin state and start with the server's recent chats.
       }
       await ensureDeviceChatEncryptionKey(session.user.id);
-      loadRecentChats(session.user.id);
+      const initialEntryParams = new URLSearchParams(window.location.search);
+      const hasInitialEntry = Boolean(initialEntryParams.get("entryId") || initialEntryParams.get("mood"));
+      const loadedRecentChats = await loadRecentChats(session.user.id);
       loadContextProfile();
-      handleInitialEntry(session.user.id);
+      if (hasInitialEntry) {
+        handleInitialEntry(session.user.id);
+      } else if (loadedRecentChats.length > 0) {
+        const mostRecentChat = loadedRecentChats.reduce((latest, chat) =>
+          new Date(chat.lastActivity).getTime() > new Date(latest.lastActivity).getTime() ? chat : latest
+        );
+        await handleLoadChat(mostRecentChat.id);
+      }
     };
     checkAuth();
     // Auth bootstrap intentionally follows router lifecycle only.
