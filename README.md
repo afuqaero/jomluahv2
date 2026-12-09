@@ -82,7 +82,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Kept the existing RAG flow: each memory is embedded when saved, then only relevant memories are ranked and provided to the AI for a reply.
 * Kept `/memories` as the original throwback and journal timeline, with a link to the new manager.
 * Added a strict response boundary so ordinary questions do not trigger memory-related explanations.
-* Added a visible **Personalization** sidebar link so the saved-memory manager is reachable from every main page.
+* Added **Personalization** under the Companion AI conversation sidebar so the saved-memory manager is reachable from the chat workspace.
 
 ### 9 December 2026 — Chat-first experience
 

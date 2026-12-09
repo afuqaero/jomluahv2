@@ -942,6 +942,10 @@ export default function ChatPage() {
       >
         <Plus size={15} /> New chat
       </button>
+      <Link href="/memory-settings" className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium text-[#777887] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]">
+        <BookOpen size={16} weight="duotone" />
+        Personalization
+      </Link>
       <p className="mt-7 text-[10px] font-medium text-[#aaa8b3]">Saved</p>
       <div className="mt-2 space-y-1">
         {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).map((chat) => (
@@ -1019,7 +1023,6 @@ export default function ChatPage() {
           <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-9 w-9 place-items-center rounded-lg bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={22} weight="duotone" /></a>
           <a href="/journal" aria-label="Idea Board" title="Idea Board" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Notebook size={22} weight="duotone" /></a>
           <a href="/memories" aria-label="Memories" title="Memories" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={22} weight="duotone" /></a>
-          <a href="/memory-settings" aria-label="Personalization" title="Personalization" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><BookOpen size={22} weight="duotone" /></a>
           <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><SquaresFour size={22} weight="duotone" /></a>
         </nav>
         <div className="mt-auto flex flex-col items-center gap-4 text-[#777887]">
