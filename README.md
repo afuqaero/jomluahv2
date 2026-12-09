@@ -88,6 +88,11 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Each marker represents a user question or topic and smoothly scrolls to that point in the conversation.
 * Topic labels are generated locally from the existing message text, so this adds no extra model request or stored data.
 
+### 10 December 2026 — Companion AI sidebar toggle
+
+* Added a desktop toggle to collapse the conversation-history sidebar for a cleaner, wider chat view.
+* Added an expand control inside the chat view and persisted the sidebar preference locally.
+
 ### 10 December 2026 — Pinned conversation feedback
 
 * Added a lift-and-settle animation when a conversation is pinned into the pinned section.

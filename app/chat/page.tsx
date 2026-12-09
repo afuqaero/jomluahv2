@@ -16,6 +16,8 @@ import {
   BookOpen,
   MagnifyingGlass,
   Sparkle,
+  CaretLeft,
+  CaretRight,
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -140,6 +142,7 @@ export default function ChatPage() {
   const [thinkingPhraseIndex, setThinkingPhraseIndex] = useState(0);
   const [stoppedNotice, setStoppedNotice] = useState("");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isConversationSidebarCollapsed, setIsConversationSidebarCollapsed] = useState(false);
   const [isConversationSearchOpen, setIsConversationSearchOpen] = useState(false);
   const [isPersonalizationOpen, setIsPersonalizationOpen] = useState(false);
   const [conversationSearch, setConversationSearch] = useState("");
@@ -164,6 +167,22 @@ export default function ChatPage() {
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const restorePreference = window.setTimeout(() => {
+      const saved = window.localStorage.getItem("jomluah:conversation-sidebar-collapsed");
+      if (saved === "true") setIsConversationSidebarCollapsed(true);
+    }, 0);
+    return () => window.clearTimeout(restorePreference);
+  }, []);
+
+  const toggleConversationSidebar = () => {
+    setIsConversationSidebarCollapsed((current) => {
+      const next = !current;
+      window.localStorage.setItem("jomluah:conversation-sidebar-collapsed", String(next));
+      return next;
+    });
+  };
 
   const conversationTopics = messages
     .filter((message) => message.sender === "user" && message.text.trim())
@@ -1058,7 +1077,10 @@ export default function ChatPage() {
               </span>
               <p className="text-lg font-semibold tracking-tight" style={{ color: "#1d2030" }}>JomLuah</p>
             </div>
-            <button type="button" onClick={() => setIsConversationSearchOpen(true)} aria-label="Search conversations" title="Search conversations" className="rounded-lg p-1.5 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagnifyingGlass size={27} weight="bold" /></button>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => setIsConversationSearchOpen(true)} aria-label="Search conversations" title="Search conversations" className="rounded-lg p-1.5 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagnifyingGlass size={27} weight="bold" /></button>
+              <button type="button" onClick={toggleConversationSidebar} aria-label="Collapse conversation sidebar" title="Collapse conversation sidebar" className="hidden rounded-lg p-1.5 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretLeft size={22} weight="bold" /></button>
+            </div>
           </>
         )}
         {isConversationSearchOpen && conversationSearch.trim() && (
@@ -1161,18 +1183,19 @@ export default function ChatPage() {
 
   return (
     <div className="h-dvh overflow-clip bg-[#fbfbfd] font-sans antialiased">
-      <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[84px_360px_minmax(0,1fr)]">
+      <div className={`grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] ${isConversationSidebarCollapsed ? "lg:grid-cols-[84px_minmax(0,1fr)]" : "lg:grid-cols-[84px_360px_minmax(0,1fr)]"}`}>
       <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} hideHomeLogo />
 
-      <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-6 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
+      {!isConversationSidebarCollapsed && <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-6 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
         {promptDockHistory}
-      </aside>
+      </aside>}
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#fbfbfd] transition-colors duration-500">
         <div className="relative z-10 flex-1 h-full min-h-0 overflow-clip flex">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chat Area Viewport */}
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+          {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
           {messages.length > 0 && conversationTopics.length > 1 && (
             <aside className="pointer-events-auto absolute right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 xl:flex" aria-label="Conversation topics">
               <span className="mb-1 rounded-full bg-white/85 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#9998a5] shadow-sm backdrop-blur">Topics</span>
