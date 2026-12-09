@@ -77,12 +77,14 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 ### 9 December 2026 — Personalization and saved-memory manager
 
 * Added a separate **Personalization** page at `/memory-settings` for managing saved AI memories.
+* Applied `neon_migrations/011_personalization_profile.sql` to add the personalization profile fields in Neon; users can now save their name, occupation or study, personal context, and response preferences.
 * Users can review saved memories, add a new memory, edit an existing memory, or delete one.
 * Added a memory on/off switch so users can control whether Companion AI uses saved memories.
 * Kept the existing RAG flow: each memory is embedded when saved, then only relevant memories are ranked and provided to the AI for a reply.
 * Kept `/memories` as the original throwback and journal timeline, with a link to the new manager.
 * Added a strict response boundary so ordinary questions do not trigger memory-related explanations.
 * Added **Personalization** under the Companion AI conversation sidebar so the saved-memory manager is reachable from the chat workspace.
+* Refined the page into clear **About you** and **Response preferences** subsections, replaced the duplicate clock icon with a book icon, and updated placeholders to use fictional examples.
 
 ### 9 December 2026 — Chat-first experience
 
