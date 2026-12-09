@@ -94,6 +94,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Each marker represents a user question or topic and smoothly scrolls to that point in the conversation.
 * Topic labels are generated locally from the existing message text, so this adds no extra model request or stored data.
 * Fixed topic labels so they reliably appear on pointer hover and keyboard focus above the chat content.
+* Rendered the hover label in a viewport overlay so the scrollable topic rail cannot clip it.
 
 ### 10 December 2026 — Companion AI sidebar toggle
 

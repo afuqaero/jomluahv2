@@ -20,6 +20,7 @@ import {
   CaretRight,
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAppTheme } from "../components/useAppTheme";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
@@ -167,7 +168,7 @@ export default function ChatPage() {
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
-  const [hoveredTopicId, setHoveredTopicId] = useState<string | null>(null);
+  const [hoveredTopic, setHoveredTopic] = useState<{ id: string; label: string; top: number; right: number } | null>(null);
 
   useEffect(() => {
     const restorePreference = window.setTimeout(() => {
@@ -1205,23 +1206,40 @@ export default function ChatPage() {
                     key={topic.id}
                     type="button"
                     onClick={() => scrollToTopic(topic.id)}
-                    onPointerEnter={() => setHoveredTopicId(topic.id)}
-                    onPointerLeave={() => setHoveredTopicId(null)}
-                    onFocus={() => setHoveredTopicId(topic.id)}
-                    onBlur={() => setHoveredTopicId(null)}
+                    onPointerEnter={(event) => {
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      setHoveredTopic({
+                        id: topic.id,
+                        label: topic.label,
+                        top: rect.top + rect.height / 2,
+                        right: window.innerWidth - rect.left + 8,
+                      });
+                    }}
+                    onPointerLeave={() => setHoveredTopic(null)}
+                    onFocus={(event) => {
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      setHoveredTopic({
+                        id: topic.id,
+                        label: topic.label,
+                        top: rect.top + rect.height / 2,
+                        right: window.innerWidth - rect.left + 8,
+                      });
+                    }}
+                    onBlur={() => setHoveredTopic(null)}
                     aria-label={`Go to topic ${topic.number}: ${topic.label}`}
                     className="group relative flex items-center rounded-full px-1.5 py-1 transition"
                   >
                     <span className={`block h-1 rounded-full transition-all duration-200 ${activeTopicId === topic.id ? "w-6 bg-[#635bdf]" : "w-3 bg-[#b8b7c2] group-hover:w-5 group-hover:bg-[#817be0]"}`} />
-                    {hoveredTopicId === topic.id && (
-                      <span aria-hidden="true" className="pointer-events-none absolute right-full z-50 mr-2 block max-w-40 whitespace-nowrap truncate rounded-md bg-white/75 px-2 py-1 text-[10px] leading-4 text-[#555664] shadow-sm ring-1 ring-[#e5e4eb]/70 backdrop-blur-sm">
-                        {topic.label}
-                      </span>
-                    )}
                   </button>
                 ))}
               </div>
             </aside>
+          )}
+          {hoveredTopic && typeof document !== "undefined" && createPortal(
+            <span role="tooltip" className="pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-lg bg-white/95 px-3 py-2 text-xs leading-5 text-[#555664] shadow-[0_8px_24px_rgba(39,41,54,0.14)] ring-1 ring-[#e5e4eb]/80 backdrop-blur-sm" style={{ top: hoveredTopic.top, right: hoveredTopic.right }}>
+              {hoveredTopic.label}
+            </span>,
+            document.body,
           )}
           
           {messages.length === 0 ? (
