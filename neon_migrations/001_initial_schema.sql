@@ -104,6 +104,10 @@ CREATE TABLE IF NOT EXISTS public.ai_preferences (
     journal_rag_enabled BOOLEAN NOT NULL DEFAULT true,
     context_profile TEXT NOT NULL DEFAULT 'balanced'
         CHECK (context_profile IN ('quick', 'balanced', 'deep')),
+    display_name TEXT NOT NULL DEFAULT '',
+    occupation TEXT NOT NULL DEFAULT '',
+    about_user TEXT NOT NULL DEFAULT '',
+    custom_instructions TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

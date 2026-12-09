@@ -30,16 +30,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Restore preferences on mount
   useEffect(() => {
-    const storedSidebar = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
-    if (storedSidebar === "true") {
-      setIsSidebarCollapsed(true);
-    }
-    const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    if (storedTheme === "dark" || storedTheme === "light") {
-      setIsDarkMode(storedTheme === "dark");
-    } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      setIsDarkMode(true);
-    }
+    // The product currently uses one light visual system for all users.
+    localStorage.setItem(THEME_STORAGE_KEY, "light");
+    document.documentElement.classList.remove("dark");
   }, []);
 
   // Sync sidebar preference
@@ -49,12 +42,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Sync theme preference
   useEffect(() => {
-    localStorage.setItem(THEME_STORAGE_KEY, isDarkMode ? "dark" : "light");
-    if (isDarkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+    localStorage.setItem(THEME_STORAGE_KEY, "light");
+    document.documentElement.classList.remove("dark");
   }, [isDarkMode]);
 
   const theme: ThemeTokens = {

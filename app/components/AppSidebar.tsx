@@ -10,11 +10,8 @@ import {
   Notebook,
   ClockCounterClockwise,
   SignOut,
-  Moon,
-  Sun,
   X,
   SquaresFour,
-  GearSix,
   CaretLeft,
   Plus,
   Sparkle,
@@ -31,9 +28,9 @@ const navItems = [
 
 interface AppSidebarProps {
   isDarkMode: boolean;
-  onToggleDarkMode: () => void;
-  isSidebarCollapsed: boolean;
-  onToggleSidebarCollapsed: () => void;
+  onToggleDarkMode?: () => void;
+  isSidebarCollapsed?: boolean;
+  onToggleSidebarCollapsed?: () => void;
   isSidebarOpen: boolean;
   onCloseSidebar: () => void;
   theme: ThemeTokens;
@@ -41,7 +38,6 @@ interface AppSidebarProps {
 
 export default function AppSidebar({
   isDarkMode,
-  onToggleDarkMode,
   isSidebarOpen,
   onCloseSidebar,
   theme,
@@ -84,29 +80,6 @@ export default function AppSidebar({
 
   const renderFooterLinks = (collapsed: boolean) => (
     <div className="space-y-2 pt-6 border-t border-neutral-200/20">
-      <button
-        onClick={onToggleDarkMode}
-        title={collapsed ? (isDarkMode ? "Switch to light mode" : "Switch to dark mode") : undefined}
-        aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-        className={`group flex items-center gap-3 rounded-lg text-sm font-medium transition w-full ${collapsed ? "justify-center px-0 py-2" : "px-3 py-2"} ${
-          isDarkMode ? "text-neutral-400 hover:text-white" : "text-neutral-600 hover:text-neutral-900"
-        }`}
-      >
-        {isDarkMode
-          ? <Sun weight="duotone" className="w-4 h-4 shrink-0 transition-transform duration-500 group-hover:rotate-90" />
-          : <Moon weight="duotone" className="w-4 h-4 shrink-0 transition-transform duration-500 group-hover:-rotate-12" />}
-        {!collapsed && (isDarkMode ? "Light mode" : "Dark mode")}
-      </button>
-      <Link
-        href="/settings"
-        title={collapsed ? "Settings" : undefined}
-        aria-label={collapsed ? "Settings" : undefined}
-        className={`group flex items-center gap-3 rounded-lg text-sm font-medium transition ${collapsed ? "justify-center px-0 py-2" : "px-3 py-2"} ${
-          isDarkMode ? "text-neutral-400 hover:text-white" : "text-neutral-600 hover:text-neutral-900"
-        }`}
-      >
-        <GearSix weight="duotone" className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:rotate-90" /> {!collapsed && "Settings"}
-      </Link>
       <Link
         href="/"
         onClick={async () => {

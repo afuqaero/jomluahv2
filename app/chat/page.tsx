@@ -16,9 +16,7 @@ import {
   ChatCircleDots,
   Notebook,
   SquaresFour,
-  GearSix,
   SignOut,
-  Moon,
   BookOpen,
   Sparkle,
   ClockCounterClockwise,
@@ -79,7 +77,7 @@ function isContextProfile(value: unknown): value is ContextProfile {
 
 export default function ChatPage() {
   const router = useRouter();
-  const { isDarkMode, setIsDarkMode, theme } = useAppTheme();
+  const { isDarkMode, theme } = useAppTheme();
   useInactivityLogout();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -1024,8 +1022,6 @@ export default function ChatPage() {
           <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-14 w-14 place-items-center rounded-2xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><SquaresFour size={31} weight="duotone" /></a>
         </nav>
         <div className="mt-auto flex flex-col items-center gap-7 text-[#777887]">
-          <button type="button" onClick={() => setIsDarkMode(!isDarkMode)} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"} title={isDarkMode ? "Light mode" : "Dark mode"} className="grid h-14 w-14 place-items-center rounded-2xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Moon size={31} weight="duotone" /></button>
-          <a href="/settings" aria-label="Settings" title="Settings" className="grid h-14 w-14 place-items-center rounded-2xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><GearSix size={31} weight="duotone" /></a>
           <Link href="/" aria-label="Logout" title="Logout" onClick={async () => { document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax"; await neon.auth.signOut(); }} className="grid h-14 w-14 place-items-center rounded-2xl text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-600"><SignOut size={31} weight="duotone" /></Link>
         </div>
       </aside>

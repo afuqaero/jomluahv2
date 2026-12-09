@@ -32,6 +32,10 @@ type Preferences = {
   memory_enabled: boolean;
   journal_rag_enabled: boolean;
   context_profile: string;
+  display_name: string;
+  occupation: string;
+  about_user: string;
+  custom_instructions: string;
 };
 
 function formatDate(value: string) {
@@ -45,9 +49,9 @@ function formatDate(value: string) {
 
 export default function MemorySettingsPage() {
   const router = useRouter();
-  const { isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, theme } = useAppTheme();
+  const { isDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, theme } = useAppTheme();
   const [memories, setMemories] = useState<Memory[]>([]);
-  const [preferences, setPreferences] = useState<Preferences>({ memory_enabled: true, journal_rag_enabled: true, context_profile: "balanced" });
+  const [preferences, setPreferences] = useState<Preferences>({ memory_enabled: true, journal_rag_enabled: true, context_profile: "balanced", display_name: "", occupation: "", about_user: "", custom_instructions: "" });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
@@ -88,6 +92,12 @@ export default function MemorySettingsPage() {
       setPreferences((current) => ({ ...current, memory_enabled: !memory_enabled }));
       setError("Could not update memory settings.");
     }
+  }
+
+  async function updatePersonalization(field: "display_name" | "occupation" | "about_user" | "custom_instructions", value: string) {
+    setPreferences((current) => ({ ...current, [field]: value }));
+    const response = await fetch("/api/ai/preferences", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [field]: value }) });
+    if (!response.ok) setError("Could not save personalization.");
   }
 
   async function addMemory(event: React.FormEvent) {
@@ -131,7 +141,7 @@ export default function MemorySettingsPage() {
 
   return (
     <div className={`min-h-screen ${theme.bg} font-sans antialiased flex transition-colors duration-500 pb-20 sm:pb-0`}>
-      <AppSidebar isDarkMode={isDarkMode} onToggleDarkMode={() => setIsDarkMode(!isDarkMode)} isSidebarCollapsed={isSidebarCollapsed} onToggleSidebarCollapsed={() => setIsSidebarCollapsed(!isSidebarCollapsed)} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} />
+      <AppSidebar isDarkMode={isDarkMode} isSidebarCollapsed={isSidebarCollapsed} onToggleSidebarCollapsed={() => setIsSidebarCollapsed(!isSidebarCollapsed)} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} />
       <div className="relative min-w-0 flex-1 overflow-hidden p-4 sm:p-8">
         <BackgroundDecor isDarkMode={isDarkMode} />
         <MobileBottomNav />
@@ -140,6 +150,17 @@ export default function MemorySettingsPage() {
           <header>
             <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#6366F1]/10 text-[#6366F1]"><ClockCounterClockwise size={24} weight="duotone" /></div><div><h1 className={`text-3xl font-semibold tracking-tight sm:text-4xl ${theme.textHeading}`}>Personalization</h1><p className={`mt-1 text-sm ${theme.textMuted}`}>Choose what Companion AI remembers and how it responds.</p></div></div>
           </header>
+
+          <section className="rounded-3xl border border-indigo-100 bg-white/85 p-5 shadow-sm sm:p-7">
+            <div><h2 className={`text-xl font-semibold ${theme.textHeading}`}>How Companion AI should know you</h2><p className={`mt-1 max-w-2xl text-sm leading-6 ${theme.textMuted}`}>Add details and response preferences that can guide every conversation. These are preferences, not retrieved memories.</p></div>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              <label className="text-sm font-medium text-slate-700">Your name<input value={preferences.display_name} onChange={(event) => setPreferences((current) => ({ ...current, display_name: event.target.value }))} onBlur={(event) => void updatePersonalization("display_name", event.target.value)} maxLength={120} placeholder="What should Companion AI call you? e.g. Feeq" className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
+              <label className="text-sm font-medium text-slate-700">Occupation or study<input value={preferences.occupation} onChange={(event) => setPreferences((current) => ({ ...current, occupation: event.target.value }))} onBlur={(event) => void updatePersonalization("occupation", event.target.value)} maxLength={160} placeholder="e.g. Software Engineering student" className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
+            </div>
+            <label className="mt-5 block text-sm font-medium text-slate-700">More about you<textarea value={preferences.about_user} onChange={(event) => setPreferences((current) => ({ ...current, about_user: event.target.value }))} onBlur={(event) => void updatePersonalization("about_user", event.target.value)} maxLength={1200} rows={3} placeholder="Interests, values, goals, or context you want Companion AI to keep in mind." className="mt-2 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
+            <label className="mt-5 block text-sm font-medium text-slate-700">How should Companion AI talk to you?<textarea value={preferences.custom_instructions} onChange={(event) => setPreferences((current) => ({ ...current, custom_instructions: event.target.value }))} onBlur={(event) => void updatePersonalization("custom_instructions", event.target.value)} maxLength={2000} rows={5} placeholder="For example: Be warm and casual. Use Malaysian English or Manglish when it feels natural. Keep answers clear and not too long. Ask one gentle follow-up question instead of giving too much advice." className="mt-2 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
+            <p className="mt-3 text-xs text-slate-500">These instructions are added as your personal preferences for future chats. They do not replace safety rules or the latest message you send.</p>
+          </section>
 
           <section className={`rounded-3xl border p-5 shadow-sm sm:p-7 ${isDarkMode ? "border-white/10 bg-white/[0.04]" : "border-indigo-100 bg-white/85"}`}>
             <div className="flex items-center justify-between gap-4"><div><h2 className={`text-xl font-semibold ${theme.textHeading}`}>Companion AI memory</h2><p className={`mt-1 max-w-2xl text-sm leading-6 ${theme.textMuted}`}>When enabled, JomLuah can use relevant saved memories and journal entries to make replies more personal. It retrieves only what matches the current conversation.</p></div><button type="button" aria-label="Toggle memory" onClick={() => updatePreference(!preferences.memory_enabled)} className="shrink-0 text-[#6366F1]">{preferences.memory_enabled ? <ToggleRight size={46} weight="fill" /> : <ToggleLeft size={46} />}</button></div>
