@@ -20,7 +20,6 @@ import {
   Moon,
   Sparkle,
   ClockCounterClockwise,
-  DotsThree,
   UploadSimple,
   Globe
 } from "@phosphor-icons/react";
@@ -226,12 +225,6 @@ export default function ChatPage() {
       setRecentChats((previous) => previous.map((chat) => (
         chat.id === chatId ? { ...chat, title } : chat
       )));
-      setPinnedChatIds((previous) => {
-        if (previous.includes(chatId)) return previous;
-        const next = [...previous, chatId];
-        if (typeof window !== "undefined" && chatUserId) window.localStorage.setItem(`jomluah:pinned-chats:${chatUserId}`, JSON.stringify(next));
-        return next;
-      });
       manuallyRenamedChatIds.current.add(chatId);
       cancelRenameChat();
     } catch (error) {
@@ -883,8 +876,19 @@ export default function ChatPage() {
             ) : (
               <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 truncate text-left text-xs ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
             )}
-            <div className="ml-2 flex shrink-0 items-center gap-1">
-              {editingChatId === chat.id ? <button type="button" onClick={() => void saveRenameChat(chat.id)} aria-label="Save name" className="text-[#635bdf]"><Check size={13} weight="bold" /></button> : <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} className="text-[#aaa8b3] opacity-0 transition-opacity group-hover:opacity-100"><DotsThree size={16} /></button>}
+            <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              {editingChatId === chat.id ? (
+                <>
+                  <button type="button" onClick={() => void saveRenameChat(chat.id)} aria-label="Save name" className="rounded p-1 text-[#635bdf] hover:bg-[#efeeff]"><Check size={13} weight="bold" /></button>
+                  <button type="button" onClick={cancelRenameChat} aria-label="Cancel rename" className="rounded p-1 text-[#9998a5] hover:bg-[#f0eff4]"><XCircle size={13} /></button>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={() => togglePinChat(chat.id)} aria-label={`Unpin ${chat.title}`} title="Unpin conversation" className="rounded p-1 text-[#635bdf] hover:bg-[#efeeff]"><PushPin size={13} weight="fill" /></button>
+                  <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} title="Rename conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#efeeff] hover:text-[#635bdf]"><PencilSimple size={13} /></button>
+                  <button type="button" onClick={async () => { if (window.confirm(`Delete chat \"${chat.title}\"?`)) await handleDeleteChat(chat.id); }} aria-label={`Delete ${chat.title}`} title="Delete conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#fff0f0] hover:text-rose-500"><Trash size={13} /></button>
+                </>
+              )}
             </div>
           </div>
         ))}
