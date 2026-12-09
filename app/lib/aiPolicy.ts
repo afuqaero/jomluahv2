@@ -12,12 +12,12 @@ export type MemoryCategory = typeof MEMORY_CATEGORIES[number];
 const categorySet = new Set<string>(MEMORY_CATEGORIES);
 
 export function hasToolIntent(text: string) {
-  return /\b(?:remember|save (?:this|that)|store (?:this|that|a memory|memory)|forget|delete (?:that|my )?memory|what do you remember|journal|diary|mood history|mood trend)\b|\b(?:ingat|simpan|lupa|padam memori|jurnal|diari|sejarah mood|trend mood)\b/i.test(text);
+  return /\b(?:remember|save (?:this|that)|store (?:this|that|a memory|memory)|keep (?:this|that) (?:(?:in|to) )?memory|forget|delete (?:that|my )?memory|what do you remember|journal|diary|mood history|mood trend)\b|\b(?:ingat|simpan|simpan dalam memori|lupa|padam memori|jurnal|diari|sejarah mood|trend mood)\b/i.test(text);
 }
 
 export function allowsMemorySave(text: string) {
   if (/\bremember\s+(?:what|when|how|whether|if)\b|\bingat\s+tak\b/i.test(text)) return false;
-  return /^(?:(?:please|tolong)\s+|(?:can|could|would)\s+you\s+|i\s+(?:want|need)\s+you\s+to\s+)?(?:remember|save|store|ingat|simpan)\b/i.test(text.trim());
+  return /^(?:(?:please|tolong)\s+|(?:can|could|would)\s+you\s+|i\s+(?:want|need)\s+you\s+to\s+)?(?:remember|save|store|keep|ingat|simpan)\b/i.test(text.trim());
 }
 
 export function allowsMemoryForget(text: string) {

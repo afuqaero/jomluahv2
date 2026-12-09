@@ -83,6 +83,8 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Recent conversations are ordered by the latest activity.
 * Conversations can be renamed, pinned, and unpinned. A renamed conversation is automatically saved in **Pinned chats**.
 * The latest chat history and pin preferences are kept private to the signed-in user.
+* Added more save-memory wording, including “keep this in memory” and “keep this to memory.”
+* Sanctuary now shows a small 💾 confirmation animation when a memory is successfully saved.
 
 ### Monday, 2 November 2026 — Better journal recall in everyday language
 

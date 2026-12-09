@@ -395,6 +395,7 @@ export async function POST(req: Request) {
     let memoryEnabled = true;
     let journalRagEnabled = true;
     let useRecallAgent = false;
+    let memorySaved = false;
     const recallTrace: Array<Record<string, unknown>> = [];
 
     if (user && latestUserText && shouldRetrieveForSafety(safety.level)) {
@@ -578,7 +579,11 @@ export async function POST(req: Request) {
                 ? neon.from("user_memories").update({ category, importance, embedding, updated_at: new Date().toISOString() }).eq("id", existing.id)
                 : neon.from("user_memories").insert({ user_id: user.id, content, category, importance, embedding });
               const { error } = await operation;
-              toolResults.push(error ? `save_memory: failed (${error.message})` : `save_memory: saved "${content}"`);
+              if (error) toolResults.push(`save_memory: failed (${error.message})`);
+              else {
+                memorySaved = true;
+                toolResults.push(`save_memory: saved "${content}"`);
+              }
             }
           }
 
@@ -652,6 +657,7 @@ export async function POST(req: Request) {
           contextProfile, contextBudget: contextBudget.workingTokens,
           recallAgent: { used: useRecallAgent, searches: recallSearchCount, latencyMs: recallLatencyMs,
             planningTokens: recallPromptTokens + recallCompletionTokens },
+          memorySaved,
           ...(process.env.NODE_ENV !== "production" && process.env.JOMLUAH_TEST_TRACE_AGENT === "true"
             ? { evaluationTrace: recallTrace }
             : {}),
