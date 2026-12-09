@@ -3,6 +3,7 @@
 import {
   Plus,
   PaperPlaneRight,
+  Stop,
   X,
   ArrowBendUpLeft,
   Trash,
@@ -81,10 +82,13 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [stoppedNotice, setStoppedNotice] = useState("");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const activeRequestRef = useRef<AbortController | null>(null);
+  const stopRequestedRef = useRef(false);
 
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
   const [pinnedChatIds, setPinnedChatIds] = useState<string[]>([]);
@@ -348,6 +352,13 @@ export default function ChatPage() {
   // Fetches AI response from local API endpoint with a realistic typewriter effect
   const simulateBotResponse = async (userText: string, currentMessages: Message[], sessionId: string) => {
     setIsTyping(true);
+    const requestController = new AbortController();
+    activeRequestRef.current = requestController;
+    if (stopRequestedRef.current) {
+      requestController.abort();
+      stopRequestedRef.current = false;
+    }
+    let botMsgId: string | null = null;
 
     try {
       const contextLimits = CONTEXT_PROFILES[contextProfile];
@@ -378,6 +389,7 @@ export default function ChatPage() {
           contextProfile,
           sessionId,
         }),
+        signal: requestController.signal,
       });
 
       if (!res.ok) {
@@ -389,11 +401,12 @@ export default function ChatPage() {
         throw new Error("AI response stream unavailable");
       }
 
-      const botMsgId = crypto.randomUUID();
+      const newBotMsgId = crypto.randomUUID();
+      botMsgId = newBotMsgId;
       setMessages((prev) => [
         ...prev,
         {
-          id: botMsgId,
+          id: newBotMsgId,
           sender: "bot",
           text: "",
           timestamp: getFormattedTime()
@@ -417,7 +430,7 @@ export default function ChatPage() {
         }
         if (event.type === "meta" && event.memorySaved === true) {
           setMessages((prev) => prev.map((message) =>
-            message.id === botMsgId ? { ...message, memorySaved: true } : message
+          message.id === botMsgId ? { ...message, memorySaved: true } : message
           ));
         }
         if (event.type === "delta" && typeof event.text === "string") {
@@ -487,16 +500,23 @@ export default function ChatPage() {
 
       setIsTyping(false);
     } catch (err) {
+      if (requestController.signal.aborted) {
+        if (botMsgId) setMessages((prev) => prev.filter((message) => message.id !== botMsgId));
+        setIsTyping(false);
+        setInputValue(userText);
+        setStoppedNotice("Message stopped. You can edit it and send again.");
+        return;
+      }
       console.error(err);
       setIsTyping(false);
       
       const replyText = "I'm having a bit of trouble connecting right now, but I am still here. Take a gentle breath.";
-      const botMsgId = crypto.randomUUID();
+      const fallbackBotMsgId = crypto.randomUUID();
       
       setMessages((prev) => [
         ...prev,
         {
-          id: botMsgId,
+          id: fallbackBotMsgId,
           sender: "bot",
           text: replyText,
           timestamp: getFormattedTime()
@@ -511,6 +531,8 @@ export default function ChatPage() {
           sender: "bot",
           text: await encryptChatPayload(chatUserId!, { text: replyText })
         });
+    } finally {
+      if (activeRequestRef.current === requestController) activeRequestRef.current = null;
     }
   };
 
@@ -646,6 +668,8 @@ export default function ChatPage() {
   const handleSendMessage = async (textToSend?: string) => {
     const text = (textToSend ?? inputValue).trim();
     if (!text || isTyping) return;
+    setStoppedNotice("");
+    setIsTyping(true);
 
     try {
       const { data: { session } } = await neon.auth.getSession();
@@ -717,6 +741,17 @@ export default function ChatPage() {
       }
     } catch (err) {
       console.error("Error sending message:", err);
+      setIsTyping(false);
+    }
+  };
+
+  const handleStopMessage = () => {
+    if (activeRequestRef.current) {
+      activeRequestRef.current.abort();
+    } else {
+      stopRequestedRef.current = true;
+      setIsTyping(false);
+      setStoppedNotice("Message stopped. You can edit it and send again.");
     }
   };
 
@@ -1151,8 +1186,16 @@ export default function ChatPage() {
                 placeholder={messages.length === 0 ? "Share what’s on your mind…" : "Reply to Proxima…"}
                 className="min-h-9 max-h-32 flex-1 resize-none bg-transparent px-1 py-2 text-base leading-6 outline-none placeholder:text-[#aaa8b6]"
               />
-              <button type="button" onClick={() => handleSendMessage()} disabled={!inputValue.trim()} aria-label="Send message" className="mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-transform hover:scale-105 disabled:opacity-40"><PaperPlaneRight size={17} weight="fill" /></button>
+              <button type="button" onClick={() => isTyping ? handleStopMessage() : handleSendMessage()} disabled={!isTyping && !inputValue.trim()} aria-label={isTyping ? "Stop message" : "Send message"} className={`mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition-all duration-200 hover:scale-105 disabled:opacity-40 ${isTyping ? "bg-[#3d3f50]" : "bg-[#635bdf]"}`}>
+                {isTyping ? <Stop size={16} weight="fill" className="animate-pulse" /> : <PaperPlaneRight size={17} weight="fill" className="transition-transform duration-200" />}
+              </button>
             </div>
+            {stoppedNotice && (
+              <div role="status" className="flex items-center justify-between gap-3 rounded-2xl border border-[#e7e5ef] bg-white/80 px-4 py-2.5 text-xs text-[#777887] shadow-sm animate-fade-in-up">
+                <span>{stoppedNotice}</span>
+                <button type="button" onClick={() => { setStoppedNotice(""); inputRef.current?.focus(); }} className="font-semibold text-[#635bdf] hover:underline">Try again</button>
+              </div>
+            )}
           </div>
 
         </main>
