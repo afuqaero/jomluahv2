@@ -1197,20 +1197,18 @@ export default function ChatPage() {
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
           {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
           {messages.length > 0 && conversationTopics.length > 1 && (
-            <aside className="pointer-events-auto absolute right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 xl:flex" aria-label="Conversation topics">
-              <span className="mb-1 rounded-full bg-white/85 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#9998a5] shadow-sm backdrop-blur">Topics</span>
-              <div className="flex max-h-[48vh] max-w-52 flex-col items-end gap-1.5 overflow-y-auto rounded-2xl border border-[#e7e5ef] bg-white/85 p-2 shadow-[0_10px_30px_rgba(39,41,54,0.1)] backdrop-blur scrollbar-none">
+            <aside className="pointer-events-auto absolute right-2 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end opacity-50 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
+              <div className="flex max-h-[44vh] flex-col items-end gap-2 overflow-y-auto px-1 py-2 scrollbar-none">
                 {conversationTopics.map((topic) => (
                   <button
                     key={topic.id}
                     type="button"
                     onClick={() => scrollToTopic(topic.id)}
-                    title={`Go to: ${topic.label}`}
                     aria-label={`Go to topic ${topic.number}: ${topic.label}`}
-                    className="group flex items-center gap-2 rounded-full px-1 py-1 transition hover:bg-[#f0efff]"
+                    className="group relative flex items-center rounded-full px-1.5 py-1 transition"
                   >
-                    <span className={`block h-1.5 rounded-full transition-all duration-200 ${activeTopicId === topic.id ? "w-8 bg-[#635bdf]" : "w-4 bg-[#d3d2dc] group-hover:w-7 group-hover:bg-[#9b96e8]"}`} />
-                    <span className="pointer-events-none absolute right-full mr-2 hidden max-w-48 rounded-lg bg-[#252635] px-2.5 py-1.5 text-left text-[11px] leading-4 text-white shadow-lg group-hover:block">{topic.label}</span>
+                    <span className={`block h-1 rounded-full transition-all duration-200 ${activeTopicId === topic.id ? "w-6 bg-[#635bdf]" : "w-3 bg-[#b8b7c2] group-hover:w-5 group-hover:bg-[#817be0]"}`} />
+                    <span aria-hidden="true" className="pointer-events-none absolute right-full mr-2 hidden max-w-36 truncate rounded-md bg-white/65 px-2 py-1 text-[10px] leading-4 text-[#555664] shadow-sm ring-1 ring-[#e5e4eb]/60 backdrop-blur-sm group-hover:block">{topic.label}</span>
                   </button>
                 ))}
               </div>
