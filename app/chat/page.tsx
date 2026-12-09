@@ -1060,7 +1060,7 @@ export default function ChatPage() {
           
           {messages.length === 0 ? (
             /* --- LANDING PROMPT VIEW --- */
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-start px-6 pt-16 text-center sm:pt-20">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-start px-6 pt-24 text-center sm:pt-28">
               <InteractiveLiquidOrb size={84} />
               <p className="mt-6 text-sm text-[#777581]">Hi, there</p>
               <h1 className="mt-3 text-[40px] font-semibold leading-tight tracking-[-0.06em] sm:text-[46px]" style={{ color: "#1d2030" }}>
@@ -1101,9 +1101,9 @@ export default function ChatPage() {
                   )}
  
                   {/* Message Bubble Container */}
-                  <div className={`flex max-w-[88%] flex-col gap-1.5 text-left sm:max-w-[76%] ${msg.sender === "user" ? "items-end" : "items-start"}`}>
+                  <div className={`flex flex-col gap-1.5 text-left ${msg.sender === "user" ? "max-w-[92%] items-end sm:max-w-[78%] lg:max-w-[68%]" : "max-w-[92%] items-start sm:max-w-[82%] lg:max-w-[72%]"}`}>
                     <div
-                      className={`px-5 py-3.5 rounded-3xl text-sm sm:text-base leading-relaxed backdrop-blur-md ${
+                      className={`break-words px-5 py-3.5 rounded-3xl text-sm sm:text-base leading-relaxed backdrop-blur-md ${
                         msg.sender === "user"
                           ? "bg-[#6366F1] text-white rounded-tr-none shadow-lg shadow-indigo-500/10 border border-indigo-400/20 dark:border-indigo-800/35"
                           : isDarkMode
