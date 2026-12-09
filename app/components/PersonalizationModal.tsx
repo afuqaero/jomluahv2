@@ -41,11 +41,11 @@ export default function PersonalizationModal({ onClose }: PersonalizationModalPr
       const preferencesPayload = await preferencesResponse.json().catch(() => ({}));
       const memoriesPayload = await memoriesResponse.json().catch(() => ({}));
       if (cancelled) return;
-      if (!preferencesResponse.ok || !memoriesResponse.ok) throw new Error("Could not load personalization.");
+      if (!preferencesResponse.ok || !memoriesResponse.ok) throw new Error("Could not load user personalisation.");
       setPreferences((current) => ({ ...current, ...(preferencesPayload.preferences || {}) }));
       setMemories(memoriesPayload.memories || []);
     }).catch((loadError) => {
-      if (!cancelled) setError(loadError instanceof Error ? loadError.message : "Could not load personalization.");
+      if (!cancelled) setError(loadError instanceof Error ? loadError.message : "Could not load user personalisation.");
     }).finally(() => {
       if (!cancelled) setLoading(false);
     });
@@ -71,7 +71,7 @@ export default function PersonalizationModal({ onClose }: PersonalizationModalPr
       }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) setError(payload.error || "Could not save personalization.");
+    if (!response.ok) setError(payload.error || "Could not save user personalisation.");
     else {
       setPreferences((current) => ({ ...current, ...(payload.preferences || {}) }));
       setStatus("Saved");
@@ -112,8 +112,8 @@ export default function PersonalizationModal({ onClose }: PersonalizationModalPr
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#20212b]/35 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="personalization-title" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="flex max-h-[min(760px,calc(100dvh-32px))] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#e3e3e8] bg-white shadow-[0_24px_80px_rgba(31,32,48,0.2)]">
         <header className="flex items-center justify-between border-b border-[#ededf1] px-5 py-4 sm:px-7">
-          <div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#f0efff] text-[#6259d8]"><BookOpen size={21} weight="duotone" /></span><div><h2 id="personalization-title" className="text-lg font-semibold tracking-tight text-[#202130]">Personalization</h2><p className="text-xs text-[#8c8c97]">Choose what JomLuah remembers and how it responds.</p></div></div>
-          <button type="button" onClick={onClose} aria-label="Close personalization" className="rounded-lg p-2 text-[#777783] transition hover:bg-[#f4f4f7] hover:text-[#252635]"><X size={21} /></button>
+          <div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#f0efff] text-[#6259d8]"><BookOpen size={21} weight="duotone" /></span><div><h2 id="personalization-title" className="text-lg font-semibold tracking-tight text-[#202130]">User personalisation</h2><p className="text-xs text-[#8c8c97]">Choose what JomLuah remembers and how it responds.</p></div></div>
+          <button type="button" onClick={onClose} aria-label="Close user personalisation" className="rounded-lg p-2 text-[#777783] transition hover:bg-[#f4f4f7] hover:text-[#252635]"><X size={21} /></button>
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
@@ -124,7 +124,7 @@ export default function PersonalizationModal({ onClose }: PersonalizationModalPr
           </nav>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
-            {loading ? <div className="flex min-h-56 items-center justify-center text-sm text-[#858591]" role="status">Loading personalization…</div> : <>
+            {loading ? <div className="flex min-h-56 items-center justify-center text-sm text-[#858591]" role="status">Loading user personalisation…</div> : <>
               {tab === "about" && <div className="space-y-5"><div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">About you</h3><p className="mt-1 text-sm leading-6 text-[#777783]">Add context that can guide every conversation. These are preferences, not retrieved memories.</p></div><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium text-[#444552]">Your name<input value={preferences.display_name} onChange={(event) => update("display_name", event.target.value)} maxLength={120} placeholder="What should I call you? e.g. Maya" className={inputClass} /></label><label className="text-sm font-medium text-[#444552]">Occupation or study<input value={preferences.occupation} onChange={(event) => update("occupation", event.target.value)} maxLength={160} placeholder="e.g. final-year psychology student" className={inputClass} /></label></div><label className="block text-sm font-medium text-[#444552]">More about you<textarea value={preferences.about_user} onChange={(event) => update("about_user", event.target.value)} maxLength={1200} rows={5} placeholder="For example: I enjoy quiet cafés, weekend hikes, and practical advice when I feel stuck." className={`${inputClass} resize-y`} /></label></div>}
               {tab === "style" && <div className="space-y-5"><div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">Response style</h3><p className="mt-1 text-sm leading-6 text-[#777783]">Tell JomLuah what kind of tone, language, and guidance works best for you.</p></div><label className="block text-sm font-medium text-[#444552]">How should JomLuah talk to you?<textarea value={preferences.custom_instructions} onChange={(event) => update("custom_instructions", event.target.value)} maxLength={2000} rows={9} placeholder="For example: Be warm but honest. Keep replies concise, use simple language, and ask one gentle follow-up question before offering advice." className={`${inputClass} resize-y`} /></label><div className="flex items-center justify-between rounded-xl border border-[#ededf1] px-4 py-3"><div><p className="text-sm font-medium text-[#30313e]">Use saved memory</p><p className="mt-1 text-xs text-[#898994]">Use relevant memories and journal entries in future replies.</p></div><button type="button" aria-label="Toggle saved memory" onClick={() => void toggleMemory()} className="text-[#6259d8]">{preferences.memory_enabled ? <ToggleRight size={39} weight="fill" /> : <ToggleLeft size={39} />}</button></div></div>}
               {tab === "memories" && <div className="space-y-5"><div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">Saved memories</h3><p className="mt-1 text-sm leading-6 text-[#777783]">Review or remove facts that JomLuah has saved for your account.</p></div><div className="space-y-2">{memories.length === 0 ? <p className="rounded-xl border border-dashed border-[#dedee5] px-4 py-6 text-center text-sm text-[#8c8c97]">No saved memories yet.</p> : memories.map((memory) => <div key={memory.id} className="flex items-start gap-3 rounded-xl border border-[#ededf1] px-4 py-3"><p className="min-w-0 flex-1 text-sm leading-6 text-[#353642]">{memory.content}</p><button type="button" onClick={() => void deleteMemory(memory.id)} aria-label="Delete memory" className="shrink-0 rounded-lg p-1.5 text-[#9999a3] hover:bg-rose-50 hover:text-rose-500"><TrashSimple size={16} /></button></div>)}</div><div className="border-t border-[#ededf1] pt-5"><label className="text-sm font-medium text-[#444552]">Add a memory<textarea value={memoryDraft} onChange={(event) => setMemoryDraft(event.target.value)} rows={3} placeholder="For example: I prefer clear, simple explanations." className={`${inputClass} resize-none`} /></label><button type="button" disabled={saving || !memoryDraft.trim()} onClick={() => void addMemory()} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#252635] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#363747] disabled:cursor-not-allowed disabled:opacity-50"><Plus size={16} /> {saving ? "Saving…" : "Save memory"}</button></div></div>}

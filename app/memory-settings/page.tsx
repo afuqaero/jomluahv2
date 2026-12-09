@@ -161,7 +161,7 @@ export default function MemorySettingsPage() {
         <main className="relative z-10 mx-auto max-w-5xl space-y-8 py-4 sm:py-8">
           <button type="button" onClick={() => router.back()} className="flex items-center gap-2 text-sm text-slate-500 transition hover:text-[#6366F1]"><ArrowLeft size={17} /> Back</button>
           <header>
-            <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#6366F1]/10 text-[#6366F1]"><BookOpen size={24} weight="duotone" /></div><div><h1 className={`text-3xl font-semibold tracking-tight sm:text-4xl ${theme.textHeading}`}>Personalization</h1><p className={`mt-1 text-sm ${theme.textMuted}`}>Choose what Companion AI remembers and how it responds.</p></div></div>
+            <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#6366F1]/10 text-[#6366F1]"><BookOpen size={24} weight="duotone" /></div><div><h1 className={`text-3xl font-semibold tracking-tight sm:text-4xl ${theme.textHeading}`}>User personalisation</h1><p className={`mt-1 text-sm ${theme.textMuted}`}>Choose what Companion AI remembers and how it responds.</p></div></div>
           </header>
 
           <section className="space-y-8 border-y border-slate-200 py-8">

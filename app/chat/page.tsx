@@ -1067,7 +1067,7 @@ export default function ChatPage() {
       </button>
       <button type="button" onClick={() => setIsPersonalizationOpen(true)} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#777887] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]">
         <BookOpen size={21} weight="duotone" />
-        Personalization
+        User personalisation
       </button>
       <p className="mt-9 text-sm font-bold tracking-tight text-[#635bdf]">Pinned</p>
       <div className="mt-3 space-y-1.5">

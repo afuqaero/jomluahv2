@@ -80,6 +80,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Added separate **About you**, **Response style**, and **Saved memories** sections for faster navigation.
 * Restyled the modal with JomLuah's white, neutral visual language instead of the previous blue-tinted full-page layout.
 * Kept the existing account-scoped preference, memory, add, and delete API behavior.
+* Renamed the visible entry point to **User personalisation** for clearer navigation.
 
 ### 10 December 2026 — Pinned conversation feedback
 
