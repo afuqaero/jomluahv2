@@ -21,7 +21,6 @@ import {
   Sparkle,
   ClockCounterClockwise,
   UploadSimple,
-  Globe
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -1154,8 +1153,6 @@ export default function ChatPage() {
               <div className="mt-2 flex items-center justify-between border-t pt-2.5" style={{ borderColor: "#f0eff4" }}>
                 <div className="flex items-center gap-1.5">
                   <button type="button" aria-label="Attach a note" className="grid h-8 w-8 place-items-center rounded-lg text-[#858391] hover:bg-[#f7f6ff]"><UploadSimple size={16} /></button>
-                  <button type="button" onClick={() => setInputValue("I want a guided reflection")} className="rounded-md px-2 py-1.5 text-[10px] font-medium" style={{ background: "#efeeff", color: "#635bdf" }}><Sparkle size={11} className="mr-1 inline" /> Guided reflection</button>
-                  <button type="button" className="hidden rounded-md px-2 py-1.5 text-[10px] text-[#858391] sm:inline"><Globe size={11} className="mr-1 inline" /> Private space</button>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] text-[#aaa8b4]">{inputValue.length} / 1,500</span>
