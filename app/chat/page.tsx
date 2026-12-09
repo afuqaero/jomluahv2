@@ -681,13 +681,30 @@ export default function ChatPage() {
     const text = (textToSend ?? inputValue).trim();
     if (!text || isTyping) return;
     setStoppedNotice("");
-    // Keep the typing indicator off until the sent user bubble and cleared
-    // composer have had a chance to render on screen.
+    const userMsg: Message = {
+      id: crypto.randomUUID(),
+      sender: "user",
+      text,
+      timestamp: getFormattedTime(),
+      replyToText: replyingTo ? replyingTo.text : undefined,
+      replyToSender: replyingTo ? replyingTo.sender : undefined,
+    };
+    const updatedMessages = [...messages, userMsg];
+
+    // Optimistic UI: show the sent bubble and clear the composer before any
+    // authentication, session creation, or database round trips begin.
+    setMessages(updatedMessages);
+    if (!textToSend) setInputValue("");
+    setReplyingTo(null);
+
     setIsTyping(false);
 
     try {
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+      setIsTyping(true);
+
       const { data: { session } } = await neon.auth.getSession();
-      if (!session) return;
+      if (!session) throw new Error("No active session");
       const uid = session.user.id;
 
       let sessionId = currentSessionId;
@@ -716,24 +733,7 @@ export default function ChatPage() {
         setSummaryMessageCount(0);
       }
 
-      // 2. Add user message
-      const userMsg: Message = {
-        id: crypto.randomUUID(),
-        sender: "user",
-        text,
-        timestamp: getFormattedTime(),
-        replyToText: replyingTo ? replyingTo.text : undefined,
-        replyToSender: replyingTo ? replyingTo.sender : undefined
-      };
-      
-      const updatedMessages = [...messages, userMsg];
-      setMessages(updatedMessages);
-      if (!textToSend) setInputValue("");
-      setReplyingTo(null);
-
-      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-
-      // Save user message to database
+      // Save the already-rendered user message to the database.
       const { error: msgErr } = await neon
         .from("chat_messages")
         .insert({
@@ -757,6 +757,8 @@ export default function ChatPage() {
       }
     } catch (err) {
       console.error("Error sending message:", err);
+      setMessages((previous) => previous.filter((message) => message.id !== userMsg.id));
+      setInputValue(text);
       setIsTyping(false);
     }
   };
