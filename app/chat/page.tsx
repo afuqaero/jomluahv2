@@ -65,6 +65,14 @@ const CONTEXT_PROFILES: Record<ContextProfile, { recentMessages: number; compact
 };
 const DEFAULT_CONTEXT_PROFILE: ContextProfile = "balanced";
 const MAX_MESSAGES_PER_SUMMARY = 50;
+const THINKING_PHRASES = [
+  "Sedang berfikir…",
+  "Hmmm, nak jawab apa eh…",
+  "Sekejap, tengah susun ayat…",
+  "Idea tengah loading, jangan risau…",
+  "Nak bagi jawapan yang ngam…",
+  "Bukan ghosting, tengah menaip…",
+];
 
 function isContextProfile(value: unknown): value is ContextProfile {
   return value === "quick" || value === "balanced" || value === "deep";
@@ -77,6 +85,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [thinkingPhraseIndex, setThinkingPhraseIndex] = useState(0);
   const [stoppedNotice, setStoppedNotice] = useState("");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isConversationSearchOpen, setIsConversationSearchOpen] = useState(false);
@@ -99,6 +108,16 @@ export default function ChatPage() {
   const [isContextProfileSaving, setIsContextProfileSaving] = useState(false);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
+
+  useEffect(() => {
+    if (!isTyping) return;
+
+    const interval = window.setInterval(() => {
+      setThinkingPhraseIndex((current) => (current + 1) % THINKING_PHRASES.length);
+    }, 1800);
+
+    return () => window.clearInterval(interval);
+  }, [isTyping]);
 
   const loadContextProfile = async () => {
     try {
@@ -697,6 +716,7 @@ export default function ChatPage() {
     if (!textToSend) setInputValue("");
     setReplyingTo(null);
 
+    setThinkingPhraseIndex(0);
     setIsTyping(false);
 
     try {
@@ -1176,16 +1196,19 @@ export default function ChatPage() {
 
               {/* Bot typing simulation */}
               {isTyping && (
-                <div className="flex items-start gap-3 justify-start animate-pulse">
+                <div className="flex items-start gap-3 justify-start">
                   <div className="w-9 h-9 shrink-0 flex items-center justify-center">
                     <InteractiveLiquidOrb size={36} />
                   </div>
-                  <div className={`px-5 py-3.5 rounded-3xl backdrop-blur-md ${isDarkMode ? "bg-stone-900/40 border border-white/5" : "bg-purple-50/40 border border-purple-100/80 shadow-lg shadow-purple-100/30"} rounded-tl-none`}>
-                    <div className="flex gap-1 items-center justify-center py-1">
+                  <div className={`flex items-center gap-3 px-5 py-3.5 rounded-3xl backdrop-blur-md ${isDarkMode ? "bg-stone-900/50 border border-white/10" : "bg-white/85 border border-[#ecebfa] shadow-[0_10px_30px_rgba(99,91,223,0.08)]"} rounded-tl-none`}>
+                    <div className="flex gap-1 items-center justify-center" aria-hidden="true">
                       <span className="w-1.5 h-1.5 bg-[#6366F1] rounded-full animate-bounce" />
                       <span className="w-1.5 h-1.5 bg-[#6366F1] rounded-full animate-bounce [animation-delay:0.2s]" />
                       <span className="w-1.5 h-1.5 bg-[#6366F1] rounded-full animate-bounce [animation-delay:0.4s]" />
                     </div>
+                    <span key={THINKING_PHRASES[thinkingPhraseIndex]} role="status" className={`text-sm ${isDarkMode ? "text-stone-300" : "text-[#777581]"} animate-fade-in-up`}>
+                      {THINKING_PHRASES[thinkingPhraseIndex]}
+                    </span>
                   </div>
                 </div>
               )}
