@@ -295,7 +295,7 @@ export default function ChatPage() {
     }
   };
 
-  const handleLoadChat = async (chatId: string) => {
+  const handleLoadChat = async (chatId: string, userId = chatUserId) => {
     // Keep the desktop history sidebar open while switching conversations;
     // close only the mobile slide-over so the selected chat is immediately visible.
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) {
@@ -318,7 +318,7 @@ export default function ChatPage() {
         console.warn("Chat context summary is unavailable:", sessionContextError.message);
       } else {
         setContextSummary(sessionContext?.context_summary
-          ? await decryptSessionText(chatUserId!, sessionContext.context_summary)
+          ? await decryptSessionText(userId!, sessionContext.context_summary)
           : "");
         setSummaryMessageCount(Number(sessionContext?.summary_message_count || 0));
       }
@@ -340,7 +340,7 @@ export default function ChatPage() {
             options?: string[];
             replyToText?: string;
             replyToSender?: "bot" | "user";
-          }>(chatUserId!, m.text);
+          }>(userId!, m.text);
           return {
             id: m.id,
             sender: m.sender as "bot" | "user",
@@ -688,7 +688,7 @@ export default function ChatPage() {
         const mostRecentChat = loadedRecentChats.reduce((latest, chat) =>
           new Date(chat.lastActivity).getTime() > new Date(latest.lastActivity).getTime() ? chat : latest
         );
-        await handleLoadChat(mostRecentChat.id);
+        await handleLoadChat(mostRecentChat.id, session.user.id);
       }
     };
     checkAuth();
