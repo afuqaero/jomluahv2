@@ -20,7 +20,6 @@ import {
   Moon,
   Sparkle,
   ClockCounterClockwise,
-  UploadSimple,
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -1009,7 +1008,7 @@ export default function ChatPage() {
                     <div
                       className={`px-5 py-3.5 rounded-3xl text-sm sm:text-base leading-relaxed backdrop-blur-md ${
                         msg.sender === "user"
-                          ? "bg-[#fde8d8] text-[#4c2b1b] rounded-[26px] shadow-sm border border-[#f7d8c3]"
+                          ? "bg-[#6366F1] text-white rounded-tr-none shadow-lg shadow-indigo-500/10 border border-indigo-400/20 dark:border-indigo-800/35"
                           : `${isDarkMode ? "text-stone-200" : "text-[#20202a]"} bg-transparent`
                       }`}
                     >
@@ -1136,7 +1135,6 @@ export default function ChatPage() {
             )}
 
             <div className="flex w-full items-end gap-3 rounded-[34px] border bg-white px-4 py-3 shadow-[0_12px_32px_rgba(78,71,199,0.10)]" style={{ borderColor: "#e7e5ef" }}>
-              <button type="button" aria-label="Attach a note" className="mb-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#858391] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><UploadSimple size={18} /></button>
               <textarea
                 ref={inputRef}
                 value={inputValue}
@@ -1151,7 +1149,6 @@ export default function ChatPage() {
                 placeholder={messages.length === 0 ? "Share what’s on your mind…" : "Reply to Sanctuary…"}
                 className="min-h-9 max-h-32 flex-1 resize-none bg-transparent px-1 py-2 text-base leading-6 outline-none placeholder:text-[#aaa8b6]"
               />
-              <span className="mb-2 hidden text-xs text-[#aaa8b4] sm:block">{inputValue.length} / 1,500</span>
               <button type="button" onClick={() => handleSendMessage()} disabled={!inputValue.trim()} aria-label="Send message" className="mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-transform hover:scale-105 disabled:opacity-40"><PaperPlaneRight size={17} weight="fill" /></button>
             </div>
           </div>
