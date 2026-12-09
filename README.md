@@ -74,6 +74,12 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 10 December 2026 — Faster conversation restore
+
+* Optimized chat startup so the latest conversation is identified with a lightweight activity query instead of loading and decrypting the entire history first.
+* Restored the latest conversation before revealing the chat workspace, preventing the welcome screen from flashing during refresh.
+* Loaded the sidebar's full recent-conversation list in parallel so history remains available without blocking the active chat.
+
 ### 9 December 2026 — Personalization and saved-memory manager
 
 * Added a separate **Personalization** page at `/memory-settings` for managing saved AI memories.

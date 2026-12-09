@@ -253,6 +253,34 @@ export default function ChatPage() {
     }
   };
 
+  const loadMostRecentChatId = async (uid: string): Promise<string | null> => {
+    try {
+      const { data: latestMessage, error } = await neon
+        .from("chat_messages")
+        .select("session_id, created_at, chat_sessions!inner(user_id)")
+        .eq("chat_sessions.user_id", uid)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!error && latestMessage?.session_id) return latestMessage.session_id;
+
+      const { data: latestSession, error: sessionError } = await neon
+        .from("chat_sessions")
+        .select("id")
+        .eq("user_id", uid)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (sessionError) throw sessionError;
+      return latestSession?.id || null;
+    } catch (error) {
+      console.warn("Could not identify the latest conversation quickly:", error);
+      return null;
+    }
+  };
+
   const handleDeleteChat = async (chatId: string) => {
     try {
       const { error } = await neon
@@ -714,7 +742,6 @@ export default function ChatPage() {
         router.replace(`/login?redirectTo=${encodeURIComponent(returnPath)}`);
         return;
       }
-      setIsAuthReady(true);
       setChatUserId(session.user.id);
       try {
         const savedPins = JSON.parse(window.localStorage.getItem(`jomluah:pinned-chats:${session.user.id}`) || "[]");
@@ -725,16 +752,16 @@ export default function ChatPage() {
       await ensureDeviceChatEncryptionKey(session.user.id);
       const initialEntryParams = new URLSearchParams(window.location.search);
       const hasInitialEntry = Boolean(initialEntryParams.get("entryId") || initialEntryParams.get("mood"));
-      const loadedRecentChats = await loadRecentChats(session.user.id);
-      loadContextProfile();
+      const recentChatsPromise = loadRecentChats(session.user.id);
+      void loadContextProfile();
       if (hasInitialEntry) {
-        handleInitialEntry(session.user.id);
-      } else if (loadedRecentChats.length > 0) {
-        const mostRecentChat = loadedRecentChats.reduce((latest, chat) =>
-          new Date(chat.lastActivity).getTime() > new Date(latest.lastActivity).getTime() ? chat : latest
-        );
-        await handleLoadChat(mostRecentChat.id, session.user.id);
+        await handleInitialEntry(session.user.id);
+      } else {
+        const mostRecentChatId = await loadMostRecentChatId(session.user.id);
+        if (mostRecentChatId) await handleLoadChat(mostRecentChatId, session.user.id);
       }
+      setIsAuthReady(true);
+      void recentChatsPromise;
     };
     checkAuth();
     // Auth bootstrap intentionally follows router lifecycle only.
