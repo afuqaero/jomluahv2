@@ -278,7 +278,6 @@ async function streamChatProvider(
       stream_options: { include_usage: true },
       max_tokens: maxTokens,
       temperature: 0.7,
-      thinking: { type: "disabled" },
     }),
   });
   if (!response.ok || !response.body) {
@@ -719,7 +718,7 @@ export async function POST(req: Request) {
           if (user) {
             try {
               await neon.from("llm_events").insert({
-                user_id: user.id, session_id: sessionId, provider: "fiqstore", model: CHAT_PROVIDER_MODEL,
+                user_id: user.id, session_id: sessionId, provider: "deepseek", model: CHAT_PROVIDER_MODEL,
                 purpose: "chat", latency_ms: Date.now() - startedAt,
                 prompt_tokens: (usage.prompt_tokens ?? 0) + recallPromptTokens,
                 completion_tokens: (usage.completion_tokens ?? 0) + recallCompletionTokens,

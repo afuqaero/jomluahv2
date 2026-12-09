@@ -8,7 +8,7 @@ JomLuah's local AI is now connected to FiqStore's GLM-5.3-Flash model. It can us
 
 ## Current setup
 
-- **Chat model:** FiqStore API, model `glm-5.3-flash`; the app disables GLM reasoning so the response budget produces visible text.
+- **Chat model:** Direct DeepSeek-compatible API, configured with `DEEPSEEK_MODEL` (currently `deepseek-v4-flash`).
 - **Embeddings:** Qwen3 Embedding 8B through the configured OpenRouter-compatible embedding endpoint.
 - **Retrieval:** Neon Data API plus JSONB embeddings, semantic and lexical ranking, owner filters, and a lexical fallback if embeddings fail.
 - **Recall Agent:** Can search only the signed-in student's permitted memories and journal entries; at most two searches per reply. Production activation remains controlled by `RECALL_AGENT_ENABLED`.
@@ -32,7 +32,7 @@ Evidence for the isolated agent run is in `test-results/jomluah-security/live-ag
 
 - [ ] Replace the FiqStore key that was shared in chat; store the replacement only in Vercel and the local ignored `.env.local` file.
 - [ ] Revoke the old DeepSeek key. The app no longer reads it, and it was exposed in earlier terminal output.
-- [ ] In Vercel, add `FIQSTORE_API_KEY` as a Secret and set `FIQSTORE_BASE_URL=https://rootsys.cloud/v1` and `FIQSTORE_MODEL=glm-5.3-flash` for the intended environments.
+- [ ] In Vercel, add `DEEPSEEK_API_KEY` as a Secret and set `DEEPSEEK_BASE_URL=https://api.deepseek.com` and `DEEPSEEK_MODEL=deepseek-v4-flash` for the intended environments.
 - [ ] Confirm the provider's account spend limits and data-retention terms before using real student conversations.
 
 ### 2. Deploy and verify chat
@@ -63,9 +63,9 @@ Evidence for the isolated agent run is in `test-results/jomluah-security/live-ag
 Set values in local ignored `.env.local` or the appropriate Vercel environment. This list intentionally contains names and safe defaults only—never credentials.
 
 ```text
-FIQSTORE_API_KEY=
-FIQSTORE_BASE_URL=https://rootsys.cloud/v1
-FIQSTORE_MODEL=glm-5.3-flash
+DEEPSEEK_API_KEY=
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-v4-flash
 
 EMBEDDING_API_URL=
 EMBEDDING_API_KEY=

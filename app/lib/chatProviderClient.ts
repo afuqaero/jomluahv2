@@ -26,13 +26,13 @@ type ChatCompletionResponse = {
 };
 
 export function chatProviderConfig() {
-  const baseUrl = (process.env.FIQSTORE_BASE_URL || "https://rootsys.cloud/v1").replace(/\/+$/, "");
-  const model = process.env.FIQSTORE_MODEL || "glm-5.3-flash";
+  const baseUrl = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/+$/, "");
+  const model = process.env.DEEPSEEK_MODEL || "deepseek-v4-flash";
   return { baseUrl, model };
 }
 
 export function chatProviderHeaders() {
-  const apiKey = process.env.FIQSTORE_API_KEY;
+  const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) throw new Error("Chat provider is not configured");
   return { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` };
 }
@@ -56,7 +56,6 @@ export async function callChatProvider(
         stream: false,
         max_tokens: options.maxTokens ?? (options.purpose === "summary" ? 450 : 700),
         temperature: options.purpose === "summary" ? 0.1 : 0.4,
-        thinking: { type: "disabled" },
         ...(options.toolset ? {
           tools: options.toolset,
           tool_choice: options.toolChoice ?? "auto",

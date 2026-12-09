@@ -21,11 +21,11 @@ function captureProviderFetches() {
   originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const requestUrl = new URL(typeof input === "string" || input instanceof URL ? input.toString() : input.url);
-    if (requestUrl.hostname !== "openrouter.ai" && requestUrl.hostname !== "api.deepseek.com" && requestUrl.hostname !== "rootsys.cloud") return originalFetch(input, init);
+    if (requestUrl.hostname !== "openrouter.ai" && requestUrl.hostname !== "api.deepseek.com") return originalFetch(input, init);
     providerCalls += 1;
     assert.ok(providerCalls <= 10, "provider-call cap exceeded for this isolated synthetic run");
     const started = performance.now();
-    const provider = requestUrl.pathname.endsWith("/embeddings") ? "OpenRouter Qwen" : requestUrl.hostname === "rootsys.cloud" ? "FiqStore GLM" : "Legacy chat provider";
+    const provider = requestUrl.pathname.endsWith("/embeddings") ? "OpenRouter Qwen" : "DeepSeek";
     try {
       const response = await originalFetch(input, init);
       trace.push({ component: `${provider} provider`, operation: requestUrl.pathname, provider: "real", status: response.status, latency_ms: Math.round(performance.now() - started) });

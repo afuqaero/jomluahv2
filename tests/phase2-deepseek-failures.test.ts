@@ -10,14 +10,14 @@ async function withProviderStub(
 ) {
   const originalFetch = globalThis.fetch;
   const originalEnv = {
-    key: process.env.FIQSTORE_API_KEY,
-    baseUrl: process.env.FIQSTORE_BASE_URL,
-    model: process.env.FIQSTORE_MODEL,
+    key: process.env.DEEPSEEK_API_KEY,
+    baseUrl: process.env.DEEPSEEK_BASE_URL,
+    model: process.env.DEEPSEEK_MODEL,
   };
   let requests = 0;
-  process.env.FIQSTORE_API_KEY = "test-only-not-a-real-key";
-  process.env.FIQSTORE_BASE_URL = "https://fiqstore-stub.invalid/v1";
-  process.env.FIQSTORE_MODEL = "glm-test-model";
+  process.env.DEEPSEEK_API_KEY = "test-only-not-a-real-key";
+  process.env.DEEPSEEK_BASE_URL = "https://deepseek-stub.invalid/v1";
+  process.env.DEEPSEEK_MODEL = "deepseek-test-model";
   globalThis.fetch = async (input, init) => {
     requests += 1;
     return stub(new Request(input, init));
@@ -27,18 +27,18 @@ async function withProviderStub(
     await run({ requestCount: () => requests });
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalEnv.key === undefined) delete process.env.FIQSTORE_API_KEY;
-    else process.env.FIQSTORE_API_KEY = originalEnv.key;
-    if (originalEnv.baseUrl === undefined) delete process.env.FIQSTORE_BASE_URL;
-    else process.env.FIQSTORE_BASE_URL = originalEnv.baseUrl;
-    if (originalEnv.model === undefined) delete process.env.FIQSTORE_MODEL;
-    else process.env.FIQSTORE_MODEL = originalEnv.model;
+    if (originalEnv.key === undefined) delete process.env.DEEPSEEK_API_KEY;
+    else process.env.DEEPSEEK_API_KEY = originalEnv.key;
+    if (originalEnv.baseUrl === undefined) delete process.env.DEEPSEEK_BASE_URL;
+    else process.env.DEEPSEEK_BASE_URL = originalEnv.baseUrl;
+    if (originalEnv.model === undefined) delete process.env.DEEPSEEK_MODEL;
+    else process.env.DEEPSEEK_MODEL = originalEnv.model;
   }
 }
 
 const requestSignal = () => AbortSignal.timeout(1_000);
 
-test("FiqStore HTTP 429 is sanitized and does not retry or invent memory", async () => {
+test("DeepSeek HTTP 429 is sanitized and does not retry or invent memory", async () => {
   await withProviderStub(async () => new Response(JSON.stringify({
     error: `rate limited; ${privateFixture}; test-only-not-a-real-key`,
   }), { status: 429 }), async ({ requestCount }) => {
@@ -55,7 +55,7 @@ test("FiqStore HTTP 429 is sanitized and does not retry or invent memory", async
   });
 });
 
-test("FiqStore HTTP 500 is sanitized and does not retry or invent memory", async () => {
+test("DeepSeek HTTP 500 is sanitized and does not retry or invent memory", async () => {
   await withProviderStub(async () => new Response(JSON.stringify({
     error: `server error; ${privateFixture}; test-only-not-a-real-key`,
   }), { status: 500 }), async ({ requestCount }) => {
@@ -72,7 +72,7 @@ test("FiqStore HTTP 500 is sanitized and does not retry or invent memory", async
   });
 });
 
-test("FiqStore timeout aborts the request once and returns a sanitized failure", async () => {
+test("DeepSeek timeout aborts the request once and returns a sanitized failure", async () => {
   await withProviderStub((request) => new Promise<Response>((_resolve, reject) => {
     request.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
   }), async ({ requestCount }) => {

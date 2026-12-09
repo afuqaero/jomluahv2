@@ -65,8 +65,8 @@
                 │                                                                      │
 ┌───────────────▼──────────────────────────────────────────────────────────────────────┴──────────────────┐
 │                              AI Inference Engine & Memory/RAG Pipeline                                  │
-│  • FiqStore API: https://rootsys.cloud/v1/chat/completions                                              │
-│  • Local model: glm-5.3-flash; production rollout is pending                                            │
+│  • DeepSeek API: https://api.deepseek.com/chat/completions                                               │
+│  • Configured model: deepseek-v4-flash                                                                  │
 └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -91,10 +91,10 @@ if (authResponse.headers.has("location")) return authResponse;
 
 ## 5. AI Engine, Localization & Safety Protocols
 
-### 5.1 FiqStore GLM Chat Provider ([`app/api/chat/route.ts`](./app/api/chat/route.ts), [`app/lib/chatProviderClient.ts`](./app/lib/chatProviderClient.ts))
-The current local chat provider is FiqStore's OpenAI-compatible Chat Completions
-API. It uses `FIQSTORE_BASE_URL` (default `https://rootsys.cloud/v1`),
-`FIQSTORE_MODEL` (default `glm-5.3-flash`), and the secret `FIQSTORE_API_KEY`.
+### 5.1 DeepSeek Chat Provider ([`app/api/chat/route.ts`](./app/api/chat/route.ts), [`app/lib/chatProviderClient.ts`](./app/lib/chatProviderClient.ts))
+The chat provider uses DeepSeek's OpenAI-compatible Chat Completions API. It uses
+`DEEPSEEK_BASE_URL` (default `https://api.deepseek.com`), `DEEPSEEK_MODEL`
+(default `deepseek-v4-flash`), and the secret `DEEPSEEK_API_KEY`.
 Replies stream from the server to the client. The request disables GLM reasoning
 so the configured response-token budget is used for visible reply text. The
 provider switch has passed a live text/stream smoke check and an isolated

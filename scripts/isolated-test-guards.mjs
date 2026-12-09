@@ -58,17 +58,15 @@ export function readIsolatedConfig({ providers = false } = {}) {
 
 export function requireProviderHosts() {
   const embeddingUrl = new URL(process.env.JOMLUAH_TEST_EMBEDDING_URL || "https://openrouter.ai/api/v1/embeddings");
-  const chatUrl = new URL(process.env.JOMLUAH_TEST_CHAT_URL || "https://rootsys.cloud/v1/chat/completions");
+  const chatUrl = new URL(process.env.JOMLUAH_TEST_CHAT_URL || "https://api.deepseek.com/chat/completions");
   if (embeddingUrl.protocol !== "https:" || embeddingUrl.hostname !== "openrouter.ai" || embeddingUrl.pathname !== "/api/v1/embeddings") {
     throw new Error("Only the fixed OpenRouter embeddings endpoint is allowed in live tests.");
   }
   const directDeepseek = chatUrl.hostname === "api.deepseek.com" && chatUrl.pathname === "/chat/completions";
   const openRouterDeepseek = chatUrl.hostname === "openrouter.ai" && chatUrl.pathname === "/api/v1/chat/completions" &&
     process.env.JOMLUAH_TEST_CHAT_MODEL?.startsWith("deepseek/");
-  const fiqstoreGlm = chatUrl.hostname === "rootsys.cloud" && chatUrl.pathname === "/v1/chat/completions" &&
-    process.env.JOMLUAH_TEST_CHAT_MODEL === "glm-5.3-flash";
-  if (chatUrl.protocol !== "https:" || (!directDeepseek && !openRouterDeepseek && !fiqstoreGlm)) {
-    throw new Error("Only the fixed RootsSys GLM endpoint or explicitly configured legacy chat provider endpoint is allowed in live tests.");
+  if (chatUrl.protocol !== "https:" || (!directDeepseek && !openRouterDeepseek)) {
+    throw new Error("Only the fixed DeepSeek endpoint or explicitly configured OpenRouter DeepSeek endpoint is allowed in live tests.");
   }
   return { embeddingUrl: embeddingUrl.toString(), chatUrl: chatUrl.toString() };
 }

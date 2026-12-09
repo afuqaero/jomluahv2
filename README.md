@@ -21,7 +21,7 @@ JomLuah acts as a digital complement to human counselling, giving students a saf
 *   **Frontend**: Next.js 16.4.2 (App Router), React 19, TypeScript, Tailwind CSS 4.
 *   **Backend & Database**: Neon Postgres, Neon Auth, and Neon Data API.
 *   **Retrieval**: Adaptive memory/journal routing searches private history only when a message refers to saved information, journal content, or earlier conversations. Provider-neutral embeddings are stored in PostgreSQL JSONB with cosine ranking and lexical fallback; a pgvector migration remains a future scale optimization.
-*   **LLM Integration**: FiqStore API using the GLM-5.3-Flash model, with token streaming, tool calling, saved memory, journal retrieval, and a separate safety layer. A bounded live smoke check confirmed a text response when GLM reasoning is disabled in the request.
+*   **LLM Integration**: Direct DeepSeek API using the configured Flash model, with token streaming, tool calling, saved memory, journal retrieval, and a separate safety layer.
 
 ### JomLuah Recall Agent
 
@@ -29,7 +29,7 @@ JomLuah acts as a digital complement to human counselling, giving students a saf
 
 **Why it belongs in the RAG system:** Adaptive routing decides *whether* past information is needed. The Recall Agent decides *what to search next* when recall is difficult. Each search still uses JomLuah's existing semantic-plus-keyword ranking (or keyword-only fallback); this does not add BM25 or a separate vector database.
 
-The agent uses the `FIQSTORE_API_KEY`, `FIQSTORE_BASE_URL`, and `FIQSTORE_MODEL` settings. Its current model is `glm-5.3-flash`. It has only read-only `search_memories` and `search_journal` tools, is limited to two searches per reply, and can access only the signed-in student's records permitted by their memory/journal settings. Urgent-safety replies bypass it. It cannot search browser-encrypted chat history, view counselor/admin records, or change user data. Searches currently inspect at most the 100 most recent records per source; older records need a future indexed-search design.
+The agent uses the `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, and `DEEPSEEK_MODEL` settings. It has only read-only `search_memories` and `search_journal` tools, is limited to two searches per reply, and can access only the signed-in student's records permitted by their memory/journal settings. Urgent-safety replies bypass it. It cannot search browser-encrypted chat history, view counselor/admin records, or change user data. Searches currently inspect at most the 100 most recent records per source; older records need a future indexed-search design.
 
 The agent runs by default in local development. Production uses the existing adaptive retrieval path until `RECALL_AGENT_ENABLED=true` is set after consented live evaluation. Automated tests cover routing, search limits, disabled sources, and irrelevant-result rejection; real-model recall quality, citation accuracy, latency, cost, and user-isolation testing against Neon still require validation before enabling production.
 
@@ -85,6 +85,11 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Added a strict response boundary so ordinary questions do not trigger memory-related explanations.
 * Added **Personalization** under the Companion AI conversation sidebar so the saved-memory manager is reachable from the chat workspace.
 * Refined the page into clear **About you** and **Response preferences** subsections, replaced the duplicate clock icon with a book icon, and updated placeholders to use fictional examples.
+
+### 9 December 2026 — Direct DeepSeek chat provider
+
+* Removed the runtime dependency on FiqStore and switched chat responses, titles, tool planning, recall, and streaming back to the direct DeepSeek-compatible API.
+* Configure `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL=https://api.deepseek.com`, and `DEEPSEEK_MODEL=deepseek-v4-flash` in local or deployment secrets. API keys are never committed.
 
 ### 9 December 2026 — Chat-first experience
 
