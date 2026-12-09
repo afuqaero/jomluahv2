@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "./app/lib/auth/server";
 
-const PROTECTED_ROUTES = ["/dashboard", "/journal", "/chat", "/memories", "/onboarding", "/counselor", "/admin"];
+const PROTECTED_ROUTES = ["/moodanalysis", "/journal", "/chat", "/memories", "/onboarding", "/counselor", "/admin"];
 const protectWithNeonAuth = auth.middleware({ loginUrl: "/login" });
 const protectCounselorWithNeonAuth = auth.middleware({ loginUrl: "/counselor/login" });
 const protectAdminWithNeonAuth = auth.middleware({ loginUrl: "/admin/login" });
@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
   const hasResetParam = request.nextUrl.searchParams.get("reset") === "true";
 
   if (pathname === "/onboarding" && onboardingCompleted && !hasResetParam) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/moodanalysis", request.url));
   }
 
   const isStaffRoute = pathname.startsWith("/counselor") || pathname.startsWith("/admin");

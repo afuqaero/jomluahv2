@@ -33,9 +33,9 @@ import {
   TrendUp,
   Files
 } from "@phosphor-icons/react";
-import JournalIllustration from "./JournalIllustration";
-import MoodEntryModal, { type MoodEntryPayload, type ModalInitialEntry } from "./MoodEntryModal";
-import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "./ResponsiveAssets";
+import JournalIllustration from "../dashboard/JournalIllustration";
+import MoodEntryModal, { type MoodEntryPayload, type ModalInitialEntry } from "../dashboard/MoodEntryModal";
+import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 import AppSidebar, { MobileBottomNav, BackgroundDecor } from "../components/AppSidebar";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { useAppTheme } from "../components/useAppTheme";
@@ -51,9 +51,9 @@ const THEME_STORAGE_KEY = "jomluah-theme";
 const SIDEBAR_COLLAPSED_KEY = "jomluah-sidebar-collapsed";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: SquaresFour },
+  { href: "/moodanalysis", label: "Mood analysis", icon: SquaresFour },
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
-  { href: "/journal", label: "Idea Board", icon: Notebook },
+  { href: "/journal", label: "Journal", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },
 ];
 
@@ -108,6 +108,24 @@ const calculateStreak = (entries: JournalEntry[]): number => {
     }
   }
   return currentStreak;
+};
+
+const calculateLongestStreak = (entries: JournalEntry[]): number => {
+  const dates = Array.from(new Set(entries.map((entry) => getLocalDateString(entry.timestamp)))).sort();
+  let longest = 0;
+  let current = 0;
+  let previous = "";
+  for (const date of dates) {
+    const day = new Date(`${date}T12:00:00+08:00`);
+    const expected = previous ? new Date(`${previous}T12:00:00+08:00`) : null;
+    if (expected) {
+      expected.setDate(expected.getDate() + 1);
+    }
+    current = expected && getLocalDateString(expected.getTime()) === date ? current + 1 : 1;
+    longest = Math.max(longest, current);
+    previous = date;
+  }
+  return longest;
 };
 
 
@@ -412,6 +430,11 @@ export default function StudentDashboard() {
   };
 
   const { dominantMood, streak } = getWeeklyStats();
+  const currentYear = new Date().getFullYear();
+  const yearEntries = recentEntries.filter((entry) => new Date(entry.timestamp).getFullYear() === currentYear);
+  const journalledDays = new Set(yearEntries.map((entry) => getLocalDateString(entry.timestamp))).size;
+  const writtenWords = yearEntries.reduce((total, entry) => total + `${entry.title} ${entry.excerpt}`.trim().split(/\s+/).filter(Boolean).length, 0);
+  const longestStreak = calculateLongestStreak(yearEntries);
 
   const getThrowbackEntry = () => {
     if (recentEntries.length === 0) return null;
@@ -1155,6 +1178,22 @@ export default function StudentDashboard() {
               </div>
             </div>
           </div>
+
+          {/* At-a-glance reflection metrics */}
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 animate-fade-in-up [animation-delay:50ms]">
+            {[
+              { label: "Entries this year", value: yearEntries.length, detail: "journal moments" },
+              { label: "Journalled days", value: journalledDays, detail: "days you showed up" },
+              { label: "Longest streak", value: `${longestStreak}d`, detail: "consecutive days" },
+              { label: "Words written", value: writtenWords > 999 ? `${(writtenWords / 1000).toFixed(1)}k` : writtenWords, detail: "and counting" },
+            ].map((stat) => (
+              <div key={stat.label} className={`${theme.card} rounded-2xl p-4 text-left sm:p-5`}>
+                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme.textMuted}`}>{stat.label}</p>
+                <p className={`mt-2 text-2xl font-extrabold ${theme.textHeading}`}>{stat.value}</p>
+                <p className={`mt-1 text-[11px] ${theme.textMuted}`}>{stat.detail}</p>
+              </div>
+            ))}
+          </section>
 
           {/* Row 1: Moods and Featured Proxima Space */}
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch animate-fade-in-up [animation-delay:100ms]">

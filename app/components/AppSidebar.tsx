@@ -21,9 +21,9 @@ import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/Respons
 
 const navItems = [
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
-  { href: "/journal", label: "Idea Board", icon: Notebook },
+  { href: "/journal", label: "Journal", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },
-  { href: "/dashboard", label: "Mood analysis", icon: SquaresFour },
+  { href: "/moodanalysis", label: "Mood analysis", icon: SquaresFour },
 ];
 
 interface AppSidebarProps {
@@ -103,7 +103,7 @@ export default function AppSidebar({
       <aside className={`hidden lg:flex lg:w-[84px] lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-r ${theme.sidebar}`}>
         <div className="flex h-full flex-col items-center justify-between overflow-y-auto px-3 py-7 scrollbar-none">
           <div className="flex w-full flex-col items-center gap-12">
-            {!hideHomeLogo && <Link href="/dashboard" aria-label="JomLuah home" title="JomLuah" className="grid h-11 w-11 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4] transition-transform hover:scale-105">
+            {!hideHomeLogo && <Link href="/moodanalysis" aria-label="JomLuah home" title="JomLuah" className="grid h-11 w-11 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4] transition-transform hover:scale-105">
               <Sparkle size={23} weight="fill" />
             </Link>}
             <nav className="flex w-full flex-col items-center gap-7" aria-label="Main navigation">
@@ -232,7 +232,7 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
 
   const handleAction = (url: string, isJournalAction = false, moodParam?: string) => {
     setShowPopup(false);
-    if (isJournalAction && onNewEntry && pathname === "/dashboard") {
+    if (isJournalAction && onNewEntry && pathname === "/moodanalysis") {
       onNewEntry(moodParam);
     } else {
       window.location.href = url;
@@ -373,7 +373,7 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
                   {moodsList.map((mood) => (
                     <button
                       key={mood.name}
-                      onClick={() => handleAction(`/dashboard?newJournal=true&mood=${mood.name}`, true, mood.name)}
+                      onClick={() => handleAction(`/moodanalysis?newJournal=true&mood=${mood.name}`, true, mood.name)}
                       className="flex flex-col items-center justify-center p-3 rounded-2xl border border-neutral-200/50 dark:border-white/5 bg-neutral-50 dark:bg-white/2 hover:scale-105 transition-all duration-200"
                     >
                       <div className="w-10 h-10 flex items-center justify-center mb-1 transition-transform duration-200 hover:scale-110">
@@ -426,10 +426,10 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
 
           {/* Mood analysis — kept at the bottom of the mobile navigation */}
           <Link
-            href="/dashboard"
+            href="/moodanalysis"
             aria-label="Mood analysis"
             className={`p-2 transition duration-200 ${
-              pathname === "/dashboard" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+              pathname === "/moodanalysis" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
           >
             <SquaresFour weight="duotone" className="w-6 h-6" />

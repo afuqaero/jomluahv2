@@ -15,9 +15,9 @@ The application has two sides:
 - **Counselor-facing (current implementation):** consent-gated morning/evening mood scores for assigned students only
 - **Admin-facing (current implementation):** counselor role and student-assignment management
 
-### Current dashboard implementation and privacy boundary (30 October 2026)
+### Current student mood-analysis implementation and privacy boundary (10 December 2026)
 
-The counselor and admin dashboards are being introduced separately from the existing student dashboard. The student dashboard has not been changed as part of this work.
+The counselor and admin dashboards are separate from the student-facing mood-analysis page. The student mood-analysis route is `/moodanalysis`; `/dashboard` is no longer the student route name.
 
 - Counselors can view only date, check-in period, and numeric mood score for students assigned to them, and only for check-ins submitted after that student's explicit mood-sharing consent.
 - Admins can assign a student to one counselor and grant/revoke counselor roles. Admin access does not include mood check-ins, journals, or conversations. Role and assignment changes are recorded in an audit table.
@@ -61,10 +61,10 @@ Research shows that over 43.8% of university students in Malaysia experience dep
 - Onboarding questionnaire on first login — captures user background (ADHD, depression, anxiety, stress history, academic year, faculty)
 - Profile management
 
-### 4.2 Student Dashboard (Home Screen)
-The student dashboard is the first screen a user sees after logging in. It is intentionally lightweight — it does not host the AI chat or the journal editor directly. Its purpose is to give the student a quick, grounding overview of where they are emotionally and what they have been doing in the app.
+### 4.2 Student Mood Analysis (`/moodanalysis`)
+The student mood-analysis page is a grounding overview of where the student is emotionally and what they have been doing in the app. It is intentionally separate from the Companion AI chat and the dedicated Journal page.
 
-**What the dashboard displays:**
+**What the mood-analysis page displays:**
 
 | Element | Description |
 |---|---|
@@ -78,7 +78,7 @@ The student dashboard is the first screen a user sees after logging in. It is in
 | Mood Check-in CTA | A prominent button — "How are you feeling today?" — that opens the mood logging screen |
 
 **Design notes:**
-- The dashboard is read-only — no writing or chatting happens here
+- Mood analysis is primarily an insight view; journal writing belongs on `/journal`, while chatting belongs on `/chat`
 - It acts as a soft entry point that helps the student take stock before deciding whether to journal or chat with the AI
 - The streak counter is intentionally visible to gently motivate regular use without being gamified in a stressful way
 - The time and date display is especially relevant for students who use the app late at night or during stressful periods — grounding them in the present moment is a small but intentional UX decision

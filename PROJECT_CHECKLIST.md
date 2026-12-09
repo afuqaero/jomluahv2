@@ -17,7 +17,7 @@
 - [ ] Prepare the JomLuah system presentation for the IT team.
 - [ ] Presentation: Wednesday, 9 December 2026 at 2:30 PM MYT.
 - [ ] Explain what JomLuah does, the student workflow, Companion AI, journaling, memories/RAG, mood tracking, privacy/encryption, counselor portal, and current limitations.
-- [ ] Verify the demo path before presenting: landing page → login → dashboard/chat → journal/memories → counselor/admin overview.
+- [ ] Verify the demo path before presenting: landing page → login → mood analysis (`/moodanalysis`) or Companion AI (`/chat`) → journal/memories → counselor/admin overview.
 
 ## UI/UX decisions and redesign
 

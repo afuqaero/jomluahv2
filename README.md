@@ -74,6 +74,12 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 10 December 2026 — Renamed student mood route
+
+* Renamed the student mood-analysis route from `/dashboard` to `/moodanalysis` to distinguish it from the counselor and admin dashboards.
+* Updated onboarding redirects, protected-route middleware, sidebar links, landing-page links, tests, and route imports to use `/moodanalysis`.
+* Updated the technical documentation and project route references so future development work uses the new route name.
+
 ### 10 December 2026 — Collapsed chat reading layout
 
 * Centered and capped the active conversation column when the history sidebar is collapsed.
@@ -141,7 +147,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 ### 9 December 2026 — Chat-first experience
 
 * Students now open **Proxima Chat** first after signing in.
-* The old dashboard is now called **Mood analysis** and sits at the bottom of the sidebar.
+* The student mood-analysis page is available at `/moodanalysis` and sits at the bottom of the sidebar.
 * Mood analysis is presented as a personal reflection view, not a traditional dashboard.
 * Prompt Dock cards were added to the chat home. They are rounded, interactive, and gently lift when hovered.
 * Recent conversations are ordered by the latest activity.

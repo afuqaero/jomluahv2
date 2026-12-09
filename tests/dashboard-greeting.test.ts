@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const dashboardSource = readFileSync(
-  new URL("../app/dashboard/page.tsx", import.meta.url),
+  new URL("../app/moodanalysis/page.tsx", import.meta.url),
   "utf8",
 );
 

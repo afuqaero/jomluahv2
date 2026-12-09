@@ -79,7 +79,7 @@ The application uses Next.js route protection in [`proxy.ts`](./proxy.ts).
 ### Key Features
 * **Signed Session Validation**: Neon Auth middleware validates protected routes and refreshes the signed session cache when required.
 * **Same-Origin Auth Proxy**: `/api/auth/[...path]` keeps browser and server sessions on the application origin.
-* **Onboarding Guard**: Checks a lightweight client cookie (`jl_ob=1`) set upon onboarding completion to direct users between `/onboarding` and `/dashboard`.
+* **Onboarding Guard**: Checks a lightweight client cookie (`jl_ob=1`) set upon onboarding completion to direct users between `/onboarding` and `/moodanalysis`.
 
 ```typescript
 // proxy.ts (Core Excerpt)
@@ -204,7 +204,7 @@ JomLuahv2/
 │   │   ├── auth/[...path]/      # Same-origin Neon Auth handler
 │   │   └── chat/route.ts        # FiqStore streaming, tools, memory, RAG, safety
 │   ├── chat/                    # AI Conversational interface
-│   ├── dashboard/               # Student dashboard (unchanged by staff dashboard work)
+│   ├── moodanalysis/            # Student mood analysis and personal insights
 │   ├── counselor/               # Assigned-student, consent-gated mood dashboard
 │   ├── admin/                   # Counselor role and assignment management
 │   ├── journal/                 # Private diary & reflection tools

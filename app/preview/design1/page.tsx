@@ -192,7 +192,7 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
                     <h3 className="feature-title">Mood Spectrum</h3>
                   </div>
                   <p className="feature-desc">Explore your emotional patterns over time.</p>
-                  <Link href="/dashboard" className="feature-text-link" aria-label="Open Mood Spectrum"><ArrowRight weight="bold" className="w-4 h-4" /></Link>
+                  <Link href="/moodanalysis" className="feature-text-link" aria-label="Open Mood Spectrum"><ArrowRight weight="bold" className="w-4 h-4" /></Link>
                 </div>
                 <svg className="mood-chart" viewBox="0 0 160 94" role="img" aria-label="Illustration of moods changing over time">
                   <defs><linearGradient id="mood-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#82d7d3" stopOpacity=".32" /><stop offset="1" stopColor="#eff2ff" stopOpacity="0" /></linearGradient></defs>

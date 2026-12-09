@@ -24,8 +24,7 @@ export async function GET() {
     .from("user_memories")
     .select("id, content, category, importance, is_active, created_at, updated_at")
     .eq("user_id", user.id)
-    .order("updated_at", { ascending: false })
-    .limit(100);
+    .order("updated_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: noStoreHeaders });
   return NextResponse.json({ memories: data || [] }, { headers: noStoreHeaders });
