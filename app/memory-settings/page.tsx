@@ -58,6 +58,7 @@ export default function MemorySettingsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [personalizationStatus, setPersonalizationStatus] = useState<"idle" | "saving" | "saved">("idle");
 
   const activeMemories = useMemo(() => memories.filter((memory) => memory.is_active), [memories]);
 
@@ -94,10 +95,23 @@ export default function MemorySettingsPage() {
     }
   }
 
-  async function updatePersonalization(field: "display_name" | "occupation" | "about_user" | "custom_instructions", value: string) {
-    setPreferences((current) => ({ ...current, [field]: value }));
-    const response = await fetch("/api/ai/preferences", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [field]: value }) });
-    if (!response.ok) setError("Could not save personalization.");
+  async function savePersonalization() {
+    setPersonalizationStatus("saving");
+    setError("");
+    const response = await fetch("/api/ai/preferences", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      display_name: preferences.display_name,
+      occupation: preferences.occupation,
+      about_user: preferences.about_user,
+      custom_instructions: preferences.custom_instructions,
+    }) });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setPersonalizationStatus("idle");
+      setError(payload.error || "Could not save personalization.");
+      return;
+    }
+    if (payload.preferences) setPreferences((current) => ({ ...current, ...payload.preferences }));
+    setPersonalizationStatus("saved");
   }
 
   async function addMemory(event: React.FormEvent) {
@@ -154,12 +168,12 @@ export default function MemorySettingsPage() {
           <section className="rounded-3xl border border-indigo-100 bg-white/85 p-5 shadow-sm sm:p-7">
             <div><h2 className={`text-xl font-semibold ${theme.textHeading}`}>How Companion AI should know you</h2><p className={`mt-1 max-w-2xl text-sm leading-6 ${theme.textMuted}`}>Add details and response preferences that can guide every conversation. These are preferences, not retrieved memories.</p></div>
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <label className="text-sm font-medium text-slate-700">Your name<input value={preferences.display_name} onChange={(event) => setPreferences((current) => ({ ...current, display_name: event.target.value }))} onBlur={(event) => void updatePersonalization("display_name", event.target.value)} maxLength={120} placeholder="What should Companion AI call you? e.g. Feeq" className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
-              <label className="text-sm font-medium text-slate-700">Occupation or study<input value={preferences.occupation} onChange={(event) => setPreferences((current) => ({ ...current, occupation: event.target.value }))} onBlur={(event) => void updatePersonalization("occupation", event.target.value)} maxLength={160} placeholder="e.g. Software Engineering student" className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
+              <label className="text-sm font-medium text-slate-700">Your name<input value={preferences.display_name} onChange={(event) => { setPersonalizationStatus("idle"); setPreferences((current) => ({ ...current, display_name: event.target.value })); }} maxLength={120} placeholder="What should Companion AI call you? e.g. Feeq" className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
+              <label className="text-sm font-medium text-slate-700">Occupation or study<input value={preferences.occupation} onChange={(event) => { setPersonalizationStatus("idle"); setPreferences((current) => ({ ...current, occupation: event.target.value })); }} maxLength={160} placeholder="e.g. Software Engineering student" className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
             </div>
-            <label className="mt-5 block text-sm font-medium text-slate-700">More about you<textarea value={preferences.about_user} onChange={(event) => setPreferences((current) => ({ ...current, about_user: event.target.value }))} onBlur={(event) => void updatePersonalization("about_user", event.target.value)} maxLength={1200} rows={3} placeholder="Interests, values, goals, or context you want Companion AI to keep in mind." className="mt-2 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
-            <label className="mt-5 block text-sm font-medium text-slate-700">How should Companion AI talk to you?<textarea value={preferences.custom_instructions} onChange={(event) => setPreferences((current) => ({ ...current, custom_instructions: event.target.value }))} onBlur={(event) => void updatePersonalization("custom_instructions", event.target.value)} maxLength={2000} rows={5} placeholder="For example: Be warm and casual. Use Malaysian English or Manglish when it feels natural. Keep answers clear and not too long. Ask one gentle follow-up question instead of giving too much advice." className="mt-2 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
-            <p className="mt-3 text-xs text-slate-500">These instructions are added as your personal preferences for future chats. They do not replace safety rules or the latest message you send.</p>
+            <label className="mt-5 block text-sm font-medium text-slate-700">More about you<textarea value={preferences.about_user} onChange={(event) => { setPersonalizationStatus("idle"); setPreferences((current) => ({ ...current, about_user: event.target.value })); }} maxLength={1200} rows={3} placeholder="Interests, values, goals, or context you want Companion AI to keep in mind." className="mt-2 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
+            <label className="mt-5 block text-sm font-medium text-slate-700">How should Companion AI talk to you?<textarea value={preferences.custom_instructions} onChange={(event) => { setPersonalizationStatus("idle"); setPreferences((current) => ({ ...current, custom_instructions: event.target.value })); }} maxLength={2000} rows={5} placeholder="For example: Be warm and casual. Use Malaysian English or Manglish when it feels natural. Keep answers clear and not too long. Ask one gentle follow-up question instead of giving too much advice." className="mt-2 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none transition focus:border-[#6366F1] focus:ring-4 focus:ring-[#6366F1]/10" /></label>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">Changes are not saved until you press the button.</p><div className="flex items-center gap-3"><span role="status" className="text-xs text-slate-500">{personalizationStatus === "saving" ? "Saving…" : personalizationStatus === "saved" ? "Saved" : ""}</span><button type="button" disabled={personalizationStatus === "saving"} onClick={() => void savePersonalization()} className="rounded-full bg-[#6366F1] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5558df] disabled:cursor-wait disabled:opacity-60">{personalizationStatus === "saving" ? "Saving…" : "Save personalization"}</button></div></div>
           </section>
 
           <section className={`rounded-3xl border p-5 shadow-sm sm:p-7 ${isDarkMode ? "border-white/10 bg-white/[0.04]" : "border-indigo-100 bg-white/85"}`}>

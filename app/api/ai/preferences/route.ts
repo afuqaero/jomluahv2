@@ -25,7 +25,10 @@ export async function GET() {
   const { data, error } = await neon.from("ai_preferences")
     .select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions, updated_at")
     .eq("user_id", user.id).maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: noStoreHeaders });
+  if (error) {
+    const migrationMissing = /column .* does not exist|schema cache/i.test(error.message);
+    return NextResponse.json({ error: migrationMissing ? "Personalization database migration is not applied yet." : error.message }, { status: 500, headers: noStoreHeaders });
+  }
 
   return NextResponse.json({
     preferences: data || { memory_enabled: true, journal_rag_enabled: true, context_profile: "balanced", display_name: "", occupation: "", about_user: "", custom_instructions: "", updated_at: null },
@@ -63,6 +66,9 @@ export async function PATCH(req: Request) {
     updated_at: new Date().toISOString(),
   }, { onConflict: "user_id" }).select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions, updated_at").single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: noStoreHeaders });
+  if (error) {
+    const migrationMissing = /column .* does not exist|schema cache/i.test(error.message);
+    return NextResponse.json({ error: migrationMissing ? "Personalization database migration is not applied yet." : error.message }, { status: 500, headers: noStoreHeaders });
+  }
   return NextResponse.json({ preferences: data }, { headers: noStoreHeaders });
 }
