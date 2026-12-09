@@ -1129,8 +1129,13 @@ export default function ChatPage() {
   if (!isAuthReady) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-[#f5f6ff] px-5 py-10 text-slate-600">
-        <section role="status" className="text-sm">
-          Checking your secure session…
+        <section role="status" aria-live="polite" className="flex flex-col items-center gap-5 text-sm">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#635bdf] [animation-delay:-0.24s]" />
+            <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#8178e8] [animation-delay:-0.12s]" />
+            <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#aaa4f3]" />
+          </div>
+          <span>Checking your secure session…</span>
         </section>
       </main>
     );

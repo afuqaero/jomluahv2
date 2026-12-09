@@ -79,6 +79,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Added a lift-and-settle animation when a conversation is pinned into the pinned section.
 * Automatically scrolls the conversation history back to the pinned area so the move is visible on desktop and mobile.
 * Renamed the sidebar sections to **Pinned** and **Recents**, with stronger typography and color contrast.
+* Added an animated loading indicator while the secure session and latest conversation are being restored.
 
 ### 10 December 2026 — Chat sidebar branding
 
