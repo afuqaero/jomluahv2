@@ -6,18 +6,6 @@ JomLuah acts as a digital complement to human counselling, giving students a saf
 
 ---
 
-## 9 December 2026 — Chat-first experience
-
-* Students now open **Sanctuary Chat** first after signing in.
-* The old dashboard is now called **Mood analysis** and sits at the bottom of the sidebar.
-* Mood analysis is presented as a personal reflection view, not a traditional dashboard.
-* Prompt Dock cards were added to the chat home. They are rounded, interactive, and gently lift when hovered.
-* Recent conversations are ordered by the latest activity.
-* Conversations can be renamed, pinned, and unpinned. A renamed conversation is automatically saved in **Pinned chats**.
-* The latest chat history and pin preferences are kept private to the signed-in user.
-
----
-
 ## 🌟 Key Features
 
 *   **Mood analysis**: A grounding view of the user's emotional state, journal streak, and recent logs.
@@ -85,6 +73,16 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 ---
 
 ## Development Change Log
+
+### 9 December 2026 — Chat-first experience
+
+* Students now open **Sanctuary Chat** first after signing in.
+* The old dashboard is now called **Mood analysis** and sits at the bottom of the sidebar.
+* Mood analysis is presented as a personal reflection view, not a traditional dashboard.
+* Prompt Dock cards were added to the chat home. They are rounded, interactive, and gently lift when hovered.
+* Recent conversations are ordered by the latest activity.
+* Conversations can be renamed, pinned, and unpinned. A renamed conversation is automatically saved in **Pinned chats**.
+* The latest chat history and pin preferences are kept private to the signed-in user.
 
 ### Monday, 2 November 2026 — Better journal recall in everyday language
 
