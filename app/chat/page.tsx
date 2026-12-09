@@ -9,10 +9,12 @@ import {
   ArrowBendUpLeft,
   Trash,
   PencilSimple,
+  PushPin,
   Check,
   XCircle,
   ThumbsUp,
-  ThumbsDown
+  ThumbsDown,
+  ChatCircleDots
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -48,6 +50,8 @@ type RecentChatSession = {
   chat_messages: Array<{ text: string; created_at: string }> | null;
 };
 
+type RecentChat = { id: string; title: string; date: string; preview: string; lastActivity: string };
+
 type ContextProfile = "quick" | "balanced" | "deep";
 
 // Recent messages are sent verbatim; older messages are compacted into the
@@ -77,7 +81,8 @@ export default function ChatPage() {
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [recentChats, setRecentChats] = useState<{ id: string; title: string; date: string; preview: string }[]>([]);
+  const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
+  const [pinnedChatIds, setPinnedChatIds] = useState<string[]>([]);
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editingChatTitle, setEditingChatTitle] = useState("");
   const manuallyRenamedChatIds = useRef(new Set<string>());
@@ -157,9 +162,14 @@ export default function ChatPage() {
             id: s.id,
             title: await decryptSessionText(uid, s.title),
             date: dateStr,
-            preview: lastMsg ? (await decryptChatPayload<{ text: string }>(uid, lastMsg.text)).text : "No messages yet..."
+            preview: lastMsg ? (await decryptChatPayload<{ text: string }>(uid, lastMsg.text)).text : "No messages yet...",
+            lastActivity: lastMsg?.created_at || s.created_at,
           };
         }));
+        formatted.sort((a, b) => {
+          const pinDiff = Number(pinnedChatIds.includes(b.id)) - Number(pinnedChatIds.includes(a.id));
+          return pinDiff || new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
+        });
         setRecentChats(formatted);
       } else {
         setRecentChats([]);
@@ -214,11 +224,30 @@ export default function ChatPage() {
       setRecentChats((previous) => previous.map((chat) => (
         chat.id === chatId ? { ...chat, title } : chat
       )));
+      setPinnedChatIds((previous) => {
+        if (previous.includes(chatId)) return previous;
+        const next = [...previous, chatId];
+        if (typeof window !== "undefined" && chatUserId) window.localStorage.setItem(`jomluah:pinned-chats:${chatUserId}`, JSON.stringify(next));
+        return next;
+      });
       manuallyRenamedChatIds.current.add(chatId);
       cancelRenameChat();
     } catch (error) {
       console.error("Failed to rename chat:", error);
     }
+  };
+
+  const togglePinChat = (chatId: string) => {
+    if (!chatUserId) return;
+    setPinnedChatIds((previous) => {
+      const next = previous.includes(chatId) ? previous.filter((id) => id !== chatId) : [...previous, chatId];
+      window.localStorage.setItem(`jomluah:pinned-chats:${chatUserId}`, JSON.stringify(next));
+      setRecentChats((chats) => [...chats].sort((a, b) => {
+        const pinDiff = Number(next.includes(b.id)) - Number(next.includes(a.id));
+        return pinDiff || new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
+      }));
+      return next;
+    });
   };
 
   const refreshConversationTitle = async (sessionId: string, conversation: Message[]) => {
@@ -598,6 +627,12 @@ export default function ChatPage() {
       }
       setIsAuthReady(true);
       setChatUserId(session.user.id);
+      try {
+        const savedPins = JSON.parse(window.localStorage.getItem(`jomluah:pinned-chats:${session.user.id}`) || "[]");
+        if (Array.isArray(savedPins)) setPinnedChatIds(savedPins.filter((id): id is string => typeof id === "string"));
+      } catch {
+        // Ignore malformed local pin state and start with the server's recent chats.
+      }
       const name = session.user.name || session.user.email?.split("@")[0] || "there";
       setDisplayName(name);
       if (!await restoreChatEncryptionKey(session.user.id)) return;
@@ -770,6 +805,7 @@ export default function ChatPage() {
         </span>
       </div>
 
+      {pinnedChatIds.length > 0 && <p className={`mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.14em] ${isDarkMode ? "text-indigo-200" : "text-indigo-500"}`}>Pinned chats</p>}
       <div className="max-h-[min(640px,calc(100dvh-290px))] overflow-y-auto space-y-2 pr-1 overscroll-contain scrollbar-thin" aria-label="Conversation history">
         {recentChats.length === 0 ? (
           <p className={`rounded-2xl border border-dashed p-4 text-center text-xs leading-relaxed ${isDarkMode ? "border-white/10 text-stone-400" : "border-indigo-100 text-neutral-500"}`}>
@@ -805,6 +841,9 @@ export default function ChatPage() {
             >
               <div className="flex items-center justify-between w-full gap-2">
                 <span className={`text-sm font-extrabold truncate ${theme.textHeading}`}>{chat.title}</span>
+                <button type="button" onClick={(event) => { event.stopPropagation(); togglePinChat(chat.id); }} aria-label={`${pinnedChatIds.includes(chat.id) ? "Unpin" : "Pin"} ${chat.title}`} className={`shrink-0 rounded-full p-1 transition-colors ${pinnedChatIds.includes(chat.id) ? "text-indigo-500 bg-indigo-500/10" : "text-neutral-300 hover:text-indigo-500 hover:bg-indigo-500/10"}`} title={pinnedChatIds.includes(chat.id) ? "Unpin chat" : "Pin chat"}>
+                  <PushPin size={13} weight={pinnedChatIds.includes(chat.id) ? "fill" : "regular"} />
+                </button>
                 <span className="text-[10px] uppercase font-bold text-neutral-400 dark:text-neutral-500 shrink-0">{chat.date}</span>
               </div>
               <span className="text-xs text-neutral-500 dark:text-stone-400 line-clamp-1 truncate block max-w-full">{chat.preview}</span>
@@ -942,6 +981,31 @@ export default function ChatPage() {
                 <p className={`text-xs mt-3 max-w-xs mx-auto leading-relaxed ${theme.textMuted}`}>
                   Type in your feelings or thoughts below. Your companion is here to listen and guide you through.
                 </p>
+              </div>
+
+              <div className="mt-8 grid w-full max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
+                {[
+                  ["I need to vent", "A quiet place to say what I cannot say elsewhere."],
+                  ["Help me name it", "Find a little language for what is here."],
+                  ["Find a next step", "Make one gentle plan that fits today."],
+                ].map(([title, description], index) => (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => setInputValue(title)}
+                    className={`group min-h-36 rounded-[28px] border p-5 text-left shadow-sm transition-[transform,box-shadow,border-color,background-color] duration-200 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
+                      index === 0
+                        ? "border-[#272936] bg-[#272936] text-white hover:bg-[#303142]"
+                        : "border-indigo-100/80 bg-white/80 text-neutral-900 hover:border-indigo-300 hover:bg-white dark:border-white/10 dark:bg-stone-900/50 dark:text-white"
+                    }`}
+                  >
+                    <span className={`grid h-8 w-8 place-items-center rounded-2xl ${index === 0 ? "bg-white/10 text-indigo-200" : "bg-indigo-50 text-indigo-600 dark:bg-indigo-400/10 dark:text-indigo-200"}`}>
+                      {index === 0 ? <ChatCircleDots size={16} /> : index === 1 ? <PencilSimple size={16} /> : <ArrowBendUpLeft size={16} />}
+                    </span>
+                    <span className="mt-8 block text-sm font-bold">{title}</span>
+                    <span className={`mt-2 block text-xs leading-5 ${index === 0 ? "text-white/70" : "text-neutral-500 dark:text-stone-400"}`}>{description}</span>
+                  </button>
+                ))}
               </div>
             </div>
           ) : (
