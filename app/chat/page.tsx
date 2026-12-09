@@ -961,24 +961,24 @@ export default function ChatPage() {
           
           {messages.length === 0 ? (
             /* --- LANDING PROMPT VIEW --- */
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-              <InteractiveLiquidOrb size={64} />
-              <p className="mt-5 text-xs text-[#777581]">Hi, there</p>
-              <h1 className="mt-2 text-[32px] font-semibold leading-tight tracking-[-0.06em]" style={{ color: "#1d2030" }}>
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-start px-6 pt-16 text-center sm:pt-20">
+              <InteractiveLiquidOrb size={84} />
+              <p className="mt-6 text-sm text-[#777581]">Hi, there</p>
+              <h1 className="mt-3 text-[40px] font-semibold leading-tight tracking-[-0.06em] sm:text-[46px]" style={{ color: "#1d2030" }}>
                 Tell Sanctuary what you need,<br /><span style={{ color: "#635bdf" }}>and we’ll handle the rest.</span>
               </h1>
-              <div className="mt-8 grid w-full max-w-[640px] gap-3 md:grid-cols-3">
-                <button type="button" onClick={() => setInputValue("I need a safe place to say what I have been holding in")} className="group min-h-[150px] rounded-[24px] border bg-[#272936] p-5 text-left text-white shadow-sm transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-1 hover:bg-[#303142] hover:shadow-[0_16px_32px_rgba(39,41,54,0.18)] active:translate-y-0" style={{ borderColor: "#272936" }}>
-                  <p className="text-sm font-medium">I need a safe place to say this</p>
-                  <p className="mt-4 max-w-[220px] text-[11px] leading-5 text-[#d5d5df]">Start with the part you have not been able to say out loud.</p>
+              <div className="mt-10 grid w-full max-w-[760px] gap-4 md:grid-cols-3">
+                <button type="button" onClick={() => setInputValue("I need a safe place to say what I have been holding in")} className="group min-h-[178px] rounded-[28px] border bg-[#272936] p-6 text-left text-white shadow-sm transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-1 hover:bg-[#303142] hover:shadow-[0_16px_32px_rgba(39,41,54,0.18)] active:translate-y-0" style={{ borderColor: "#272936" }}>
+                  <p className="text-base font-medium">I need a safe place to say this</p>
+                  <p className="mt-5 max-w-[240px] text-xs leading-5 text-[#d5d5df]">Start with the part you have not been able to say out loud.</p>
                 </button>
                 {[
                   ["Help me understand what I’m feeling", "Sort through the feeling without needing the perfect words."],
                   ["Help me choose a gentle next step", "Turn what is on your mind into one manageable next move."],
                 ].map(([title, description]) => (
-                  <button type="button" key={title} onClick={() => setInputValue(title)} className="group min-h-[150px] rounded-[24px] border bg-white p-5 text-left shadow-sm transition-[transform,box-shadow,border-color,background-color] duration-200 ease-out hover:-translate-y-1 hover:border-[#c7c1ff] hover:bg-[#fdfdff] hover:shadow-[0_16px_32px_rgba(99,91,223,0.12)] active:translate-y-0" style={{ borderColor: "#e8e7ee" }}>
-                    <p className="text-sm font-medium leading-5" style={{ color: "#1d2030" }}>{title}</p>
-                    <p className="mt-4 text-[11px] leading-5 text-[#9998a5]">{description}</p>
+                  <button type="button" key={title} onClick={() => setInputValue(title)} className="group min-h-[178px] rounded-[28px] border bg-white p-6 text-left shadow-sm transition-[transform,box-shadow,border-color,background-color] duration-200 ease-out hover:-translate-y-1 hover:border-[#c7c1ff] hover:bg-[#fdfdff] hover:shadow-[0_16px_32px_rgba(99,91,223,0.12)] active:translate-y-0" style={{ borderColor: "#e8e7ee" }}>
+                    <p className="text-base font-medium leading-6" style={{ color: "#1d2030" }}>{title}</p>
+                    <p className="mt-5 text-xs leading-5 text-[#9998a5]">{description}</p>
                   </button>
                 ))}
               </div>
@@ -1108,7 +1108,7 @@ export default function ChatPage() {
           )}
 
           {/* Floating Pill Input Bar */}
-          <div className="w-full max-w-[790px] shrink-0 py-4 sm:py-5 mx-auto flex flex-col gap-2">
+          <div className="w-full max-w-[900px] shrink-0 pb-8 pt-4 sm:pb-10 sm:pt-5 mx-auto flex flex-col gap-2">
             {memorySavedNotice && (
               <div role="status" className="mx-auto flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 shadow-lg shadow-emerald-500/10 animate-fade-in-up dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200">
                 <span className="text-base animate-bounce" aria-hidden="true">💾</span>
