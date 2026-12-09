@@ -79,6 +79,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Centered and capped the active conversation column when the history sidebar is collapsed.
 * Increased message line spacing and adjusted bubble widths so longer replies remain comfortable to read.
 * Kept the composer centered with a wider, balanced reading layout while preserving the compact navigation rail.
+* Aligned the AI typing indicator with the same centered message row as completed AI replies.
 
 ### 10 December 2026 — In-chat personalization modal
 

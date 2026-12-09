@@ -1381,7 +1381,7 @@ export default function ChatPage() {
 
               {/* Bot typing simulation */}
               {isTyping && (
-                <div className="flex items-start gap-3 justify-start">
+                <div className={`mx-auto flex w-full items-start gap-4 px-2 animate-fade-slide-up ${isConversationSidebarCollapsed ? "max-w-[1120px]" : "max-w-[1440px]"}`}>
                   <div className="w-9 h-9 shrink-0 flex items-center justify-center">
                     <InteractiveLiquidOrb size={36} />
                   </div>
