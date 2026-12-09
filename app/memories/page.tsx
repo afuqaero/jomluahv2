@@ -405,6 +405,15 @@ export default function MemoriesPage() {
               </p>
             </div>
 
+            <button
+              type="button"
+              onClick={() => router.push("/memory-settings")}
+              className="inline-flex items-center justify-center gap-2 self-start rounded-full bg-[#6366F1] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#5558df] hover:shadow-md md:self-center"
+            >
+              <BookOpen className="h-4 w-4" />
+              Manage saved memories
+            </button>
+
             {/* Quick Filters */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
               {/* Search bar & custom Month Filter dropdown */}
