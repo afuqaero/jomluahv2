@@ -962,14 +962,17 @@ export default function ChatPage() {
                 Tell Sanctuary what you need,<br /><span style={{ color: "#635bdf" }}>and we’ll handle the rest.</span>
               </h1>
               <div className="mt-8 grid w-full max-w-[640px] gap-3 md:grid-cols-3">
-                <button type="button" onClick={() => setInputValue("I need a quiet place to say what I cannot say elsewhere")} className="border bg-[#272936] p-4 text-left text-white transition-colors hover:bg-[#303142]" style={{ borderColor: "#272936" }}>
-                  <p className="text-xs font-medium">Sam Lee</p>
-                  <p className="mt-3 text-[10px] leading-4 text-[#d5d5df]">A quiet place to say what you cannot say elsewhere.</p>
+                <button type="button" onClick={() => setInputValue("I need a safe place to say what I have been holding in")} className="group min-h-[150px] rounded-[24px] border bg-[#272936] p-5 text-left text-white shadow-sm transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-1 hover:bg-[#303142] hover:shadow-[0_16px_32px_rgba(39,41,54,0.18)] active:translate-y-0" style={{ borderColor: "#272936" }}>
+                  <p className="text-sm font-medium">I need a safe place to say this</p>
+                  <p className="mt-4 max-w-[220px] text-[11px] leading-5 text-[#d5d5df]">Start with the part you have not been able to say out loud.</p>
                 </button>
-                {["What am I feeling?", "Help me find a next step"].map((item) => (
-                  <button type="button" key={item} onClick={() => setInputValue(item)} className="border bg-white p-4 text-left transition-colors hover:border-[#c7c1ff]" style={{ borderColor: "#e8e7ee" }}>
-                    <p className="text-xs font-medium" style={{ color: "#1d2030" }}>{item}</p>
-                    <p className="mt-3 text-[10px] text-[#9998a5]">Suggested prompt</p>
+                {[
+                  ["Help me understand what I’m feeling", "Sort through the feeling without needing the perfect words."],
+                  ["Help me choose a gentle next step", "Turn what is on your mind into one manageable next move."],
+                ].map(([title, description]) => (
+                  <button type="button" key={title} onClick={() => setInputValue(title)} className="group min-h-[150px] rounded-[24px] border bg-white p-5 text-left shadow-sm transition-[transform,box-shadow,border-color,background-color] duration-200 ease-out hover:-translate-y-1 hover:border-[#c7c1ff] hover:bg-[#fdfdff] hover:shadow-[0_16px_32px_rgba(99,91,223,0.12)] active:translate-y-0" style={{ borderColor: "#e8e7ee" }}>
+                    <p className="text-sm font-medium leading-5" style={{ color: "#1d2030" }}>{title}</p>
+                    <p className="mt-4 text-[11px] leading-5 text-[#9998a5]">{description}</p>
                   </button>
                 ))}
               </div>
