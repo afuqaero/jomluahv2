@@ -4,7 +4,6 @@ import {
   Plus,
   Microphone,
   PaperPlaneRight,
-  TextAlignLeft,
   X,
   ArrowBendUpLeft,
   Trash,
@@ -26,7 +25,6 @@ import {
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppTheme } from "../components/useAppTheme";
-import { MobileBottomNav } from "../components/AppSidebar";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { neon as neon } from "../lib/neonClient";
 import {
@@ -911,17 +909,17 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="h-dvh overflow-hidden bg-[#ececf6] p-3 font-sans antialiased sm:p-5 lg:p-7">
-      <div className="grid h-full min-h-0 overflow-hidden rounded-[18px] border border-[#dfe2ec] bg-[#f6f7fb] lg:grid-cols-[62px_210px_minmax(0,1fr)]">
+    <div className="h-dvh overflow-hidden bg-[#fbfbfd] font-sans antialiased">
+      <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[62px_210px_minmax(0,1fr)]">
       <aside className="hidden min-h-0 border-r bg-white py-5 lg:flex lg:flex-col lg:items-center" style={{ borderColor: "#e8e7ee" }} aria-label="Sanctuary navigation">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-[#efeeff] text-[#635bdf]"><Sparkle size={16} weight="fill" /></span>
-        <div className="mt-10 flex flex-col gap-6 text-[#9998a5]" aria-label="Chat tools">
-          <ChatCircleDots size={18} weight="fill" className="text-[#5b54d4]" />
-          <Microphone size={18} />
-          <MagicWand size={18} />
-          <Quotes size={18} />
-          <ClockCounterClockwise size={18} />
-        </div>
+        <nav className="mt-10 flex flex-col gap-5 text-[#9998a5]" aria-label="JomLuah navigation">
+          <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-9 w-9 place-items-center rounded-lg bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={18} weight="fill" /></a>
+          <a href="/journal" aria-label="Journal" title="Journal" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Microphone size={18} /></a>
+          <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagicWand size={18} /></a>
+          <a href="/memories" aria-label="Memories" title="Memories" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Quotes size={18} /></a>
+          <a href="/dashboard" aria-label="Mood history" title="Mood history" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={18} /></a>
+        </nav>
         <div className="mt-auto grid h-8 w-8 place-items-center rounded-full bg-[#635bdf] text-xs text-white">{(chatUserId?.slice(0, 1) || "F").toUpperCase()}</div>
       </aside>
 
@@ -930,29 +928,8 @@ export default function ChatPage() {
       </aside>
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#fbfbfd] transition-colors duration-500">
-        <MobileBottomNav />
-
         <div className="relative z-10 flex min-h-0 flex-1">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="relative z-20 flex h-16 shrink-0 items-center justify-between border-b bg-white px-5" style={{ borderColor: "#e8e7ee" }}>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setIsHistoryOpen(true)}
-              aria-expanded={isHistoryOpen}
-              className={`lg:hidden grid h-9 w-9 place-items-center rounded-xl border ${isDarkMode ? "border-white/10 text-white" : "border-indigo-100 text-neutral-700"}`}
-              title="Open conversation history"
-            >
-              <TextAlignLeft size={18} weight="bold" />
-            </button>
-            <span className="text-xs font-medium" style={{ color: "#1d2030" }}>Sanctuary <span className="text-[10px] text-[#aaa8b3]">Plus</span></span>
-          </div>
-          <div className="flex gap-2">
-            <button type="button" className="rounded-full border px-3 py-1.5 text-[10px]" style={{ borderColor: "#e8e7ee" }}>Configuration</button>
-            <button type="button" className="rounded-full border px-3 py-1.5 text-[10px]" style={{ borderColor: "#e8e7ee" }}>Share</button>
-            <button type="button" onClick={startNewChat} className="rounded-full px-3 py-1.5 text-[10px] font-medium text-white" style={{ background: "#111322" }}>New chat</button>
-          </div>
-        </header>
-
         {/* Chat Area Viewport */}
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
           
