@@ -74,6 +74,13 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 10 December 2026 — Restored the fifth student navigation page
+
+* Confirmed the student workspace has five primary destinations: Companion AI (`/chat`), Journal (`/journal`), Memories/throwback (`/memories`), Mood analysis (`/moodanalysis`), and Idea Board (`/ideaboard`).
+* Restored the separate Idea Board page and added it back to the shared desktop and mobile navigation without replacing Journal.
+* Kept `/journal` and `/moodanalysis` as separate destinations: journal writing lives in `/journal`, while mood trends and personal insights live in `/moodanalysis`.
+* Added `/ideaboard` to the protected-route list and synchronized the mood-analysis page navigation.
+
 ### 10 December 2026 — Renamed student mood route
 
 * Renamed the student mood-analysis route from `/dashboard` to `/moodanalysis` to distinguish it from the counselor and admin dashboards.

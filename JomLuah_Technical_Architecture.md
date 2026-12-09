@@ -209,6 +209,7 @@ JomLuahv2/
 │   ├── admin/                   # Counselor role and assignment management
 │   ├── journal/                 # Private diary & reflection tools
 │   ├── memories/                # Kenangan image attachments & throwback memories
+│   ├── ideaboard/               # Personal notes, folders, and idea organization
 │   ├── onboarding/              # User profile & mental history onboarding
 │   ├── login/ & register/       # Auth pages
 │   ├── layout.tsx               # Root layout & global providers

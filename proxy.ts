@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "./app/lib/auth/server";
 
-const PROTECTED_ROUTES = ["/moodanalysis", "/journal", "/chat", "/memories", "/onboarding", "/counselor", "/admin"];
+const PROTECTED_ROUTES = ["/moodanalysis", "/journal", "/ideaboard", "/chat", "/memories", "/onboarding", "/counselor", "/admin"];
 const protectWithNeonAuth = auth.middleware({ loginUrl: "/login" });
 const protectCounselorWithNeonAuth = auth.middleware({ loginUrl: "/counselor/login" });
 const protectAdminWithNeonAuth = auth.middleware({ loginUrl: "/admin/login" });

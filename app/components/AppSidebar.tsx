@@ -12,6 +12,7 @@ import {
   SignOut,
   X,
   SquaresFour,
+  Lightbulb,
   CaretLeft,
   Plus,
   Sparkle,
@@ -24,6 +25,7 @@ const navItems = [
   { href: "/journal", label: "Journal", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },
   { href: "/moodanalysis", label: "Mood analysis", icon: SquaresFour },
+  { href: "/ideaboard", label: "Idea Board", icon: Lightbulb },
 ];
 
 interface AppSidebarProps {
@@ -457,15 +459,26 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
             <Plus weight="bold" className="w-5 h-5" />
           </button>
 
-          {/* Idea Board */}
+          {/* Journal */}
           <Link
             href="/journal"
-            aria-label="Idea Board"
+            aria-label="Journal"
             className={`p-2 transition duration-200 ${
               pathname === "/journal" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
           >
             <Notebook weight="duotone" className="w-6 h-6" />
+          </Link>
+
+          {/* Idea Board */}
+          <Link
+            href="/ideaboard"
+            aria-label="Idea Board"
+            className={`p-2 transition duration-200 ${
+              pathname === "/ideaboard" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+            }`}
+          >
+            <Lightbulb weight="duotone" className="w-6 h-6" />
           </Link>
 
           {/* Memories */}

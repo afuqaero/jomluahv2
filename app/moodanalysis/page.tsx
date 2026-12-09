@@ -25,6 +25,7 @@ import {
   List,
   X,
   SquaresFour,
+  Lightbulb,
   GearSix,
   CaretLineLeft,
   CaretLineRight,
@@ -55,6 +56,7 @@ const navItems = [
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
   { href: "/journal", label: "Journal", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },
+  { href: "/ideaboard", label: "Idea Board", icon: Lightbulb },
 ];
 
 type JournalEntry = {
