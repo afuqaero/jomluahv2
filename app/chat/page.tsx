@@ -1009,8 +1009,8 @@ export default function ChatPage() {
                     <div
                       className={`px-5 py-3.5 rounded-3xl text-sm sm:text-base leading-relaxed backdrop-blur-md ${
                         msg.sender === "user"
-                          ? "bg-[#6366F1] text-white rounded-tr-none shadow-lg shadow-indigo-500/10 border border-indigo-400/20 dark:border-indigo-800/35"
-                          : `${isDarkMode ? "bg-stone-900/40 border border-white/5 text-stone-200" : "bg-purple-50/40 border border-purple-100/80 text-neutral-800 shadow-lg shadow-purple-100/30"} rounded-tl-none`
+                          ? "bg-[#fde8d8] text-[#4c2b1b] rounded-[26px] shadow-sm border border-[#f7d8c3]"
+                          : `${isDarkMode ? "text-stone-200" : "text-[#20202a]"} bg-transparent`
                       }`}
                     >
                       {/* Replying to preview quote inside user bubble */}
@@ -1135,7 +1135,8 @@ export default function ChatPage() {
               </div>
             )}
 
-            <div className="w-full rounded-[16px] border bg-white p-3 shadow-[0_10px_30px_rgba(78,71,199,0.08)]" style={{ borderColor: "#e7e5ef" }}>
+            <div className="flex w-full items-end gap-3 rounded-[34px] border bg-white px-4 py-3 shadow-[0_12px_32px_rgba(78,71,199,0.10)]" style={{ borderColor: "#e7e5ef" }}>
+              <button type="button" aria-label="Attach a note" className="mb-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#858391] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><UploadSimple size={18} /></button>
               <textarea
                 ref={inputRef}
                 value={inputValue}
@@ -1146,19 +1147,12 @@ export default function ChatPage() {
                     handleSendMessage();
                   }
                 }}
-                rows={2}
+                rows={1}
                 placeholder={messages.length === 0 ? "Share what’s on your mind…" : "Reply to Sanctuary…"}
-                className="w-full resize-none bg-transparent px-1 py-1 text-sm leading-6 outline-none placeholder:text-[#aaa8b6]"
+                className="min-h-9 max-h-32 flex-1 resize-none bg-transparent px-1 py-2 text-base leading-6 outline-none placeholder:text-[#aaa8b6]"
               />
-              <div className="mt-2 flex items-center justify-between border-t pt-2.5" style={{ borderColor: "#f0eff4" }}>
-                <div className="flex items-center gap-1.5">
-                  <button type="button" aria-label="Attach a note" className="grid h-8 w-8 place-items-center rounded-lg text-[#858391] hover:bg-[#f7f6ff]"><UploadSimple size={16} /></button>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-[#aaa8b4]">{inputValue.length} / 1,500</span>
-                  <button type="button" onClick={() => handleSendMessage()} disabled={!inputValue.trim()} aria-label="Send message" className="grid h-9 w-9 place-items-center rounded-lg bg-[#635bdf] text-white disabled:opacity-40"><PaperPlaneRight size={16} weight="fill" /></button>
-                </div>
-              </div>
+              <span className="mb-2 hidden text-xs text-[#aaa8b4] sm:block">{inputValue.length} / 1,500</span>
+              <button type="button" onClick={() => handleSendMessage()} disabled={!inputValue.trim()} aria-label="Send message" className="mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-transform hover:scale-105 disabled:opacity-40"><PaperPlaneRight size={17} weight="fill" /></button>
             </div>
           </div>
 
