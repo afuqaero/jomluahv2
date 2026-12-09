@@ -66,6 +66,12 @@ const CONTEXT_PROFILES: Record<ContextProfile, { recentMessages: number; compact
 };
 const DEFAULT_CONTEXT_PROFILE: ContextProfile = "balanced";
 const MAX_MESSAGES_PER_SUMMARY = 50;
+
+function getTopicLabel(text: string) {
+  const cleanText = text.replace(/\s+/g, " ").trim();
+  return cleanText.length > 34 ? `${cleanText.slice(0, 34).trimEnd()}…` : cleanText;
+}
+
 const THINKING_PHRASES = [
   "Sedang berfikir…",
   "Hmmm, nak jawab apa eh…",
@@ -139,6 +145,7 @@ export default function ChatPage() {
   const [conversationSearch, setConversationSearch] = useState("");
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
+  const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
   const stopRequestedRef = useRef(false);
@@ -156,6 +163,16 @@ export default function ChatPage() {
   const [isContextProfileSaving, setIsContextProfileSaving] = useState(false);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
+  const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
+
+  const conversationTopics = messages
+    .filter((message) => message.sender === "user" && message.text.trim())
+    .map((message, index) => ({ id: message.id, label: getTopicLabel(message.text), number: index + 1 }));
+
+  const scrollToTopic = (messageId: string) => {
+    messageRefs.current[messageId]?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setActiveTopicId(messageId);
+  };
 
   useEffect(() => {
     if (!isTyping) return;
@@ -1156,6 +1173,26 @@ export default function ChatPage() {
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chat Area Viewport */}
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+          {messages.length > 0 && conversationTopics.length > 1 && (
+            <aside className="pointer-events-auto absolute right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 xl:flex" aria-label="Conversation topics">
+              <span className="mb-1 rounded-full bg-white/85 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#9998a5] shadow-sm backdrop-blur">Topics</span>
+              <div className="flex max-h-[48vh] max-w-52 flex-col items-end gap-1.5 overflow-y-auto rounded-2xl border border-[#e7e5ef] bg-white/85 p-2 shadow-[0_10px_30px_rgba(39,41,54,0.1)] backdrop-blur scrollbar-none">
+                {conversationTopics.map((topic) => (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => scrollToTopic(topic.id)}
+                    title={`Go to: ${topic.label}`}
+                    aria-label={`Go to topic ${topic.number}: ${topic.label}`}
+                    className="group flex items-center gap-2 rounded-full px-1 py-1 transition hover:bg-[#f0efff]"
+                  >
+                    <span className={`block h-1.5 rounded-full transition-all duration-200 ${activeTopicId === topic.id ? "w-8 bg-[#635bdf]" : "w-4 bg-[#d3d2dc] group-hover:w-7 group-hover:bg-[#9b96e8]"}`} />
+                    <span className="pointer-events-none absolute right-full mr-2 hidden max-w-48 rounded-lg bg-[#252635] px-2.5 py-1.5 text-left text-[11px] leading-4 text-white shadow-lg group-hover:block">{topic.label}</span>
+                  </button>
+                ))}
+              </div>
+            </aside>
+          )}
           
           {messages.length === 0 ? (
             /* --- LANDING PROMPT VIEW --- */
@@ -1188,6 +1225,7 @@ export default function ChatPage() {
               {messages.filter((msg) => !(isTyping && msg.sender === "bot" && !msg.text.trim())).map((msg) => (
                 <div
                   key={msg.id}
+                  ref={(node) => { messageRefs.current[msg.id] = node; }}
                   className={`mx-auto flex w-full max-w-[1440px] items-start gap-4 px-2 animate-fade-slide-up group ${
                     msg.sender === "user" ? "justify-end" : "justify-start"
                   }`}

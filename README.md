@@ -82,6 +82,12 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Kept the existing account-scoped preference, memory, add, and delete API behavior.
 * Renamed the visible entry point to **User personalisation** for clearer navigation.
 
+### 10 December 2026 — Conversation topic navigator
+
+* Added a right-side topic rail to active Companion AI conversations.
+* Each marker represents a user question or topic and smoothly scrolls to that point in the conversation.
+* Topic labels are generated locally from the existing message text, so this adds no extra model request or stored data.
+
 ### 10 December 2026 — Pinned conversation feedback
 
 * Added a lift-and-settle animation when a conversation is pinned into the pinned section.
