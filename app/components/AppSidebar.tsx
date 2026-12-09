@@ -16,9 +16,8 @@ import {
   SquaresFour,
   GearSix,
   CaretLeft,
-  CaretRight,
   Plus,
-  BookOpen,
+  Sparkle,
 } from "@phosphor-icons/react";
 import type { ThemeTokens } from "./useAppTheme";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
@@ -43,8 +42,6 @@ interface AppSidebarProps {
 export default function AppSidebar({
   isDarkMode,
   onToggleDarkMode,
-  isSidebarCollapsed,
-  onToggleSidebarCollapsed,
   isSidebarOpen,
   onCloseSidebar,
   theme,
@@ -127,61 +124,19 @@ export default function AppSidebar({
 
   return (
     <>
-      {/* Persistent Sidebar (desktop) */}
-      <aside className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-r ${theme.sidebar} relative transition-[width] duration-300 ${
-        isSidebarCollapsed ? "lg:w-24" : "lg:w-72"
-      }`}>
-        {/* Floating collapse/expand toggle — always anchored to the same spot on the sidebar's edge */}
-        <button
-          onClick={onToggleSidebarCollapsed}
-          aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className={`absolute top-1/2 -translate-y-1/2 right-0 translate-x-1/2 z-20 w-8 h-8 rounded-full border flex items-center justify-center shadow-md transition-all duration-300 hover:scale-110 ${
-            isDarkMode 
-              ? "bg-[#1c1f2b] border-white/10 hover:bg-[#262a38] hover:border-white/20 text-neutral-300" 
-              : "bg-white border-neutral-200 hover:bg-neutral-50 text-neutral-600"
-          }`}
-        >
-          {isSidebarCollapsed ? <CaretRight weight="bold" className="w-4 h-4" /> : <CaretLeft weight="bold" className="w-4 h-4" />}
-        </button>
-
-        {/* Scrollable contents inside to prevent button clipping */}
-        <div className="flex-1 flex flex-col justify-between overflow-y-auto p-6 scrollbar-none h-full w-full">
-          <div className="space-y-8">
-            <div className={`flex items-center gap-3 ${isSidebarCollapsed ? "justify-center" : ""}`}>
-              {!isSidebarCollapsed && <span className={`text-xl font-bold tracking-tight ${theme.textHeading}`}>JomLuah</span>}
-            </div>
-
-            <nav className="space-y-1 text-left" aria-label="Main navigation">
-              {!isSidebarCollapsed && (
-                <span className="text-[10px] font-bold text-neutral-400 tracking-wider uppercase block px-3 mb-2">Overview</span>
-              )}
-              {renderNavLinks(isSidebarCollapsed)}
+      {/* Persistent sidebar (desktop): one readable, expanded icon rail on every page. */}
+      <aside className={`hidden lg:flex lg:w-44 lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-r ${theme.sidebar}`}>
+        <div className="flex h-full flex-col items-center justify-between overflow-y-auto px-5 py-8 scrollbar-none">
+          <div className="flex w-full flex-col items-center gap-10">
+            <Link href="/dashboard" aria-label="JomLuah home" title="JomLuah" className="grid h-14 w-14 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4] transition-transform hover:scale-105">
+              <Sparkle size={31} weight="fill" />
+            </Link>
+            <nav className="flex w-full flex-col items-center gap-7" aria-label="Main navigation">
+              {renderNavLinks(true)}
             </nav>
-
-            {/* Quote of the Day Card */}
-            {!isSidebarCollapsed && (
-              <div className="mt-6 px-3 animate-fade-in-up">
-                <div className="relative overflow-hidden rounded-2xl p-5 text-white bg-gradient-to-br from-[#6366F1] to-[#4F46E5] shadow-lg shadow-[#6366F1]/20 border-none text-center flex flex-col items-center justify-center">
-                  <span className="text-[8px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/20 border border-white/25 text-white mb-3 select-none">
-                    Quote of the Day
-                  </span>
-                  <p className="text-xs font-bold leading-relaxed italic">
-                    &ldquo;Every entry brings you closer to understanding yourself.&rdquo;
-                  </p>
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-150 mt-1.5">
-                    — UNKNOWN —
-                  </span>
-                  <p className="text-[9px] text-indigo-200/90 font-light mt-2 leading-relaxed max-w-[180px] mx-auto">
-                    Take a deep breath and let this message guide your thoughts as you journal today.
-                  </p>
-                </div>
-              </div>
-            )}
           </div>
-
-          <div className="space-y-2 mt-8">
-            {renderFooterLinks(isSidebarCollapsed)}
+          <div className="w-full space-y-4">
+            {renderFooterLinks(true)}
           </div>
         </div>
       </aside>
@@ -253,7 +208,7 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
   const pathname = usePathname();
   const [showPopup, setShowPopup] = useState(false);
   const [menuStep, setMenuStep] = useState<"main" | "mood" | "notebook">("main");
-  const [folders, setFolders] = useState<any[]>([]);
+  const [folders, setFolders] = useState<Array<{ id: string | number; name: string; type: string }>>([]);
 
   useEffect(() => {
     const loadFolders = async () => {

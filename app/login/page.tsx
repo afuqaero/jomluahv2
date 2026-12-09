@@ -3,7 +3,7 @@
 import React, { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Eye, EyeSlash } from "@phosphor-icons/react";
+import { ArrowLeft, CircleNotch, Eye, EyeSlash } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
 import { unlockAndMigrateChat } from "../lib/chatEncryption";
 
@@ -274,8 +274,8 @@ function LoginPageContent() {
               <span>Remember this device for private chats <span className="block text-xs text-white/65">Turn off on shared devices.</span></span>
             </label>
 
-            <button type="submit" disabled={loading} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer mt-4">
-              {loading ? "SIGNING IN..." : "SIGN IN SECURELY"}
+            <button type="submit" disabled={loading} aria-busy={loading} className="flex w-full items-center justify-center gap-3 py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer mt-4 disabled:cursor-wait disabled:opacity-70">
+              {loading ? <><CircleNotch size={21} weight="bold" className="animate-spin" /> SIGNING IN...</> : "SIGN IN SECURELY"}
             </button>
           </form>
         </div>

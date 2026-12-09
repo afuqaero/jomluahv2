@@ -38,6 +38,7 @@ import {
   ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
+import { upsertBotFallback } from "../lib/chatFallback";
 
 type Message = {
   id: string;
@@ -520,17 +521,14 @@ export default function ChatPage() {
       setIsTyping(false);
       
       const replyText = "I'm having a bit of trouble connecting right now, but I am still here. Take a gentle breath.";
-      const fallbackBotMsgId = crypto.randomUUID();
-      
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: fallbackBotMsgId,
-          sender: "bot",
-          text: replyText,
-          timestamp: getFormattedTime()
-        }
-      ]);
+      const fallbackMessage = {
+        id: botMsgId ?? crypto.randomUUID(),
+        sender: "bot" as const,
+        text: replyText,
+        timestamp: getFormattedTime(),
+      };
+
+      setMessages((prev) => upsertBotFallback(prev, botMsgId, fallbackMessage));
 
       // Save fallback to DB
       await neon
