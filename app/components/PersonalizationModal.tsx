@@ -41,9 +41,12 @@ export default function PersonalizationModal({ onClose }: PersonalizationModalPr
       const preferencesPayload = await preferencesResponse.json().catch(() => ({}));
       const memoriesPayload = await memoriesResponse.json().catch(() => ({}));
       if (cancelled) return;
-      if (!preferencesResponse.ok || !memoriesResponse.ok) throw new Error("Could not load user personalisation.");
-      setPreferences((current) => ({ ...current, ...(preferencesPayload.preferences || {}) }));
-      setMemories(memoriesPayload.memories || []);
+      const failures: string[] = [];
+      if (preferencesResponse.ok) setPreferences((current) => ({ ...current, ...(preferencesPayload.preferences || {}) }));
+      else failures.push(`Profile settings: ${preferencesPayload.error || `request failed (${preferencesResponse.status})`}`);
+      if (memoriesResponse.ok) setMemories(memoriesPayload.memories || []);
+      else failures.push(`Saved memories: ${memoriesPayload.error || `request failed (${memoriesResponse.status})`}`);
+      if (failures.length) setError(failures.join(" "));
     }).catch((loadError) => {
       if (!cancelled) setError(loadError instanceof Error ? loadError.message : "Could not load user personalisation.");
     }).finally(() => {
