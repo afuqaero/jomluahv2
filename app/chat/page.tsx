@@ -890,7 +890,27 @@ export default function ChatPage() {
       <p className="mt-8 text-[10px] font-medium text-[#aaa8b3]">Today</p>
       <div className="mt-2 space-y-1">
         {recentChats.filter((chat) => !pinnedChatIds.includes(chat.id)).slice(0, 6).map((chat) => (
-          <button type="button" key={chat.id} onClick={() => handleLoadChat(chat.id)} className="block w-full truncate px-2 py-2 text-left text-xs text-[#777887] transition-colors hover:bg-[#f7f6ff]">{chat.title}</button>
+          <div key={chat.id} className={`group flex w-full items-center justify-between rounded-md px-2 py-2 text-left ${currentSessionId === chat.id ? "bg-[#efeeff]" : "hover:bg-[#f7f6ff]"}`}>
+            {editingChatId === chat.id ? (
+              <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
+            ) : (
+              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 flex-1 truncate text-left text-xs ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
+            )}
+            <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              {editingChatId === chat.id ? (
+                <>
+                  <button type="button" onClick={() => void saveRenameChat(chat.id)} aria-label="Save name" className="rounded p-1 text-[#635bdf] hover:bg-[#efeeff]"><Check size={13} weight="bold" /></button>
+                  <button type="button" onClick={cancelRenameChat} aria-label="Cancel rename" className="rounded p-1 text-[#9998a5] hover:bg-[#f0eff4]"><XCircle size={13} /></button>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={() => togglePinChat(chat.id)} aria-label={`Pin ${chat.title}`} title="Pin conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#efeeff] hover:text-[#635bdf]"><PushPin size={13} weight="regular" /></button>
+                  <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} title="Rename conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#efeeff] hover:text-[#635bdf]"><PencilSimple size={13} /></button>
+                  <button type="button" onClick={async () => { if (window.confirm(`Delete chat \"${chat.title}\"?`)) await handleDeleteChat(chat.id); }} aria-label={`Delete ${chat.title}`} title="Delete conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#fff0f0] hover:text-rose-500"><Trash size={13} /></button>
+                </>
+              )}
+            </div>
+          </div>
         ))}
         {recentChats.length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Your recent check-ins will appear here</p>}
       </div>
