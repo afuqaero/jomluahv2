@@ -81,6 +81,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Added a memory on/off switch so users can control whether Companion AI uses saved memories.
 * Kept the existing RAG flow: each memory is embedded when saved, then only relevant memories are ranked and provided to the AI for a reply.
 * Kept `/memories` as the original throwback and journal timeline, with a link to the new manager.
+* Added a strict response boundary so ordinary questions do not trigger memory-related explanations.
 
 ### 9 December 2026 — Chat-first experience
 
