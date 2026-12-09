@@ -1068,7 +1068,9 @@ export default function ChatPage() {
                       className={`px-5 py-3.5 rounded-3xl text-sm sm:text-base leading-relaxed backdrop-blur-md ${
                         msg.sender === "user"
                           ? "bg-[#6366F1] text-white rounded-tr-none shadow-lg shadow-indigo-500/10 border border-indigo-400/20 dark:border-indigo-800/35"
-                          : `${isDarkMode ? "text-stone-200" : "text-[#20202a]"} bg-transparent`
+                          : isDarkMode
+                            ? "bg-stone-900/50 text-stone-200 border border-white/10 shadow-lg shadow-black/10 rounded-tl-none"
+                            : "bg-white/85 text-[#20202a] border border-[#ecebfa] shadow-[0_10px_30px_rgba(99,91,223,0.08)] rounded-tl-none"
                       }`}
                     >
                       {msg.sender === "bot" && msg.memorySaved && (
