@@ -669,7 +669,9 @@ export default function ChatPage() {
     const text = (textToSend ?? inputValue).trim();
     if (!text || isTyping) return;
     setStoppedNotice("");
-    setIsTyping(true);
+    // Keep the typing indicator off until the sent user bubble and cleared
+    // composer have had a chance to render on screen.
+    setIsTyping(false);
 
     try {
       const { data: { session } } = await neon.auth.getSession();
@@ -716,6 +718,8 @@ export default function ChatPage() {
       setMessages(updatedMessages);
       if (!textToSend) setInputValue("");
       setReplyingTo(null);
+
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
 
       // Save user message to database
       const { error: msgErr } = await neon
