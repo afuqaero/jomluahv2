@@ -72,6 +72,51 @@ const THINKING_PHRASES = [
   "Idea tengah loading, jangan risau…",
   "Nak bagi jawapan yang ngam…",
   "Bukan ghosting, tengah menaip…",
+  "Otak Proxima tengah warm up…",
+  "Tengah cari ayat yang tak awkward…",
+  "Sekejap, nak bagi jawapan cun…",
+  "Tengah timbang kata-kata…",
+  "Jawapan sedang dimasak…",
+  "Tengah bancuh idea dulu…",
+  "Sabar ya, neuron tengah meeting…",
+  "Tengah cari jalan cerita…",
+  "Proxima tengah buat kerja rumah…",
+  "Nak jawab elok-elok, kejap…",
+  "Tengah polish jawapan…",
+  "Idea masuk, idea keluar…",
+  "Tengah cari point yang penting…",
+  "Sekejap, otak tengah buffering…",
+  "Tengah susun puzzle jawapan…",
+  "Tak nak jawab cincai…",
+  "Tengah cari vibe yang sesuai…",
+  "Jawapan on the way, bukan highway…",
+  "Tengah fikir sampai jadi…",
+  "Proxima tengah consult diri sendiri…",
+  "Tengah cari perkataan yang ngam-ngam…",
+  "Sekejap, tengah connect the dots…",
+  "Tengah buat sedikit magic…",
+  "Otak tengah buka banyak tab…",
+  "Tengah cari jawapan yang tak kaku…",
+  "Nak bagi point yang boleh pakai…",
+  "Tengah tune jawapan ikut mood…",
+  "Sekejap, idea tengah beratur…",
+  "Proxima tengah mengarang dengan tenang…",
+  "Tengah cari jawapan, bukan alasan…",
+  "Tengah fikir luar kotak sikit…",
+  "Jawapan sedang naik lif…",
+  "Tengah susun kata supaya tak serabut…",
+  "Proxima tengah buat second opinion…",
+  "Tengah cari cara paling senang nak cerita…",
+  "Sekejap, nak bagi jawapan berisi…",
+  "Tengah asingkan fakta dengan overthinking…",
+  "Otak tengah jalan, jangan potong queue…",
+  "Tengah cari punchline yang sesuai…",
+  "Nak jawab dengan hati dan logik…",
+  "Proxima tengah kemas meja idea…",
+  "Tengah fikir, bukan menghilang…",
+  "Jawapan sedang landing…",
+  "Sekejap, tengah pilih ayat terbaik…",
+  "Tengah cari satu jawapan yang solid…",
 ];
 
 function isContextProfile(value: unknown): value is ContextProfile {
@@ -716,7 +761,11 @@ export default function ChatPage() {
     if (!textToSend) setInputValue("");
     setReplyingTo(null);
 
-    setThinkingPhraseIndex(0);
+    setThinkingPhraseIndex((current) => {
+      let next = Math.floor(Math.random() * THINKING_PHRASES.length);
+      if (next === current) next = (next + 1) % THINKING_PHRASES.length;
+      return next;
+    });
     setIsTyping(false);
 
     try {
