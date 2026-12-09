@@ -74,6 +74,14 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 9 December 2026 — Personalization and saved-memory manager
+
+* Added a **Personalization** page at `/memory-settings`, opened from the Memories sidebar icon.
+* Users can review saved memories, add a new memory, edit an existing memory, or delete one.
+* Added a memory on/off switch so users can control whether Companion AI uses saved memories.
+* Kept the existing RAG flow: each memory is embedded when saved, then only relevant memories are ranked and provided to the AI for a reply.
+* Journal entries remain separate from saved memories, so the memory page is focused on what the assistant remembers about the user.
+
 ### 9 December 2026 — Chat-first experience
 
 * Students now open **Sanctuary Chat** first after signing in.

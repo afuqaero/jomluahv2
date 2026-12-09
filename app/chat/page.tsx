@@ -944,7 +944,7 @@ export default function ChatPage() {
         <nav className="mt-10 flex flex-col gap-5 text-[#9998a5]" aria-label="JomLuah navigation">
           <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-9 w-9 place-items-center rounded-lg bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={22} weight="duotone" /></a>
           <a href="/journal" aria-label="Idea Board" title="Idea Board" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Notebook size={22} weight="duotone" /></a>
-          <a href="/memories" aria-label="Memories" title="Memories" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={22} weight="duotone" /></a>
+          <a href="/memory-settings" aria-label="Memories" title="Memories" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={22} weight="duotone" /></a>
           <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><SquaresFour size={22} weight="duotone" /></a>
         </nav>
         <div className="mt-auto flex flex-col items-center gap-4 text-[#777887]">

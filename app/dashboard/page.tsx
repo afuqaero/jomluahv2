@@ -858,7 +858,7 @@ export default function StudentDashboard() {
           <div className="space-y-3">
             <div className="flex justify-between items-center">
               <h3 className={`text-sm font-bold uppercase tracking-wider ${theme.textMuted}`}>Recent Entries</h3>
-              <Link href="/memories" className="text-[#6366F1] text-xs font-bold hover:underline flex items-center gap-1">
+              <Link href="/memory-settings" className="text-[#6366F1] text-xs font-bold hover:underline flex items-center gap-1">
                 View All <CaretRight weight="bold" className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -1235,7 +1235,7 @@ export default function StudentDashboard() {
           <section className="space-y-4 animate-fade-in-up [animation-delay:200ms]">
             <div className="flex justify-between items-center">
               <h3 className={`text-lg font-bold tracking-wide ${theme.textHeading}`}>Recent Entries</h3>
-              <Link href="/memories" className="text-[#6366F1] text-xs font-bold hover:underline flex items-center gap-1 group">
+              <Link href="/memory-settings" className="text-[#6366F1] text-xs font-bold hover:underline flex items-center gap-1 group">
                 View All Memories <CaretRight weight="bold" className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
             </div>
@@ -1477,7 +1477,7 @@ export default function StudentDashboard() {
                     </span>
                   </div>
                   <Link
-                    href="/memories"
+                        href="/memory-settings"
                     className={`group w-8 h-8 rounded-full border flex items-center justify-center transition ${
                       isDarkMode ? "bg-white/5 border-white/10 hover:bg-[#6366F1] text-white" : "bg-neutral-100 border-neutral-300 hover:bg-[#6366F1] hover:text-white"
                     }`}

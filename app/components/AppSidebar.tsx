@@ -26,7 +26,7 @@ import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/Respons
 const navItems = [
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
   { href: "/journal", label: "Idea Board", icon: Notebook },
-  { href: "/memories", label: "Memories", icon: ClockCounterClockwise },
+  { href: "/memory-settings", label: "Memories", icon: ClockCounterClockwise },
   { href: "/dashboard", label: "Mood analysis", icon: SquaresFour },
 ];
 
