@@ -22,6 +22,7 @@ import {
   BookOpen,
   Sparkle,
   ClockCounterClockwise,
+  MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -57,7 +58,7 @@ type RecentChatSession = {
   chat_messages: Array<{ text: string; created_at: string }> | null;
 };
 
-type RecentChat = { id: string; title: string; date: string; preview: string; lastActivity: string };
+type RecentChat = { id: string; title: string; date: string; preview: string; searchText: string; lastActivity: string };
 
 type ContextProfile = "quick" | "balanced" | "deep";
 
@@ -84,6 +85,8 @@ export default function ChatPage() {
   const [isTyping, setIsTyping] = useState(false);
   const [stoppedNotice, setStoppedNotice] = useState("");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isConversationSearchOpen, setIsConversationSearchOpen] = useState(false);
+  const [conversationSearch, setConversationSearch] = useState("");
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -162,11 +165,17 @@ export default function ChatPage() {
           const dateObj = new Date(s.created_at);
         const dateStr = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Kuala_Lumpur" });
 
+          const decryptedMessages = await Promise.all(msgs.map(async (message) => {
+            const payload = await decryptChatPayload<{ text: string }>(uid, message.text);
+            return payload.text;
+          }));
+
           return {
             id: s.id,
             title: await decryptSessionText(uid, s.title),
             date: dateStr,
             preview: lastMsg ? (await decryptChatPayload<{ text: string }>(uid, lastMsg.text)).text : "No messages yet...",
+            searchText: decryptedMessages.join(" "),
             lastActivity: lastMsg?.created_at || s.created_at,
           };
         }));
@@ -891,9 +900,39 @@ export default function ChatPage() {
 
   const promptDockHistory = (
     <>
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium" style={{ color: "#1d2030" }}>Chat</p>
-        <span className="text-[#9998a5]" aria-hidden="true">⌕</span>
+      <div className="relative flex items-center justify-between">
+        {isConversationSearchOpen ? (
+          <div className="flex w-full items-center gap-2 rounded-xl border border-[#e7e5ef] bg-[#fbfbfd] px-3 py-2">
+            <MagnifyingGlass size={18} weight="bold" className="text-[#635bdf]" aria-hidden="true" />
+            <input
+              autoFocus
+              value={conversationSearch}
+              onChange={(event) => setConversationSearch(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Escape") { setConversationSearch(""); setIsConversationSearchOpen(false); } }}
+              placeholder="Search conversations"
+              aria-label="Search conversations"
+              className="min-w-0 flex-1 bg-transparent text-xs text-[#1d2030] outline-none placeholder:text-[#aaa8b3]"
+            />
+            <button type="button" onClick={() => { setConversationSearch(""); setIsConversationSearchOpen(false); }} aria-label="Close conversation search" className="text-[#9998a5] hover:text-[#635bdf]"><X size={15} weight="bold" /></button>
+          </div>
+        ) : (
+          <>
+            <p className="text-sm font-medium" style={{ color: "#1d2030" }}>Chat</p>
+            <button type="button" onClick={() => setIsConversationSearchOpen(true)} aria-label="Search conversations" title="Search conversations" className="rounded-lg p-1 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagnifyingGlass size={22} weight="bold" /></button>
+          </>
+        )}
+        {isConversationSearchOpen && conversationSearch.trim() && (
+          <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-[#e7e5ef] bg-white p-2 shadow-[0_16px_36px_rgba(39,41,54,0.14)]">
+            {recentChats.filter((chat) => `${chat.title} ${chat.preview} ${chat.searchText}`.toLowerCase().includes(conversationSearch.trim().toLowerCase())).length === 0 ? (
+              <p className="px-3 py-4 text-center text-xs text-[#9998a5]">No matching conversations</p>
+            ) : recentChats.filter((chat) => `${chat.title} ${chat.preview} ${chat.searchText}`.toLowerCase().includes(conversationSearch.trim().toLowerCase())).map((chat) => (
+              <button key={chat.id} type="button" onClick={() => { handleLoadChat(chat.id); setConversationSearch(""); setIsConversationSearchOpen(false); }} className="w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-[#f7f6ff]">
+                <span className="block truncate text-xs font-semibold text-[#1d2030]">{chat.title}</span>
+                <span className="mt-1 block truncate text-[11px] text-[#9998a5]">{chat.preview}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <button
         type="button"
@@ -980,6 +1019,7 @@ export default function ChatPage() {
           <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-9 w-9 place-items-center rounded-lg bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={22} weight="duotone" /></a>
           <a href="/journal" aria-label="Idea Board" title="Idea Board" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Notebook size={22} weight="duotone" /></a>
           <a href="/memories" aria-label="Memories" title="Memories" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={22} weight="duotone" /></a>
+          <a href="/memory-settings" aria-label="Personalization" title="Personalization" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><BookOpen size={22} weight="duotone" /></a>
           <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><SquaresFour size={22} weight="duotone" /></a>
         </nav>
         <div className="mt-auto flex flex-col items-center gap-4 text-[#777887]">

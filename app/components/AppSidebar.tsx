@@ -27,6 +27,7 @@ const navItems = [
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
   { href: "/journal", label: "Idea Board", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },
+  { href: "/memory-settings", label: "Personalization", icon: BookOpen },
   { href: "/dashboard", label: "Mood analysis", icon: SquaresFour },
 ];
 
