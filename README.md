@@ -74,6 +74,12 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 10 December 2026 — Collapsed chat reading layout
+
+* Centered and capped the active conversation column when the history sidebar is collapsed.
+* Increased message line spacing and adjusted bubble widths so longer replies remain comfortable to read.
+* Kept the composer centered with a wider, balanced reading layout while preserving the compact navigation rail.
+
 ### 10 December 2026 — In-chat personalization modal
 
 * Replaced the Companion AI sidebar link to the full Personalization page with a focused in-chat modal.

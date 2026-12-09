@@ -1251,12 +1251,12 @@ export default function ChatPage() {
           ) : (
             /* --- ACTIVE CHAT MESSAGE HISTORY --- */
             <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-4 sm:px-8">
-              <div ref={messagesScrollRef} className="flex-1 overflow-y-auto px-1 pb-8 pt-10 space-y-8 scrollbar-none">
+              <div ref={messagesScrollRef} className={`flex-1 overflow-y-auto px-1 pb-8 scrollbar-none ${isConversationSidebarCollapsed ? "space-y-10 pt-16" : "space-y-8 pt-10"}`}>
               {messages.filter((msg) => !(isTyping && msg.sender === "bot" && !msg.text.trim())).map((msg) => (
                 <div
                   key={msg.id}
                   ref={(node) => { messageRefs.current[msg.id] = node; }}
-                  className={`mx-auto flex w-full max-w-[1440px] items-start gap-4 px-2 animate-fade-slide-up group ${
+                  className={`mx-auto flex w-full items-start gap-4 px-2 animate-fade-slide-up group ${isConversationSidebarCollapsed ? "max-w-[1120px]" : "max-w-[1440px]"} ${
                     msg.sender === "user" ? "justify-end" : "justify-start"
                   }`}
                 >
@@ -1268,9 +1268,9 @@ export default function ChatPage() {
                   )}
  
                   {/* Message Bubble Container */}
-                  <div className={`flex flex-col gap-1.5 text-left ${msg.sender === "user" ? "max-w-[92%] items-end sm:max-w-[78%] lg:max-w-[68%]" : "max-w-[92%] items-start sm:max-w-[82%] lg:max-w-[72%]"}`}>
+                  <div className={`flex flex-col gap-1.5 text-left ${msg.sender === "user" ? (isConversationSidebarCollapsed ? "max-w-[92%] items-end sm:max-w-[760px]" : "max-w-[92%] items-end sm:max-w-[78%] lg:max-w-[68%]") : (isConversationSidebarCollapsed ? "max-w-[92%] items-start sm:max-w-[860px]" : "max-w-[92%] items-start sm:max-w-[82%] lg:max-w-[72%]")}`}>
                     <div
-                      className={`break-words px-5 py-3.5 rounded-3xl text-sm sm:text-base leading-relaxed backdrop-blur-md ${
+                      className={`break-words px-5 py-3.5 rounded-3xl backdrop-blur-md ${isConversationSidebarCollapsed ? "text-[15px] leading-[1.7] sm:text-[17px]" : "text-sm leading-relaxed sm:text-base"} ${
                         msg.sender === "user"
                           ? "bg-[#6366F1] text-white rounded-tr-none shadow-lg shadow-indigo-500/10 border border-indigo-400/20 dark:border-indigo-800/35"
                           : isDarkMode
@@ -1385,7 +1385,7 @@ export default function ChatPage() {
           )}
 
           {/* Floating Pill Input Bar */}
-          <div className="w-full max-w-[900px] shrink-0 pb-8 pt-4 sm:pb-10 sm:pt-5 mx-auto flex flex-col gap-2">
+          <div className={`w-full shrink-0 pb-8 pt-4 sm:pb-10 sm:pt-5 mx-auto flex flex-col gap-2 ${isConversationSidebarCollapsed ? "max-w-[980px]" : "max-w-[900px]"}`}>
             {/* Replying to Context Bar Preview */}
             {replyingTo && (
               <div className="w-full px-4 py-2.5 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md rounded-2xl border border-neutral-200/30 dark:border-white/5 flex items-center justify-between text-xs animate-fade-in-up">
