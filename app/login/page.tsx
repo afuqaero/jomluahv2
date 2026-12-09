@@ -46,7 +46,7 @@ function LoginPageContent() {
   const requestedRedirect = searchParams.get("redirectTo");
   const redirectTo = requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//")
     ? requestedRedirect
-    : "/dashboard";
+    : "/chat";
   const timedOut = searchParams.get("reason") === "timeout";
   const verified = searchParams.get("verified") === "true";
 

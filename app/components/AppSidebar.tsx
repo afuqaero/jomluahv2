@@ -24,10 +24,10 @@ import type { ThemeTokens } from "./useAppTheme";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: SquaresFour },
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
   { href: "/journal", label: "Idea Board", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },
+  { href: "/dashboard", label: "Mood analysis", icon: SquaresFour },
 ];
 
 interface AppSidebarProps {
@@ -494,10 +494,10 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
       <div className="lg:hidden fixed bottom-4 left-0 right-0 px-6 z-40">
         <div className="bg-white/70 dark:bg-stone-900/75 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-full py-3 px-6 shadow-2xl flex items-center justify-between max-w-md mx-auto">
 
-          {/* Dashboard */}
+          {/* Mood analysis — kept at the bottom of the mobile navigation */}
           <Link
             href="/dashboard"
-            aria-label="Dashboard"
+            aria-label="Mood analysis"
             className={`p-2 transition duration-200 ${
               pathname === "/dashboard" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}

@@ -6,9 +6,21 @@ JomLuah acts as a digital complement to human counselling, giving students a saf
 
 ---
 
+## 9 December 2026 — Chat-first experience
+
+* Students now open **Sanctuary Chat** first after signing in.
+* The old dashboard is now called **Mood analysis** and sits at the bottom of the sidebar.
+* Mood analysis is presented as a personal reflection view, not a traditional dashboard.
+* Prompt Dock cards were added to the chat home. They are rounded, interactive, and gently lift when hovered.
+* Recent conversations are ordered by the latest activity.
+* Conversations can be renamed, pinned, and unpinned. A renamed conversation is automatically saved in **Pinned chats**.
+* The latest chat history and pin preferences are kept private to the signed-in user.
+
+---
+
 ## 🌟 Key Features
 
-*   **Student Dashboard**: A grounding overview of the user's emotional state, journal streak, and recent logs.
+*   **Mood analysis**: A grounding view of the user's emotional state, journal streak, and recent logs.
 *   **AI Conversational Reflection**: Real-time chat interface with an LLM that remembers past conversations and surfaces insights using a RAG (Retrieval-Augmented Generation) pipeline.
 *   **Private Journaling**: A seamless journal module that allows users to reflect on their thoughts, which can also be transitioned into an AI reflection session.
 *   **Counselor Dashboard**: A consent-gated view of morning/evening mood scores for students assigned to that counselor. It does not expose chat, journal, notes, or AI-generated conversation analysis.

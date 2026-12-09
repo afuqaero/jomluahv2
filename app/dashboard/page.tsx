@@ -768,7 +768,8 @@ export default function StudentDashboard() {
           </div>
 
           <div className="mt-12 text-left">
-            <h1 className="text-3xl font-extrabold tracking-tight">Today</h1>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">Mood analysis</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Your mood, in context</h1>
             <span className="text-xs font-bold uppercase tracking-widest text-white/70 block mt-1">
               {malaysiaDateLabel || "SATURDAY, JUNE 13"}
             </span>
@@ -1125,9 +1126,11 @@ export default function StudentDashboard() {
                     </>
                   )}
                 </div>
+                <p className={`mb-2 text-xs font-bold uppercase tracking-[0.18em] ${theme.textMuted}`}>Mood analysis</p>
                 <h1 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-tight leading-tight">
                   {greeting}{displayName ? <>, <span className="font-extrabold text-[#6366F1] drop-shadow-[0_0_20px_rgba(99,102,241,0.2)]">{displayName}</span></> : null}
                 </h1>
+                <p className={`mt-3 max-w-xl text-sm leading-6 ${theme.textMuted}`}>A gentle read of your recent feelings, journal moments, and patterns — not a scorecard.</p>
               </div>
 
               {/* Weekly Date selector strip - Circular bubble designs (Desktop) */}
