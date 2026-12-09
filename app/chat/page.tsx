@@ -18,6 +18,7 @@ import {
   GearSix,
   SignOut,
   Moon,
+  BookOpen,
   Sparkle,
   ClockCounterClockwise,
 } from "@phosphor-icons/react";
@@ -45,6 +46,7 @@ type Message = {
   replyToText?: string;
   replyToSender?: "bot" | "user";
   feedback?: 1 | -1;
+  memorySaved?: boolean;
 };
 
 type RecentChatSession = {
@@ -79,7 +81,6 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [memorySavedNotice, setMemorySavedNotice] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
@@ -414,8 +415,9 @@ export default function ChatPage() {
           };
         }
         if (event.type === "meta" && event.memorySaved === true) {
-          setMemorySavedNotice(true);
-          window.setTimeout(() => setMemorySavedNotice(false), 3600);
+          setMessages((prev) => prev.map((message) =>
+            message.id === botMsgId ? { ...message, memorySaved: true } : message
+          ));
         }
         if (event.type === "delta" && typeof event.text === "string") {
           replyText += event.text;
@@ -1012,6 +1014,12 @@ export default function ChatPage() {
                           : `${isDarkMode ? "text-stone-200" : "text-[#20202a]"} bg-transparent`
                       }`}
                     >
+                      {msg.sender === "bot" && msg.memorySaved && (
+                        <div role="status" className="mb-4 flex items-center gap-2 text-base text-[#8f8f96]">
+                          <BookOpen size={21} weight="regular" />
+                          <span>Memory updated</span>
+                        </div>
+                      )}
                       {/* Replying to preview quote inside user bubble */}
                       {msg.replyToText && (
                         <div className="mb-2 p-2 rounded-lg bg-black/10 dark:bg-black/20 border-l-2 border-white/40 text-xs text-indigo-100 dark:text-indigo-200 max-w-full text-left">
@@ -1111,13 +1119,6 @@ export default function ChatPage() {
 
           {/* Floating Pill Input Bar */}
           <div className="w-full max-w-[900px] shrink-0 pb-8 pt-4 sm:pb-10 sm:pt-5 mx-auto flex flex-col gap-2">
-            {memorySavedNotice && (
-              <div role="status" className="mx-auto flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 shadow-lg shadow-emerald-500/10 animate-fade-in-up dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200">
-                <span className="text-base animate-bounce" aria-hidden="true">💾</span>
-                Saved to memory
-                <span className="text-emerald-600/70 dark:text-emerald-200/70">You can ask me about it later.</span>
-              </div>
-            )}
             {/* Replying to Context Bar Preview */}
             {replyingTo && (
               <div className="w-full px-4 py-2.5 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md rounded-2xl border border-neutral-200/30 dark:border-white/5 flex items-center justify-between text-xs animate-fade-in-up">
