@@ -144,6 +144,7 @@ export default function ChatPage() {
 
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
   const [pinnedChatIds, setPinnedChatIds] = useState<string[]>([]);
+  const [pinningChatId, setPinningChatId] = useState<string | null>(null);
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editingChatTitle, setEditingChatTitle] = useState("");
   const manuallyRenamedChatIds = useRef(new Set<string>());
@@ -336,15 +337,25 @@ export default function ChatPage() {
 
   const togglePinChat = (chatId: string) => {
     if (!chatUserId) return;
-    setPinnedChatIds((previous) => {
-      const next = previous.includes(chatId) ? previous.filter((id) => id !== chatId) : [...previous, chatId];
-      window.localStorage.setItem(`jomluah:pinned-chats:${chatUserId}`, JSON.stringify(next));
-      setRecentChats((chats) => [...chats].sort((a, b) => {
-        const pinDiff = Number(next.includes(b.id)) - Number(next.includes(a.id));
-        return pinDiff || new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
-      }));
-      return next;
-    });
+    const isPinned = pinnedChatIds.includes(chatId);
+    const next = isPinned ? pinnedChatIds.filter((id) => id !== chatId) : [...pinnedChatIds, chatId];
+    if (!isPinned) {
+      setPinningChatId(chatId);
+      window.setTimeout(() => {
+        setPinningChatId((current) => current === chatId ? null : current);
+      }, 700);
+      window.requestAnimationFrame(() => {
+        document.querySelectorAll<HTMLElement>('[aria-label="Conversation history"]').forEach((element) => {
+          element.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+    }
+    window.localStorage.setItem(`jomluah:pinned-chats:${chatUserId}`, JSON.stringify(next));
+    setRecentChats((chats) => [...chats].sort((a, b) => {
+      const pinDiff = Number(next.includes(b.id)) - Number(next.includes(a.id));
+      return pinDiff || new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
+    }));
+    setPinnedChatIds(next);
   };
 
   const refreshConversationTitle = async (sessionId: string, conversation: Message[]) => {
@@ -940,7 +951,7 @@ export default function ChatPage() {
             Your check-ins will appear here.
           </p>
         ) : recentChats.map((chat, index) => (
-          <div key={chat.id} className="w-full relative group animate-slide-in-item" style={{ animationDelay: `${Math.min(index, 9) * 45}ms` }}>
+          <div key={chat.id} className={`w-full relative group ${pinningChatId === chat.id ? "animate-pin-conversation" : "animate-slide-in-item"}`} style={{ animationDelay: `${Math.min(index, 9) * 45}ms` }}>
             {editingChatId === chat.id ? (
               <div className={`min-h-15 p-3 rounded-2xl border flex items-center gap-2 ${isDarkMode ? "border-indigo-400/50 bg-indigo-500/10" : "border-indigo-300 bg-indigo-50"}`}>
                 <input
@@ -1057,7 +1068,7 @@ export default function ChatPage() {
         <BookOpen size={21} weight="duotone" />
         Personalization
       </Link>
-      <p className="mt-9 text-xs font-medium text-[#aaa8b3]">Saved</p>
+      <p className="mt-9 text-sm font-bold tracking-tight text-[#635bdf]">Pinned</p>
       <div className="mt-3 space-y-1.5">
         {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).map((chat) => (
           <div key={chat.id} className={`group flex w-full items-center justify-between rounded-md px-2 py-2.5 text-left ${currentSessionId === chat.id ? "bg-[#efeeff]" : "hover:bg-[#f7f6ff]"}`}>
@@ -1084,7 +1095,7 @@ export default function ChatPage() {
         ))}
         {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Pinned conversations appear here</p>}
       </div>
-      <p className="mt-9 text-xs font-medium text-[#aaa8b3]">Today</p>
+      <p className="mt-9 text-sm font-bold tracking-tight text-[#4f5060]">Recents</p>
       <div className="mt-3 space-y-1.5">
         {recentChats.filter((chat) => !pinnedChatIds.includes(chat.id)).slice(0, 6).map((chat) => (
           <div key={chat.id} className={`group flex w-full items-center justify-between rounded-md px-2 py-2 text-left ${currentSessionId === chat.id ? "bg-[#efeeff]" : "hover:bg-[#f7f6ff]"}`}>

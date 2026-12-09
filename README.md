@@ -74,6 +74,12 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 10 December 2026 — Pinned conversation feedback
+
+* Added a lift-and-settle animation when a conversation is pinned into the pinned section.
+* Automatically scrolls the conversation history back to the pinned area so the move is visible on desktop and mobile.
+* Renamed the sidebar sections to **Pinned** and **Recents**, with stronger typography and color contrast.
+
 ### 10 December 2026 — Chat sidebar branding
 
 * Replaced the chat history heading with **JomLuah** and its star logo for clearer product branding.
