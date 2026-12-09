@@ -20,6 +20,10 @@ test("memory intent recognizes explicit English and BM commands", () => {
   assert.equal(hasToolIntent("Show my mood trend"), true);
   assert.equal(hasToolIntent("Tell me a joke"), false);
   assert.equal(allowsMemorySave("Store memory that I prefer short replies"), true);
+  assert.equal(hasToolIntent("harini save to memory saya jatuh longkang"), true);
+  assert.equal(allowsMemorySave("harini save to memory saya jatuh longkang"), true);
+  assert.equal(hasToolIntent("simpan ini dalam memori: saya suka berjalan waktu petang"), true);
+  assert.equal(allowsMemorySave("simpan ini dalam memori: saya suka berjalan waktu petang"), true);
   assert.equal(allowsMemoryForget("Forget my exam date"), true);
   assert.equal(allowsMemorySave("Do you remember my exam date?"), false);
   assert.equal(allowsMemorySave("I remember feeling anxious"), false);

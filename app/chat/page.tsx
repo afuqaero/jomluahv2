@@ -917,8 +917,8 @@ export default function ChatPage() {
           </div>
         ) : (
           <>
-            <p className="text-sm font-medium" style={{ color: "#1d2030" }}>Chat</p>
-            <button type="button" onClick={() => setIsConversationSearchOpen(true)} aria-label="Search conversations" title="Search conversations" className="rounded-lg p-1 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagnifyingGlass size={22} weight="bold" /></button>
+            <p className="text-lg font-medium" style={{ color: "#1d2030" }}>Chat</p>
+            <button type="button" onClick={() => setIsConversationSearchOpen(true)} aria-label="Search conversations" title="Search conversations" className="rounded-lg p-1.5 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagnifyingGlass size={27} weight="bold" /></button>
           </>
         )}
         {isConversationSearchOpen && conversationSearch.trim() && (
@@ -937,23 +937,23 @@ export default function ChatPage() {
       <button
         type="button"
         onClick={startNewChat}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-full py-3 text-xs font-medium text-white transition-colors hover:bg-[#25283b]"
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#25283b]"
         style={{ background: "#111322" }}
       >
-        <Plus size={15} /> New chat
+        <Plus size={18} /> New chat
       </button>
-      <Link href="/memory-settings" className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium text-[#777887] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]">
-        <BookOpen size={16} weight="duotone" />
+      <Link href="/memory-settings" className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#777887] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]">
+        <BookOpen size={21} weight="duotone" />
         Personalization
       </Link>
-      <p className="mt-7 text-[10px] font-medium text-[#aaa8b3]">Saved</p>
-      <div className="mt-2 space-y-1">
+      <p className="mt-9 text-xs font-medium text-[#aaa8b3]">Saved</p>
+      <div className="mt-3 space-y-1.5">
         {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).map((chat) => (
           <div key={chat.id} className={`group flex w-full items-center justify-between rounded-md px-2 py-2.5 text-left ${currentSessionId === chat.id ? "bg-[#efeeff]" : "hover:bg-[#f7f6ff]"}`}>
             {editingChatId === chat.id ? (
               <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
             ) : (
-              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 truncate text-left text-xs ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
+              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 truncate text-left text-sm ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
             )}
             <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               {editingChatId === chat.id ? (
@@ -973,14 +973,14 @@ export default function ChatPage() {
         ))}
         {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Pinned conversations appear here</p>}
       </div>
-      <p className="mt-8 text-[10px] font-medium text-[#aaa8b3]">Today</p>
-      <div className="mt-2 space-y-1">
+      <p className="mt-9 text-xs font-medium text-[#aaa8b3]">Today</p>
+      <div className="mt-3 space-y-1.5">
         {recentChats.filter((chat) => !pinnedChatIds.includes(chat.id)).slice(0, 6).map((chat) => (
           <div key={chat.id} className={`group flex w-full items-center justify-between rounded-md px-2 py-2 text-left ${currentSessionId === chat.id ? "bg-[#efeeff]" : "hover:bg-[#f7f6ff]"}`}>
             {editingChatId === chat.id ? (
               <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
             ) : (
-              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 flex-1 truncate text-left text-xs ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
+              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 flex-1 truncate text-left text-sm ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
             )}
             <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               {editingChatId === chat.id ? (
@@ -1015,29 +1015,29 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="h-dvh overflow-hidden bg-[#fbfbfd] font-sans antialiased">
-      <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[62px_210px_minmax(0,1fr)]">
-      <aside className="hidden min-h-0 border-r bg-white py-5 lg:flex lg:flex-col lg:items-center" style={{ borderColor: "#e8e7ee" }} aria-label="Proxima navigation">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#efeeff] text-[#635bdf]"><Sparkle size={16} weight="fill" /></span>
-        <nav className="mt-10 flex flex-col gap-5 text-[#9998a5]" aria-label="JomLuah navigation">
-          <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-9 w-9 place-items-center rounded-lg bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={22} weight="duotone" /></a>
-          <a href="/journal" aria-label="Idea Board" title="Idea Board" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Notebook size={22} weight="duotone" /></a>
-          <a href="/memories" aria-label="Memories" title="Memories" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={22} weight="duotone" /></a>
-          <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><SquaresFour size={22} weight="duotone" /></a>
+    <div className="h-dvh overflow-clip bg-[#fbfbfd] font-sans antialiased">
+      <div className="grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] lg:grid-cols-[84px_300px_minmax(0,1fr)]">
+      <aside className="hidden min-h-0 border-r bg-white py-7 lg:flex lg:flex-col lg:items-center" style={{ borderColor: "#e8e7ee" }} aria-label="Proxima navigation">
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-[#efeeff] text-[#635bdf]"><Sparkle size={23} weight="fill" /></span>
+        <nav className="mt-12 flex flex-col gap-7 text-[#9998a5]" aria-label="JomLuah navigation">
+          <a href="/chat" aria-current="page" aria-label="Companion AI" title="Companion AI" className="grid h-11 w-11 place-items-center rounded-xl bg-[#efeeff] text-[#5b54d4]"><ChatCircleDots size={27} weight="duotone" /></a>
+          <a href="/journal" aria-label="Idea Board" title="Idea Board" className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Notebook size={27} weight="duotone" /></a>
+          <a href="/memories" aria-label="Memories" title="Memories" className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><ClockCounterClockwise size={27} weight="duotone" /></a>
+          <a href="/dashboard" aria-label="Mood analysis" title="Mood analysis" className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><SquaresFour size={27} weight="duotone" /></a>
         </nav>
-        <div className="mt-auto flex flex-col items-center gap-4 text-[#777887]">
-          <button type="button" onClick={() => setIsDarkMode(!isDarkMode)} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"} title={isDarkMode ? "Light mode" : "Dark mode"} className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Moon size={22} weight="duotone" /></button>
-          <a href="/settings" aria-label="Settings" title="Settings" className="grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><GearSix size={22} weight="duotone" /></a>
-          <Link href="/" aria-label="Logout" title="Logout" onClick={async () => { document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax"; await neon.auth.signOut(); }} className="grid h-9 w-9 place-items-center rounded-lg text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-600"><SignOut size={22} weight="duotone" /></Link>
+        <div className="mt-auto flex flex-col items-center gap-5 text-[#777887]">
+          <button type="button" onClick={() => setIsDarkMode(!isDarkMode)} aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"} title={isDarkMode ? "Light mode" : "Dark mode"} className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><Moon size={27} weight="duotone" /></button>
+          <a href="/settings" aria-label="Settings" title="Settings" className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]"><GearSix size={27} weight="duotone" /></a>
+          <Link href="/" aria-label="Logout" title="Logout" onClick={async () => { document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax"; await neon.auth.signOut(); }} className="grid h-11 w-11 place-items-center rounded-xl text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-600"><SignOut size={27} weight="duotone" /></Link>
         </div>
       </aside>
 
-      <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-4 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
+      <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-6 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
         {promptDockHistory}
       </aside>
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#fbfbfd] transition-colors duration-500">
-        <div className="relative z-10 flex min-h-0 flex-1">
+        <div className="relative z-10 flex-1 h-full min-h-0 overflow-clip flex">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chat Area Viewport */}
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
@@ -1073,7 +1073,7 @@ export default function ChatPage() {
               {messages.filter((msg) => !(isTyping && msg.sender === "bot" && !msg.text.trim())).map((msg) => (
                 <div
                   key={msg.id}
-                  className={`mx-auto flex w-full max-w-6xl items-start gap-3 animate-fade-slide-up group ${
+                  className={`mx-auto flex w-full max-w-[1440px] items-start gap-4 px-2 animate-fade-slide-up group ${
                     msg.sender === "user" ? "justify-end" : "justify-start"
                   }`}
                 >
@@ -1085,7 +1085,7 @@ export default function ChatPage() {
                   )}
  
                   {/* Message Bubble Container */}
-                  <div className={`flex max-w-[92%] flex-col gap-1.5 text-left sm:max-w-[78%]`}>
+                  <div className={`flex max-w-[88%] flex-col gap-1.5 text-left sm:max-w-[76%] ${msg.sender === "user" ? "items-end" : "items-start"}`}>
                     <div
                       className={`px-5 py-3.5 rounded-3xl text-sm sm:text-base leading-relaxed backdrop-blur-md ${
                         msg.sender === "user"

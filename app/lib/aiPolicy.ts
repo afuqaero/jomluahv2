@@ -12,12 +12,14 @@ export type MemoryCategory = typeof MEMORY_CATEGORIES[number];
 const categorySet = new Set<string>(MEMORY_CATEGORIES);
 
 export function hasToolIntent(text: string) {
-  return /\b(?:remember|save (?:this|that)|store (?:this|that|a memory|memory)|keep (?:this|that) (?:(?:in|to) )?memory|forget|delete (?:that|my )?memory|what do you remember|journal|diary|mood history|mood trend)\b|\b(?:ingat|simpan|simpan dalam memori|lupa|padam memori|jurnal|diari|sejarah mood|trend mood)\b/i.test(text);
+  return /\b(?:remember\s+(?:this|that|these|those|my)|save\s+(?:(?:this|that|these|those)\s+)?(?:to|in|into)\s+(?:my\s+)?memory|save\s+(?:this|that|these|those)|store\s+(?:(?:this|that|these|those|memory)\s+)?(?:to|in|into)\s+(?:my\s+)?memory|store\s+(?:this|that|these|those|memory)|keep\s+(?:this|that|these|those)\s+(?:(?:in|to)\s+)?memory|forget|delete\s+(?:that|my\s+)?memory|what do you remember|journal|diary|mood history|mood trend)\b|\b(?:ingat\s+(?:ini|itu|ni|tu|benda ni|hal ni)|simpan(?:\s+(?:ini|itu|ni|tu|benda ni|hal ni))?(?:\s+dalam\s+(?:memori|ingatan))?|lupa|padam memori|jurnal|diari|sejarah mood|trend mood)\b/i.test(text);
 }
 
 export function allowsMemorySave(text: string) {
-  if (/\bremember\s+(?:what|when|how|whether|if)\b|\bingat\s+tak\b/i.test(text)) return false;
-  return /^(?:(?:please|tolong)\s+|(?:can|could|would)\s+you\s+|i\s+(?:want|need)\s+you\s+to\s+)?(?:remember|save|store|keep|ingat|simpan)\b/i.test(text.trim());
+  if (/\b(?:do|did|can|could|would)\s+you\s+remember\b|\bremember\s+(?:what|when|how|whether|if)\b|\bingat\s+tak\b/i.test(text)) return false;
+  const command = /\b(?:remember\s+(?:this|that|these|those|my)|save\s+(?:(?:this|that|these|those)\s+)?(?:to|in|into)\s+(?:my\s+)?memory|save\s+(?:this|that|these|those)|store\s+(?:(?:this|that|these|those|memory)\s+)?(?:to|in|into)\s+(?:my\s+)?memory|store\s+(?:this|that|these|those|memory)|keep\s+(?:this|that|these|those)\s+(?:(?:in|to)\s+)?memory)\b/i;
+  const malayCommand = /\b(?:ingat\s+(?:ini|itu|ni|tu|benda ni|hal ni)|simpan(?:\s+(?:ini|itu|ni|tu|benda ni|hal ni))?(?:\s+dalam\s+(?:memori|ingatan))?)\b/i;
+  return command.test(text) || malayCommand.test(text);
 }
 
 export function allowsMemoryForget(text: string) {
