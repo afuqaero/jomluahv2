@@ -339,6 +339,23 @@ export async function restoreChatEncryptionKey(userId: string) {
   }
 }
 
+// Chat no longer asks users to enter a second password after sign-in. If this
+// device has no remembered key yet, create a device-local key so new chats can
+// start immediately. Existing password-wrapped history remains untouched.
+export async function ensureDeviceChatEncryptionKey(userId: string) {
+  if (keyCache.has(userId)) return true;
+  if (await restoreChatEncryptionKey(userId)) return true;
+
+  const { dataKey } = await createVaultKey(`jomluah-device-${userId}`);
+  keyCache.set(userId, dataKey);
+  try {
+    await saveDeviceKey(userId, dataKey);
+  } catch {
+    // The in-memory key still lets the current session work if IndexedDB is unavailable.
+  }
+  return true;
+}
+
 export function clearChatEncryptionKey(userId: string) {
   keyCache.delete(userId);
 }

@@ -14,12 +14,19 @@ import {
   XCircle,
   ThumbsUp,
   ThumbsDown,
-  ChatCircleDots
+  ChatCircleDots,
+  Sparkle,
+  MagicWand,
+  Quotes,
+  ClockCounterClockwise,
+  DotsThree,
+  UploadSimple,
+  Globe
 } from "@phosphor-icons/react";
-import { useState, useRef, useEffect, type FormEvent } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppTheme } from "../components/useAppTheme";
-import AppSidebar, { MobileBottomNav, BackgroundDecor } from "../components/AppSidebar";
+import { MobileBottomNav } from "../components/AppSidebar";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { neon as neon } from "../lib/neonClient";
 import {
@@ -27,8 +34,7 @@ import {
   decryptSessionText,
   encryptChatPayload,
   encryptSessionText,
-  restoreChatEncryptionKey,
-  unlockAndMigrateChat,
+  ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
 
@@ -70,9 +76,8 @@ function isContextProfile(value: unknown): value is ContextProfile {
 
 export default function ChatPage() {
   const router = useRouter();
-  const { isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, theme } = useAppTheme();
+  const { isDarkMode, theme } = useAppTheme();
   useInactivityLogout();
-  const [displayName, setDisplayName] = useState<string>("there");
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -80,7 +85,7 @@ export default function ChatPage() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
   const [pinnedChatIds, setPinnedChatIds] = useState<string[]>([]);
@@ -93,12 +98,7 @@ export default function ChatPage() {
   const [contextProfile, setContextProfile] = useState<ContextProfile>(DEFAULT_CONTEXT_PROFILE);
   const [isContextProfileSaving, setIsContextProfileSaving] = useState(false);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
-  const [isChatUnlocked, setIsChatUnlocked] = useState(false);
   const [isAuthReady, setIsAuthReady] = useState(false);
-  const [unlockPassword, setUnlockPassword] = useState("");
-  const [rememberThisDevice, setRememberThisDevice] = useState(true);
-  const [unlockError, setUnlockError] = useState("");
-  const [isUnlocking, setIsUnlocking] = useState(false);
 
   const loadContextProfile = async () => {
     try {
@@ -638,10 +638,7 @@ export default function ChatPage() {
       } catch {
         // Ignore malformed local pin state and start with the server's recent chats.
       }
-      const name = session.user.name || session.user.email?.split("@")[0] || "there";
-      setDisplayName(name);
-      if (!await restoreChatEncryptionKey(session.user.id)) return;
-      setIsChatUnlocked(true);
+      await ensureDeviceChatEncryptionKey(session.user.id);
       loadRecentChats(session.user.id);
       loadContextProfile();
       handleInitialEntry(session.user.id);
@@ -650,25 +647,6 @@ export default function ChatPage() {
     // Auth bootstrap intentionally follows router lifecycle only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
-
-  const handleUnlockChat = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!chatUserId || !unlockPassword) return;
-    setIsUnlocking(true);
-    setUnlockError("");
-    try {
-      await unlockAndMigrateChat(chatUserId, unlockPassword, rememberThisDevice);
-      setUnlockPassword("");
-      setIsChatUnlocked(true);
-      await loadRecentChats(chatUserId);
-      await loadContextProfile();
-      await handleInitialEntry(chatUserId);
-    } catch (error) {
-      setUnlockError(error instanceof Error ? error.message : "Could not unlock your saved chats.");
-    } finally {
-      setIsUnlocking(false);
-    }
-  };
 
   const handleSendMessage = async (textToSend?: string) => {
     const text = (textToSend ?? inputValue).trim();
@@ -881,134 +859,120 @@ export default function ChatPage() {
     </>
   );
 
-  if (!isAuthReady || !isChatUnlocked) {
+  const promptDockHistory = (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium" style={{ color: "#1d2030" }}>Chat</p>
+        <span className="text-[#9998a5]" aria-hidden="true">⌕</span>
+      </div>
+      <button
+        type="button"
+        onClick={startNewChat}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-full py-3 text-xs font-medium text-white transition-colors hover:bg-[#25283b]"
+        style={{ background: "#111322" }}
+      >
+        <Plus size={15} /> New chat
+      </button>
+      <p className="mt-7 text-[10px] font-medium text-[#aaa8b3]">Saved</p>
+      <div className="mt-2 space-y-1">
+        {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).map((chat) => (
+          <div key={chat.id} className={`group flex w-full items-center justify-between rounded-md px-2 py-2.5 text-left ${currentSessionId === chat.id ? "bg-[#efeeff]" : "hover:bg-[#f7f6ff]"}`}>
+            {editingChatId === chat.id ? (
+              <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
+            ) : (
+              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 truncate text-left text-xs ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
+            )}
+            <div className="ml-2 flex shrink-0 items-center gap-1">
+              {editingChatId === chat.id ? <button type="button" onClick={() => void saveRenameChat(chat.id)} aria-label="Save name" className="text-[#635bdf]"><Check size={13} weight="bold" /></button> : <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} className="text-[#aaa8b3] opacity-0 transition-opacity group-hover:opacity-100"><DotsThree size={16} /></button>}
+            </div>
+          </div>
+        ))}
+        {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Pinned conversations appear here</p>}
+      </div>
+      <p className="mt-8 text-[10px] font-medium text-[#aaa8b3]">Today</p>
+      <div className="mt-2 space-y-1">
+        {recentChats.filter((chat) => !pinnedChatIds.includes(chat.id)).slice(0, 6).map((chat) => (
+          <button type="button" key={chat.id} onClick={() => handleLoadChat(chat.id)} className="block w-full truncate px-2 py-2 text-left text-xs text-[#777887] transition-colors hover:bg-[#f7f6ff]">{chat.title}</button>
+        ))}
+        {recentChats.length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Your recent check-ins will appear here</p>}
+      </div>
+    </>
+  );
+  void conversationHistoryContent;
+
+  if (!isAuthReady) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#f5f6ff] px-5 py-10 text-slate-900">
-        <section className="w-full max-w-md rounded-3xl border border-indigo-100 bg-white p-8 shadow-xl shadow-indigo-950/5">
-          <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-xl font-bold text-white" aria-hidden="true">J</div>
-          {!isAuthReady ? (
-            <p role="status" className="text-sm text-slate-600">Checking your secure session…</p>
-          ) : (
-            <>
-              <h1 className="text-2xl font-bold tracking-tight">Unlock your private chats</h1>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Your chat history is encrypted on this device. Enter your account password to unlock it. Your password is used only in this browser to unlock the encryption key.</p>
-              <form onSubmit={handleUnlockChat} className="mt-6 space-y-4">
-                <label htmlFor="chat-unlock-password" className="block text-sm font-semibold">Account password</label>
-                <input
-                  id="chat-unlock-password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={unlockPassword}
-                  onChange={(event) => setUnlockPassword(event.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200"
-                />
-                <label className="flex items-start gap-3 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={rememberThisDevice}
-                    onChange={(event) => setRememberThisDevice(event.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-indigo-600"
-                  />
-                  <span>Remember this device <span className="block text-xs text-slate-500">Recommended for your private device. Leave off on a shared device.</span></span>
-                </label>
-                {unlockError && <p role="alert" className="text-sm text-red-700">{unlockError}</p>}
-                <button type="submit" disabled={isUnlocking} className="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-wait disabled:opacity-60">
-                  {isUnlocking ? "Unlocking and securing chat history…" : "Unlock chats"}
-                </button>
-              </form>
-              <p className="mt-5 text-xs leading-5 text-slate-500">On a new device, enter your password once to unlock your chats. A password reset cannot unlock older chats.</p>
-            </>
-          )}
+      <main className="min-h-screen flex items-center justify-center bg-[#f5f6ff] px-5 py-10 text-slate-600">
+        <section role="status" className="text-sm">
+          Checking your secure session…
         </section>
       </main>
     );
   }
 
   return (
-    <div className={`h-dvh overflow-clip ${theme.bg} font-sans antialiased flex transition-colors duration-500`}>
+    <div className="h-dvh overflow-hidden bg-[#ececf6] p-3 font-sans antialiased sm:p-5 lg:p-7">
+      <div className="grid h-full min-h-0 overflow-hidden rounded-[18px] border border-[#dfe2ec] bg-[#f6f7fb] lg:grid-cols-[62px_210px_minmax(0,1fr)]">
+      <aside className="hidden min-h-0 border-r bg-white py-5 lg:flex lg:flex-col lg:items-center" style={{ borderColor: "#e8e7ee" }} aria-label="Sanctuary navigation">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-[#efeeff] text-[#635bdf]"><Sparkle size={16} weight="fill" /></span>
+        <div className="mt-10 flex flex-col gap-6 text-[#9998a5]" aria-label="Chat tools">
+          <ChatCircleDots size={18} weight="fill" className="text-[#5b54d4]" />
+          <Microphone size={18} />
+          <MagicWand size={18} />
+          <Quotes size={18} />
+          <ClockCounterClockwise size={18} />
+        </div>
+        <div className="mt-auto grid h-8 w-8 place-items-center rounded-full bg-[#635bdf] text-xs text-white">{(chatUserId?.slice(0, 1) || "F").toUpperCase()}</div>
+      </aside>
 
-      <AppSidebar
-        isDarkMode={isDarkMode}
-        onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-        isSidebarCollapsed={isSidebarCollapsed}
-        onToggleSidebarCollapsed={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-        isSidebarOpen={false}
-        onCloseSidebar={() => {}}
-        theme={theme}
-      />
+      <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-4 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
+        {promptDockHistory}
+      </aside>
 
-      {/* Page Content */}
-      <div className="flex-1 h-full min-w-0 p-4 sm:p-6 md:p-8 flex flex-col relative overflow-clip transition-colors duration-500 pb-24 lg:pb-8">
-        <BackgroundDecor isDarkMode={isDarkMode} />
-
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#fbfbfd] transition-colors duration-500">
         <MobileBottomNav />
 
-        <div className="relative z-10 flex flex-1 min-h-0 gap-5">
-        <section className="flex flex-1 min-w-0 min-h-0 flex-col">
-        {/* Header matching dashboard theme consistency */}
-        <header className="relative z-20 pb-4 border-b border-neutral-200/20 dark:border-white/5 flex items-center justify-between flex-shrink-0">
+        <div className="relative z-10 flex min-h-0 flex-1">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="relative z-20 flex h-16 shrink-0 items-center justify-between border-b bg-white px-5" style={{ borderColor: "#e8e7ee" }}>
           <div className="flex items-center gap-3">
-            {/* The same control opens a desktop sidebar or a mobile slide-over. */}
             <button
-              onClick={() => setIsHistoryOpen((isOpen) => !isOpen)}
+              onClick={() => setIsHistoryOpen(true)}
               aria-expanded={isHistoryOpen}
-              className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all duration-300 hover:scale-[1.05] active:scale-[0.95] ${
-                isDarkMode ? "bg-white/5 border-white/10 hover:bg-white/10 text-white" : "bg-white border-neutral-200/50 hover:bg-neutral-50 text-neutral-700 shadow-sm"
-              }`}
-              title={isHistoryOpen ? "Collapse conversation history" : "Open conversation history"}
+              className={`lg:hidden grid h-9 w-9 place-items-center rounded-xl border ${isDarkMode ? "border-white/10 text-white" : "border-indigo-100 text-neutral-700"}`}
+              title="Open conversation history"
             >
-              <TextAlignLeft size={20} weight="bold" />
+              <TextAlignLeft size={18} weight="bold" />
             </button>
-
-            <span className={`text-xl font-bold tracking-tight ${theme.textHeading}`}>Sanctuary Chat</span>
+            <span className="text-xs font-medium" style={{ color: "#1d2030" }}>Sanctuary <span className="text-[10px] text-[#aaa8b3]">Plus</span></span>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className="rounded-full border px-3 py-1.5 text-[10px]" style={{ borderColor: "#e8e7ee" }}>Configuration</button>
+            <button type="button" className="rounded-full border px-3 py-1.5 text-[10px]" style={{ borderColor: "#e8e7ee" }}>Share</button>
+            <button type="button" onClick={startNewChat} className="rounded-full px-3 py-1.5 text-[10px] font-medium text-white" style={{ background: "#111322" }}>New chat</button>
           </div>
         </header>
 
         {/* Chat Area Viewport */}
-        <main className="relative z-10 flex-1 w-full max-w-4xl lg:max-w-5xl xl:max-w-6xl mx-auto flex flex-col mt-6 min-h-0 overflow-hidden">
+        <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
           
           {messages.length === 0 ? (
             /* --- LANDING PROMPT VIEW --- */
-            <div className="flex-1 flex flex-col items-center justify-center text-center px-4 animate-fade-in-up overflow-y-auto">
-              
-              {/* Interactive Liquid Physics Orb */}
-              <InteractiveLiquidOrb />
-
-              {/* Dynamic Personalized Greetings */}
-              <div>
-                <span className="text-xl sm:text-2xl font-light text-[#6366F1] dark:text-indigo-300 block mb-1">
-                  Hello, {displayName}
-                </span>
-                <h2 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${theme.textHeading}`}>
-                  How can I assist you today?
-                </h2>
-                <p className={`text-xs mt-3 max-w-xs mx-auto leading-relaxed ${theme.textMuted}`}>
-                  Type in your feelings or thoughts below. Your companion is here to listen and guide you through.
-                </p>
-              </div>
-
-              <div className="mt-8 grid w-full max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
-                {[
-                  ["I need to vent", "A quiet place to say what I cannot say elsewhere."],
-                  ["Help me name it", "Find a little language for what is here."],
-                  ["Find a next step", "Make one gentle plan that fits today."],
-                ].map(([title, description], index) => (
-                  <button
-                    key={title}
-                    type="button"
-                    onClick={() => setInputValue(title)}
-                    className={`group min-h-36 rounded-[28px] border p-5 text-left shadow-sm transition-[transform,box-shadow,border-color,background-color] duration-200 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
-                      index === 0
-                        ? "border-[#272936] bg-[#272936] text-white hover:bg-[#303142]"
-                        : "border-indigo-100/80 bg-white/80 text-neutral-900 hover:border-indigo-300 hover:bg-white dark:border-white/10 dark:bg-stone-900/50 dark:text-white"
-                    }`}
-                  >
-                    <span className={`grid h-8 w-8 place-items-center rounded-2xl ${index === 0 ? "bg-white/10 text-indigo-200" : "bg-indigo-50 text-indigo-600 dark:bg-indigo-400/10 dark:text-indigo-200"}`}>
-                      {index === 0 ? <ChatCircleDots size={16} /> : index === 1 ? <PencilSimple size={16} /> : <ArrowBendUpLeft size={16} />}
-                    </span>
-                    <span className="mt-8 block text-sm font-bold">{title}</span>
-                    <span className={`mt-2 block text-xs leading-5 ${index === 0 ? "text-white/70" : "text-neutral-500 dark:text-stone-400"}`}>{description}</span>
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
+              <InteractiveLiquidOrb size={64} />
+              <p className="mt-5 text-xs text-[#777581]">Hi, there</p>
+              <h1 className="mt-2 text-[32px] font-semibold leading-tight tracking-[-0.06em]" style={{ color: "#1d2030" }}>
+                Tell Sanctuary what you need,<br /><span style={{ color: "#635bdf" }}>and we’ll handle the rest.</span>
+              </h1>
+              <div className="mt-8 grid w-full max-w-[640px] gap-3 md:grid-cols-3">
+                <button type="button" onClick={() => setInputValue("I need a quiet place to say what I cannot say elsewhere")} className="border bg-[#272936] p-4 text-left text-white transition-colors hover:bg-[#303142]" style={{ borderColor: "#272936" }}>
+                  <p className="text-xs font-medium">Sam Lee</p>
+                  <p className="mt-3 text-[10px] leading-4 text-[#d5d5df]">A quiet place to say what you cannot say elsewhere.</p>
+                </button>
+                {["What am I feeling?", "Help me find a next step"].map((item) => (
+                  <button type="button" key={item} onClick={() => setInputValue(item)} className="border bg-white p-4 text-left transition-colors hover:border-[#c7c1ff]" style={{ borderColor: "#e8e7ee" }}>
+                    <p className="text-xs font-medium" style={{ color: "#1d2030" }}>{item}</p>
+                    <p className="mt-3 text-[10px] text-[#9998a5]">Suggested prompt</p>
                   </button>
                 ))}
               </div>
@@ -1138,7 +1102,7 @@ export default function ChatPage() {
           )}
 
           {/* Floating Pill Input Bar */}
-          <div className="mt-4 pb-6 w-full max-w-3xl lg:max-w-4xl xl:max-w-5xl mx-auto flex flex-col gap-2">
+          <div className="w-full max-w-[790px] shrink-0 py-4 sm:py-5 mx-auto flex flex-col gap-2">
             {memorySavedNotice && (
               <div role="status" className="mx-auto flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 shadow-lg shadow-emerald-500/10 animate-fade-in-up dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200">
                 <span className="text-base animate-bounce" aria-hidden="true">💾</span>
@@ -1162,24 +1126,9 @@ export default function ChatPage() {
               </div>
             )}
 
-            <div className={`relative flex items-center gap-2 w-full rounded-full p-2 border transition-all duration-300 shadow-2xl ${
-              isDarkMode ? "bg-stone-900/80 border-white/10 text-white" : "bg-white/80 border-neutral-200 text-neutral-800"
-            }`}>
-              {/* Plus Circle Button */}
-              <button
-                type="button"
-                aria-label="Add attachment"
-                className={`p-2.5 rounded-full transition hover:scale-105 shrink-0 ${
-                  isDarkMode ? "hover:bg-white/5 text-stone-400 hover:text-white" : "hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900"
-                }`}
-              >
-                <Plus weight="bold" className="w-4.5 h-4.5" />
-              </button>
-
-              {/* Text Input Field */}
-              <input
+            <div className="w-full rounded-[16px] border bg-white p-3 shadow-[0_10px_30px_rgba(78,71,199,0.08)]" style={{ borderColor: "#e7e5ef" }}>
+              <textarea
                 ref={inputRef}
-                type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={(e) => {
@@ -1188,30 +1137,21 @@ export default function ChatPage() {
                     handleSendMessage();
                   }
                 }}
-                placeholder="Share your thoughts..."
-                className="flex-1 bg-transparent outline-none text-sm px-2 py-1 placeholder:text-neutral-400 dark:placeholder:text-stone-500"
+                rows={2}
+                placeholder="Share what’s on your mind…"
+                className="w-full resize-none bg-transparent px-1 py-1 text-sm leading-6 outline-none placeholder:text-[#aaa8b6]"
               />
-
-              {/* Microphone/Voice Input */}
-              <button
-                type="button"
-                aria-label="Voice input"
-                className={`p-2.5 rounded-full transition hover:scale-105 shrink-0 ${
-                  isDarkMode ? "hover:bg-white/5 text-stone-400 hover:text-white" : "hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900"
-                }`}
-              >
-                <Microphone weight="duotone" className="w-4.5 h-4.5" />
-              </button>
-
-              {/* Circular Send Button */}
-              <button
-                type="button"
-                onClick={() => handleSendMessage()}
-                aria-label="Send message"
-                className="w-10 h-10 rounded-full bg-[#6366F1] hover:bg-[#4F46E5] text-white flex items-center justify-center transition duration-200 transform hover:scale-105 shrink-0 shadow-lg shadow-[#6366F1]/20"
-              >
-                <PaperPlaneRight weight="fill" className="w-4 h-4 translate-x-[1px]" />
-              </button>
+              <div className="mt-2 flex items-center justify-between border-t pt-2.5" style={{ borderColor: "#f0eff4" }}>
+                <div className="flex items-center gap-1.5">
+                  <button type="button" aria-label="Attach a note" className="grid h-8 w-8 place-items-center rounded-lg text-[#858391] hover:bg-[#f7f6ff]"><UploadSimple size={16} /></button>
+                  <button type="button" onClick={() => setInputValue("I want a guided reflection")} className="rounded-md px-2 py-1.5 text-[10px] font-medium" style={{ background: "#efeeff", color: "#635bdf" }}><Sparkle size={11} className="mr-1 inline" /> Guided reflection</button>
+                  <button type="button" className="hidden rounded-md px-2 py-1.5 text-[10px] text-[#858391] sm:inline"><Globe size={11} className="mr-1 inline" /> Private space</button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-[#aaa8b4]">{inputValue.length} / 1,500</span>
+                  <button type="button" onClick={() => handleSendMessage()} disabled={!inputValue.trim()} aria-label="Send message" className="grid h-9 w-9 place-items-center rounded-lg bg-[#635bdf] text-white disabled:opacity-40"><PaperPlaneRight size={16} weight="fill" /></button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1219,46 +1159,24 @@ export default function ChatPage() {
 
         </section>
 
-        {/* Desktop: a real secondary sidebar that can collapse without covering the chat. */}
-        <aside
-          id="conversation-history-desktop"
-          aria-label="Conversation history"
-          className={`hidden lg:flex min-h-0 shrink-0 flex-col overflow-hidden rounded-[1.75rem] border backdrop-blur-2xl transition-[width,opacity,padding] duration-300 ease-out ${
-            isHistoryOpen
-              ? `w-88 p-5 opacity-100 ${isDarkMode ? "border-white/10 bg-stone-900/35" : "border-white/70 bg-white/65 shadow-[0_18px_55px_rgba(99,102,241,0.12)]"}`
-              : "w-0 border-transparent p-0 opacity-0"
-          }`}
-        >
-          {isHistoryOpen && (
-            <>
-              <div className="flex items-center justify-between gap-3 mb-5">
-                <span className={`text-lg font-extrabold tracking-tight ${theme.textHeading}`}>Your conversations</span>
-                <button onClick={() => setIsHistoryOpen(false)} className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition" aria-label="Collapse conversation history">
-                  <X size={18} weight="bold" />
-                </button>
-              </div>
-              {conversationHistoryContent}
-            </>
-          )}
-        </aside>
-
         {/* Mobile: the same history becomes an accessible slide-over. */}
         {isHistoryOpen && (
           <div className="lg:hidden fixed inset-0 z-50">
             <button onClick={() => setIsHistoryOpen(false)} className="absolute inset-0 w-full h-full bg-black/30 backdrop-blur-xs animate-backdrop-fade" aria-label="Close conversation history" />
-            <aside id="conversation-history-mobile" className={`absolute top-0 bottom-0 left-0 w-84 max-w-[88vw] overflow-y-auto p-5 shadow-2xl animate-slide-in-left ${isDarkMode ? "bg-stone-950 border-r border-white/10" : "bg-white border-r border-indigo-100"}`} aria-label="Conversation history">
-              <div className="flex items-center justify-between gap-3 mb-5">
-                <span className={`text-lg font-extrabold tracking-tight ${theme.textHeading}`}>Your conversations</span>
-                <button onClick={() => setIsHistoryOpen(false)} className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition" aria-label="Close conversation history">
-                  <X size={18} weight="bold" />
+            <aside id="conversation-history-mobile" className="absolute bottom-0 left-0 top-0 w-84 max-w-[88vw] overflow-y-auto border-r bg-white p-4 shadow-2xl animate-slide-in-left" aria-label="Conversation history">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-sm font-medium" style={{ color: "#1d2030" }}>Chat</span>
+                <button onClick={() => setIsHistoryOpen(false)} className="rounded-md p-2 text-[#777887] hover:bg-[#f7f6ff]" aria-label="Close conversation history">
+                  <X size={17} weight="bold" />
                 </button>
               </div>
-              {conversationHistoryContent}
+              {promptDockHistory}
             </aside>
           </div>
         )}
 
         </div>
+      </div>
       </div>
     </div>
   );
