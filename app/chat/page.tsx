@@ -167,6 +167,7 @@ export default function ChatPage() {
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
+  const [hoveredTopicId, setHoveredTopicId] = useState<string | null>(null);
 
   useEffect(() => {
     const restorePreference = window.setTimeout(() => {
@@ -1197,18 +1198,26 @@ export default function ChatPage() {
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
           {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden animate-fade-in-up rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
           {messages.length > 0 && conversationTopics.length > 1 && (
-            <aside className="pointer-events-auto absolute right-2 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end opacity-50 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
+            <aside className="pointer-events-auto absolute right-2 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-end opacity-50 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
               <div className="flex max-h-[44vh] flex-col items-end gap-2 overflow-y-auto px-1 py-2 scrollbar-none">
                 {conversationTopics.map((topic) => (
                   <button
                     key={topic.id}
                     type="button"
                     onClick={() => scrollToTopic(topic.id)}
+                    onPointerEnter={() => setHoveredTopicId(topic.id)}
+                    onPointerLeave={() => setHoveredTopicId(null)}
+                    onFocus={() => setHoveredTopicId(topic.id)}
+                    onBlur={() => setHoveredTopicId(null)}
                     aria-label={`Go to topic ${topic.number}: ${topic.label}`}
                     className="group relative flex items-center rounded-full px-1.5 py-1 transition"
                   >
                     <span className={`block h-1 rounded-full transition-all duration-200 ${activeTopicId === topic.id ? "w-6 bg-[#635bdf]" : "w-3 bg-[#b8b7c2] group-hover:w-5 group-hover:bg-[#817be0]"}`} />
-                    <span aria-hidden="true" className="pointer-events-none absolute right-full mr-2 hidden max-w-36 truncate rounded-md bg-white/65 px-2 py-1 text-[10px] leading-4 text-[#555664] shadow-sm ring-1 ring-[#e5e4eb]/60 backdrop-blur-sm group-hover:block">{topic.label}</span>
+                    {hoveredTopicId === topic.id && (
+                      <span aria-hidden="true" className="pointer-events-none absolute right-full z-50 mr-2 block max-w-40 whitespace-nowrap truncate rounded-md bg-white/75 px-2 py-1 text-[10px] leading-4 text-[#555664] shadow-sm ring-1 ring-[#e5e4eb]/70 backdrop-blur-sm">
+                        {topic.label}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
