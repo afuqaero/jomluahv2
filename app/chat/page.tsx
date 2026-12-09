@@ -1183,19 +1183,19 @@ export default function ChatPage() {
 
   return (
     <div className="h-dvh overflow-clip bg-[#fbfbfd] font-sans antialiased">
-      <div className={`grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] ${isConversationSidebarCollapsed ? "lg:grid-cols-[84px_minmax(0,1fr)]" : "lg:grid-cols-[84px_360px_minmax(0,1fr)]"}`}>
+      <div className={`grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] transition-[grid-template-columns] duration-300 ease-out ${isConversationSidebarCollapsed ? "lg:grid-cols-[84px_0_minmax(0,1fr)]" : "lg:grid-cols-[84px_360px_minmax(0,1fr)]"}`}>
       <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} hideHomeLogo />
 
-      {!isConversationSidebarCollapsed && <aside className="hidden min-h-0 overflow-y-auto border-r bg-white p-6 lg:block" style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
+      <aside className={`hidden min-h-0 border-r bg-white transition-[opacity,padding] duration-200 ease-out lg:block ${isConversationSidebarCollapsed ? "pointer-events-none overflow-hidden p-0 opacity-0" : "overflow-y-auto p-6 opacity-100"}`} style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
         {promptDockHistory}
-      </aside>}
+      </aside>
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#fbfbfd] transition-colors duration-500">
         <div className="relative z-10 flex-1 h-full min-h-0 overflow-clip flex">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chat Area Viewport */}
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-          {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
+          {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden animate-fade-in-up rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
           {messages.length > 0 && conversationTopics.length > 1 && (
             <aside className="pointer-events-auto absolute right-2 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end opacity-50 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
               <div className="flex max-h-[44vh] flex-col items-end gap-2 overflow-y-auto px-1 py-2 scrollbar-none">

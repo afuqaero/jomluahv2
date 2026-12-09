@@ -92,6 +92,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 * Added a desktop toggle to collapse the conversation-history sidebar for a cleaner, wider chat view.
 * Added an expand control inside the chat view and persisted the sidebar preference locally.
+* Added a smooth column-shrink and content-fade animation when collapsing the sidebar.
 
 ### 10 December 2026 — Pinned conversation feedback
 
