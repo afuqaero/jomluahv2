@@ -22,6 +22,10 @@ export function allowsMemorySave(text: string) {
   return command.test(text) || malayCommand.test(text);
 }
 
+export function hasTeachingIntent(text: string) {
+  return /\b(?:actually|correction|to clarify|for your information|let me teach you|you got that wrong|that's not correct|that is not correct|you are wrong|i meant)\b|\b(?:sebenarnya|pembetulan|nak betulkan|aku nak ajar|untuk pengetahuan|yang betul ialah|salah tu|bukan macam tu|kau silap)\b/i.test(text);
+}
+
 export function allowsMemoryForget(text: string) {
   return /^(?:(?:please|tolong)\s+|(?:can|could|would)\s+you\s+|i\s+(?:want|need)\s+you\s+to\s+)?(?:forget|delete|lupa|padam)\b/i.test(text.trim());
 }

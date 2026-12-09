@@ -6,6 +6,7 @@ import {
   allowsMemorySave,
   containsSecretData,
   hasToolIntent,
+  hasTeachingIntent,
   normaliseImportance,
   normaliseMemoryCategory,
   normaliseMemoryContent,
@@ -89,6 +90,8 @@ MEMORY AND JOURNAL RULES:
 - For ordinary questions, answer the question directly. Do not add a memory disclaimer or claim that a memory tool is unavailable.
 - When using journal context, cite it as [Journal: title | YYYY-MM-DD] so the user can trace the source.
 - Never invent a memory. If a memory conflicts with the user's latest statement, trust the latest statement.
+- If the user teaches a correction or new fact without explicitly asking you to save it, acknowledge it and ask whether they want it saved to memory. Do not save it automatically.
+- If the user confirms that a proposed correction or fact should be saved, use the save-memory tool and store the corrected fact, not the confirmation itself.
 - When a tool reports that a memory was saved, updated, forgotten, or listed, clearly confirm the result.
 
 SAFETY:
@@ -108,7 +111,7 @@ const tools = [
     type: "function",
     function: {
       name: "save_memory",
-      description: "Save a durable user fact only when the user explicitly asks to remember or save it.",
+      description: "Save a durable user fact only when the user explicitly asks to remember or save it, or confirms a save-memory question.",
       strict: true,
       parameters: {
         type: "object",
@@ -259,6 +262,12 @@ function toModelMessages(messages: IncomingMessage[]): ModelMessage[] {
 
 function formatConversation(messages: IncomingMessage[]) {
   return messages.map((message) => `${message.sender === "user" ? "User" : "JomLuah"}: ${message.text}`).join("\n");
+}
+
+function isMemoryConfirmation(latestUserText: string, messages: IncomingMessage[]) {
+  if (!/^(?:yes|yeah|yep|ya|ye|sure|okay|ok|please|boleh|simpan|ingat)(?:\s|$)/i.test(latestUserText.trim())) return false;
+  const previous = messages.at(-2);
+  return previous?.sender === "bot" && /save|memory|remember|simpan|ingat|memori/i.test(previous.text);
 }
 
 async function streamChatProvider(
@@ -561,9 +570,13 @@ export async function POST(req: Request) {
       timeStyle: "long",
     }).format(new Date());
     const timeContext = `CURRENT MALAYSIA TIME: ${malaysiaNow}. When the user asks what day or time it is, answer from this current Asia/Kuala_Lumpur clock context. Do not claim you lack real-time date or time access.`;
-    const latestMessageMemoryIntent = hasToolIntent(latestUserText);
+    const teachingIntent = hasTeachingIntent(latestUserText);
+    const memoryConfirmation = isMemoryConfirmation(latestUserText, messages);
+    const latestMessageMemoryIntent = hasToolIntent(latestUserText) || memoryConfirmation;
     const memoryBoundary = latestMessageMemoryIntent
       ? "The latest user message explicitly concerns memory or journal handling. Only discuss memory behavior when it is relevant to that request."
+      : teachingIntent
+        ? "The latest user message appears to correct or teach a fact. Acknowledge the correction and ask whether the user wants it saved to memory. Do not save it automatically."
       : "The latest user message is not a memory request. Answer it normally and do not mention memory, saving, databases, tools, or inability to remember.";
     const boundedSystemPrompt = clipToEstimatedTokens(`${systemPrompt}\n\n${personalizationContext}\n\n${memoryBoundary}\n${timeContext}`, contextBudget.systemTokens);
     const modelMessages: ModelMessage[] = [
@@ -571,7 +584,7 @@ export async function POST(req: Request) {
       ...toModelMessages(boundedAnswerMessages),
     ];
 
-    if (user && hasToolIntent(latestUserText) && !shouldUseRecallAgent(latestUserText) && safety.level === "none") {
+    if (user && latestMessageMemoryIntent && !shouldUseRecallAgent(latestUserText) && safety.level === "none") {
       try {
         const toolPlan = await callChatProvider(modelMessages, { purpose: "tools", toolset: tools, toolChoice: "required" }, providerSignal);
         const toolCalls = toolPlan.choices?.[0]?.message?.tool_calls || [];
@@ -590,7 +603,7 @@ export async function POST(req: Request) {
             const category = normaliseMemoryCategory(args.category);
             const importance = normaliseImportance(args.importance);
             if (!memoryEnabled) toolResults.push("save_memory: rejected because saved memory is disabled in user preferences");
-            else if (!allowsMemorySave(latestUserText)) toolResults.push("save_memory: rejected because user did not explicitly ask to save");
+            else if (!allowsMemorySave(latestUserText) && !memoryConfirmation) toolResults.push("save_memory: rejected because user did not explicitly ask to save");
             else if (!content || containsSecretData(content)) toolResults.push("save_memory: rejected because content is empty or secret credential data");
             else {
               const embedding = await createEmbedding(content, providerSignal).catch(() => null);
