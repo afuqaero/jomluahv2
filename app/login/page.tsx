@@ -241,10 +241,16 @@ function LoginPageContent() {
         // A remembered device key is already the authoritative key for this
         // device. Restore it before deriving a new key from the password so a
         // password change cannot turn a successful auth into a fake login
-        // failure. If no remembered key exists, fall back to the password
-        // wrapped vault key and optionally remember it for future logins.
-        const restored = rememberChatOnDevice && await restoreChatEncryptionKey(userId);
-        if (!restored) await unlockAndMigrateChat(userId, password, rememberChatOnDevice);
+        // failure. Private-chat key preparation is deliberately best-effort:
+        // it protects existing data, but it is not an authentication or
+        // profile prerequisite and must never turn a valid sign-in into a
+        // generic login error.
+        try {
+          const restored = rememberChatOnDevice && await restoreChatEncryptionKey(userId);
+          if (!restored) await unlockAndMigrateChat(userId, password, rememberChatOnDevice);
+        } catch (encryptionError) {
+          console.warn("Private chat key bootstrap skipped after successful sign-in:", encryptionError);
+        }
       }
       const destination = profile.role === "admin" ? "/admin"
         : profile.role === "counselor" ? "/counselor"
