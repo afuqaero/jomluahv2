@@ -24,7 +24,7 @@ import {
   CheckCircle,
   List,
   X,
-  SquaresFour,
+  ChartLineUp,
   Lightbulb,
   GearSix,
   CaretLineLeft,
@@ -52,7 +52,7 @@ const THEME_STORAGE_KEY = "jomluah-theme";
 const SIDEBAR_COLLAPSED_KEY = "jomluah-sidebar-collapsed";
 
 const navItems = [
-  { href: "/moodanalysis", label: "Mood analysis", icon: SquaresFour },
+  { href: "/moodanalysis", label: "Mood analysis", icon: ChartLineUp },
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
   { href: "/journal", label: "Journal", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },

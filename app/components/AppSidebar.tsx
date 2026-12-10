@@ -11,11 +11,11 @@ import {
   ClockCounterClockwise,
   SignOut,
   X,
-  SquaresFour,
   Lightbulb,
   CaretLeft,
   Plus,
   Sparkle,
+  ChartLineUp,
 } from "@phosphor-icons/react";
 import type { ThemeTokens } from "./useAppTheme";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
@@ -24,7 +24,7 @@ const navItems = [
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
   { href: "/journal", label: "Journal", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },
-  { href: "/moodanalysis", label: "Mood analysis", icon: SquaresFour },
+  { href: "/moodanalysis", label: "Mood analysis", icon: ChartLineUp },
   { href: "/ideaboard", label: "Idea Board", icon: Lightbulb },
 ];
 
@@ -434,7 +434,7 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
               pathname === "/moodanalysis" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
           >
-            <SquaresFour weight="duotone" className="w-6 h-6" />
+            <ChartLineUp weight="duotone" className="w-6 h-6" />
           </Link>
 
           {/* Companion AI */}
