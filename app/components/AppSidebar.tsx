@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { neon as neon } from "../lib/neonClient";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
 import {
@@ -47,6 +47,7 @@ export default function AppSidebar({
   hideHomeLogo = false,
 }: AppSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
 
   // Auto sign-out after a period of inactivity to protect private data on unattended devices.
   useInactivityLogout();
@@ -84,18 +85,22 @@ export default function AppSidebar({
 
   const renderFooterLinks = (collapsed: boolean) => (
     <div className="space-y-2 pt-6 border-t border-neutral-200/20">
-      <Link
-        href="/"
+      <button
+        type="button"
         onClick={async () => {
           document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-          await neon.auth.signOut();
+          try {
+            await neon.auth.signOut();
+          } finally {
+            router.replace("/login");
+          }
         }}
         title={collapsed ? "Logout" : undefined}
         aria-label={collapsed ? "Logout" : undefined}
         className={`group flex items-center gap-3 rounded-xl text-rose-500 hover:text-rose-700 text-sm font-bold transition ${collapsed ? "grid h-11 w-11 place-items-center px-0 py-0" : "px-3 py-2"}`}
       >
         <SignOut weight="duotone" className={`${collapsed ? "w-[27px] h-[27px]" : "w-4 h-4"} shrink-0 transition-transform duration-200 group-hover:translate-x-0.5`} /> {!collapsed && "Logout"}
-      </Link>
+      </button>
     </div>
   );
 

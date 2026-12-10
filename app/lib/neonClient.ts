@@ -40,25 +40,10 @@ function getDataApiUrl(baseUrl: string) {
 }
 
 async function getAccessToken() {
-  // Neon Data API requires the JWT issued by Neon Auth. Better Auth's
-  // `token()` response is not the Data API JWT; use the Neon adapter's
-  // documented JWT accessor instead. Read the same-origin proxy response
-  // directly so neither the server session cache nor the browser adapter
-  // can mistake the opaque session cookie token for the Data API JWT.
-  const response = await fetch("/api/auth/get-session?disableCookieCache=true", {
-    credentials: "include",
-    cache: "no-store",
-  });
-  if (!response.ok) return null;
-
-  const responseJwt = response.headers.get("set-auth-jwt");
-  if (responseJwt && responseJwt.split(".").length === 3) return responseJwt;
-
-  const payload = (await response.json().catch(() => null)) as
-    | { session?: { token?: string } }
-    | null;
-  const sessionToken = payload?.session?.token;
-  return sessionToken && sessionToken.split(".").length === 3 ? sessionToken : null;
+  // Use the SDK's single source of truth for the Neon Auth JWT. Reading the
+  // session endpoint manually can return session metadata without the JWT,
+  // which makes Data API requests fail with AuthRequiredError.
+  return authRuntime.getJWTToken();
 }
 
 const dataClient = createClient({
@@ -159,10 +144,20 @@ export const neon = {
       };
     },
 
-    async signInWithGoogle({ callbackURL }: { callbackURL?: string } = {}) {
+    async signInWithGoogle({
+      callbackURL,
+      newUserCallbackURL,
+      errorCallbackURL,
+    }: {
+      callbackURL?: string;
+      newUserCallbackURL?: string;
+      errorCallbackURL?: string;
+    } = {}) {
       const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: callbackURL ?? (typeof window !== "undefined" ? `${window.location.origin}/onboarding` : "/onboarding"),
+        newUserCallbackURL,
+        errorCallbackURL,
       });
       return result;
     },

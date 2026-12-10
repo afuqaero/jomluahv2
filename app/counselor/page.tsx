@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarRange, ChartSpline, UserRoundCheck } from "lucide-react";
 import { SignOut, House, CalendarBlank, UsersThree, ArrowRight } from "@phosphor-icons/react";
 import { neon } from "../lib/neonClient";
+import { INACTIVITY_TIMEOUT_MS, useInactivityLogout } from "../lib/useInactivityLogout";
 import { CounselorTrends } from "./counselor-trends";
 import { CounselorClients } from "./counselor-clients";
 import { CounselorAppointments, type CounselorAppointment } from "./counselor-appointments";
@@ -32,6 +33,7 @@ const initialFrom = dayStamp(new Date(today.getFullYear(), today.getMonth(), tod
 
 export default function CounselorPage() {
   const router = useRouter();
+  useInactivityLogout(INACTIVITY_TIMEOUT_MS, "/counselor/login?reason=timeout");
   const [students, setStudents] = useState<Student[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [checkins, setCheckins] = useState<Checkin[]>([]);

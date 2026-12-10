@@ -4,15 +4,13 @@ import { auth } from "./auth/server";
 const dataApiUrl = process.env.NEON_DATA_API_URL;
 
 export async function createRouteNeonClient() {
-  const [{ data: session, error: sessionError }, accessTokenResult] = await Promise.all([
-    auth.getSession(),
-    // Neon Data API requires the JWT returned by get-access-token. The
-    // Better Auth token() endpoint returns the session token, which is not
-    // interchangeable with the Data API JWT.
-    auth.getAccessToken({ useAccountCookie: true }),
-  ]);
-
-  const accessToken = accessTokenResult.data?.accessToken ?? null;
+  // The session token is the Neon Auth JWT used by the Data API. Request the
+  // uncached session so the token is available even when the short-lived
+  // session-data cookie only contains the user/session metadata.
+  const { data: session, error: sessionError } = await auth.getSession({
+    query: { disableCookieCache: "true" },
+  });
+  const accessToken = session?.session?.token ?? null;
   const dataClient = createClient({
     dataApi: {
       url: dataApiUrl ?? "https://placeholder.invalid/rest/v1",

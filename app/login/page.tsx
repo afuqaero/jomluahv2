@@ -49,6 +49,16 @@ function LoginPageContent() {
     : "/chat";
   const timedOut = searchParams.get("reason") === "timeout";
   const verified = searchParams.get("verified") === "true";
+  const oauthError = searchParams.get("error");
+  const oauthErrorDescription = searchParams.get("error_description");
+
+  const socialErrorMessage = oauthError
+    ? oauthError === "account_not_linked"
+      ? "This Google account could not be linked to your existing JomLuah account. Sign in with your existing email and password, then try Google again after your account is verified."
+      : oauthError === "email_not_verified"
+        ? "Google sign-in needs a verified email address. Verify the Google account and try again."
+        : oauthErrorDescription || "Google sign-in could not be completed. Please try again."
+    : "";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -193,7 +203,13 @@ function LoginPageContent() {
     setErrorMsg("");
     setSuccessMsg("");
     try {
-      const { error } = await neon.auth.signInWithGoogle({ callbackURL: `${window.location.origin}/onboarding` });
+      const errorCallbackURL = new URL("/login", window.location.origin);
+      errorCallbackURL.searchParams.set("redirectTo", redirectTo);
+      const { error } = await neon.auth.signInWithGoogle({
+        callbackURL: new URL(redirectTo, window.location.origin).toString(),
+        newUserCallbackURL: new URL("/onboarding", window.location.origin).toString(),
+        errorCallbackURL: errorCallbackURL.toString(),
+      });
       if (error) setErrorMsg(error.message ?? "Unable to continue with Google");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Unable to continue with Google");
@@ -233,9 +249,9 @@ function LoginPageContent() {
               Email verified successfully! Please sign in.
             </div>
           )}
-          {errorMsg && (
+          {(errorMsg || socialErrorMessage) && (
             <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-200 text-sm font-semibold max-w-full text-center mb-4">
-              {errorMsg}
+              {errorMsg || socialErrorMessage}
             </div>
           )}
           {successMsg && (

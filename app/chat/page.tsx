@@ -32,7 +32,6 @@ import {
   encryptSessionText,
   ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
-import { useInactivityLogout } from "../lib/useInactivityLogout";
 import { upsertBotFallback } from "../lib/chatFallback";
 import AppSidebar from "../components/AppSidebar";
 import PersonalizationModal from "../components/PersonalizationModal";
@@ -136,7 +135,6 @@ function isContextProfile(value: unknown): value is ContextProfile {
 export default function ChatPage() {
   const router = useRouter();
   const { isDarkMode, theme } = useAppTheme();
-  useInactivityLogout();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);

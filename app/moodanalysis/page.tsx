@@ -1096,7 +1096,7 @@ export default function StudentDashboard() {
   // DESKTOP / TABLET VIEW - Quiet Paper 01 production layout
   // =================================================================================
   return (
-    <div className={`min-h-screen font-sans antialiased ${isDarkMode ? theme.bg : "bg-[#fbfaf7] text-[#27252a]"}`}>
+    <div className={`flex min-h-screen font-sans antialiased ${isDarkMode ? theme.bg : "bg-[#fbfaf7] text-[#27252a]"}`}>
       <AppSidebar
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
@@ -1107,7 +1107,7 @@ export default function StudentDashboard() {
         theme={theme}
       />
 
-      <div className="relative min-h-screen min-w-0 overflow-hidden">
+      <div className="relative min-h-screen min-w-0 flex-1 overflow-hidden">
         <BackgroundDecor isDarkMode={isDarkMode} />
         <MobileBottomNav onNewEntry={() => handleMoodSelect(activeMood)} />
 

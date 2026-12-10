@@ -74,6 +74,14 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 10 December 2026 — Authentication and protected-page fixes
+
+* Fixed the Neon Auth JWT handoff used by profile preferences and saved memories so authenticated Data API requests no longer fail with `AuthRequiredError`.
+* Changed student logout to complete sign-out before redirecting to `/login`.
+* Added Google OAuth success, new-user, and error callbacks so existing-account linking failures are shown clearly instead of returning silently to the login page.
+* Enabled inactivity sign-out after 30 minutes for student, admin, and counselor sessions.
+* Fixed the mood-analysis desktop shell so the sidebar and scrollable content participate in the same flex layout.
+
 ### 10 December 2026 — Restored the fifth student navigation page
 
 * Confirmed the student workspace has five primary destinations: Companion AI (`/chat`), Journal (`/journal`), Memories/throwback (`/memories`), Mood analysis (`/moodanalysis`), and Idea Board (`/ideaboard`).

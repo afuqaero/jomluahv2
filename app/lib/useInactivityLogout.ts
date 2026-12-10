@@ -4,12 +4,9 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { neon as neon } from "./neonClient";
 
-// After this much time with no user activity, sign the user out automatically.
+// After 30 minutes with no user activity, sign the user out automatically.
 // Protects private journal/chat data on devices left unattended.
-export const INACTIVITY_TIMEOUT_MS = 2 * 60 * 1000;
-// Disabled by default while functional testing is in progress. Re-enable by
-// setting NEXT_PUBLIC_ENABLE_INACTIVITY_LOGOUT=true in the deployment env.
-const INACTIVITY_LOGOUT_ENABLED = process.env.NEXT_PUBLIC_ENABLE_INACTIVITY_LOGOUT === "true";
+export const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
 
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "touchstart"] as const;
 
@@ -20,14 +17,18 @@ export function useInactivityLogout(
 ) {
   const router = useRouter();
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const isLoggingOutRef = useRef(false);
 
   useEffect(() => {
-    if (!INACTIVITY_LOGOUT_ENABLED) return;
-
     const logout = async () => {
+      if (isLoggingOutRef.current) return;
+      isLoggingOutRef.current = true;
       document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-      await neon.auth.signOut();
-      router.replace(loginPath);
+      try {
+        await neon.auth.signOut();
+      } finally {
+        router.replace(loginPath);
+      }
     };
 
     const resetTimer = () => {

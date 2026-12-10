@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowClockwise, ArrowRight, CaretDown, Check, MagnifyingGlass, ShieldCheck, SignOut, UserSwitch, UsersThree } from "@phosphor-icons/react";
 import { neon } from "../lib/neonClient";
-import { useInactivityLogout } from "../lib/useInactivityLogout";
+import { INACTIVITY_TIMEOUT_MS, useInactivityLogout } from "../lib/useInactivityLogout";
 
 type DirectoryPerson = {
   user_id: string;
@@ -72,7 +72,7 @@ function StyledPicker({ id, value, onChange, placeholder, options, disabled = fa
 
 export default function AdminPage() {
   const router = useRouter();
-  useInactivityLogout(60_000, "/admin/login?reason=timeout");
+  useInactivityLogout(INACTIVITY_TIMEOUT_MS, "/admin/login?reason=timeout");
   const [directory, setDirectory] = useState<DirectoryPerson[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [selectedStudent, setSelectedStudent] = useState("");

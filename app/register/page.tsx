@@ -193,7 +193,12 @@ export default function RegisterPage() {
     setErrorMsg("");
     setSuccessMsg("");
     try {
-      const { error } = await neon.auth.signInWithGoogle({ callbackURL: `${window.location.origin}/onboarding` });
+      const errorCallbackURL = new URL("/login", window.location.origin);
+      const { error } = await neon.auth.signInWithGoogle({
+        callbackURL: new URL("/onboarding", window.location.origin).toString(),
+        newUserCallbackURL: new URL("/onboarding", window.location.origin).toString(),
+        errorCallbackURL: errorCallbackURL.toString(),
+      });
       if (error) setErrorMsg(error.message ?? "Unable to continue with Google");
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Unable to continue with Google");
