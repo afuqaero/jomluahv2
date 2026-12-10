@@ -54,7 +54,7 @@ function LoginPageContent() {
 
   const socialErrorMessage = oauthError
     ? oauthError === "account_not_linked"
-      ? "This Google account could not be linked to your existing JomLuah account. Sign in with your existing email and password, then try Google again after your account is verified."
+      ? "This Google account is not linked yet. Sign in with your JomLuah email and password first, then open Settings → User personalisation → Connect Google."
       : oauthError === "email_not_verified"
         ? "Google sign-in needs a verified email address. Verify the Google account and try again."
         : oauthErrorDescription || "Google sign-in could not be completed. Please try again."

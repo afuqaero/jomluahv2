@@ -162,6 +162,14 @@ export const neon = {
       return result;
     },
 
+    async linkGoogle({ callbackURL, errorCallbackURL }: { callbackURL?: string; errorCallbackURL?: string } = {}) {
+      return authClient.linkSocial({
+        provider: "google",
+        callbackURL: callbackURL ?? (typeof window !== "undefined" ? window.location.href : "/chat"),
+        errorCallbackURL,
+      });
+    },
+
     getSession: getCompatibleSession,
 
     async getUser() {

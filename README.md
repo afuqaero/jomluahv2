@@ -81,6 +81,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Added Google OAuth success, new-user, and error callbacks so existing-account linking failures are shown clearly instead of returning silently to the login page.
 * Enabled inactivity sign-out after 30 minutes for student, admin, and counselor sessions.
 * Fixed the mood-analysis desktop shell so the sidebar and scrollable content participate in the same flex layout.
+* Added an authenticated Google account-linking action in user personalisation so an existing password account keeps its data instead of creating a second identity.
 
 ### 10 December 2026 — Restored the fifth student navigation page
 
