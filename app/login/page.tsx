@@ -187,22 +187,28 @@ function LoginPageContent() {
         .from("profiles")
         .select("role, onboarding_completed")
         .eq("id", userId)
-        .single();
-      if (profileError || !profile) {
-        console.warn("Profile was not available after sign-in; attempting a safe minimal profile upsert.", {
+        .maybeSingle();
+      if (profileError) {
+        console.error("Could not read the signed-in user's profile:", {
           userId,
-          profileError: profileError?.message,
+          profileError: profileError.message,
         });
+        throw new Error("Your login succeeded, but your profile could not be verified. Please try again.");
+      }
+
+      if (!profile) {
+        console.warn("No profile exists after sign-in; creating the new account's minimal profile.", { userId });
         const { error: profileCreateError } = await neon.from("profiles").upsert({
           id: userId,
           email: signedInSession.user.email,
+          onboarding_completed: false,
         });
         if (!profileCreateError) {
           ({ data: profile, error: profileError } = await neon
             .from("profiles")
             .select("role, onboarding_completed")
             .eq("id", userId)
-            .single());
+            .maybeSingle());
         } else {
           console.error("Could not create the signed-in user's profile:", profileCreateError);
           profileError = profileCreateError;
