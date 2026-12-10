@@ -1084,10 +1084,10 @@ export default function StudentDashboard() {
   }
 
   // =================================================================================
-  // DESKTOP / TABLET VIEW - The original unchanged layout from latest commit
+  // DESKTOP / TABLET VIEW - Quiet Paper mood analysis workspace
   // =================================================================================
   return (
-    <div className={`min-h-screen ${theme.bg} font-sans antialiased flex transition-colors duration-500`}>
+    <div className={`min-h-screen ${isDarkMode ? theme.bg : "bg-[#FBFBF8] text-[#4a5568]"} font-sans antialiased flex transition-colors duration-500`}>
 
       <AppSidebar
         isDarkMode={isDarkMode}
@@ -1100,27 +1100,10 @@ export default function StudentDashboard() {
       />
 
       {/* Page Content */}
-      <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 flex flex-col justify-between relative overflow-hidden transition-colors duration-500">
-
-        {/* Background radial highlights */}
-        {isDarkMode && (
-          <>
-            <div aria-hidden="true" className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-[radial-gradient(circle_at_center,rgba(251,191,36,0.10)_0%,transparent_70%)] pointer-events-none blur-3xl animate-float-slow" />
-            <div aria-hidden="true" className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-[radial-gradient(circle_at_center,rgba(244,114,182,0.07)_0%,transparent_70%)] pointer-events-none blur-3xl animate-float-delayed" />
-          </>
-        )}
-
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-[0.015] pointer-events-none bg-repeat"
-          style={{
-            backgroundImage: `radial-gradient(circle, #ffffff 1px, transparent 1px)`,
-            backgroundSize: '24px 24px'
-          }}
-        />
+      <div className="flex-1 min-w-0 p-0 flex flex-col relative overflow-hidden transition-colors duration-500">
 
         {/* Mobile Navigation Header */}
-        <header className="lg:hidden relative z-20 border-b border-white/5 pb-4 flex items-center gap-2">
+        <header className="lg:hidden relative z-20 border-b border-neutral-200/70 px-5 pt-4 pb-4 sm:px-8 flex items-center gap-2">
           <button
             onClick={() => setIsSidebarOpen(true)}
             aria-label="Open menu"
@@ -1133,14 +1116,14 @@ export default function StudentDashboard() {
         </header>
 
         {/* Main Workspace Content */}
-        <main className="relative z-10 my-6 sm:my-8 flex-grow max-w-7xl mx-auto w-full flex flex-col justify-center gap-6 sm:gap-8">
+        <main className="relative z-10 w-full flex-grow px-5 py-8 sm:px-8 sm:py-10 lg:px-12 xl:px-16 flex flex-col gap-8 sm:gap-10">
 
           {/* Greeting */}
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 sm:gap-6 animate-fade-in-up">
             <div className="text-left space-y-4">
               <div>
                 <div className={`flex items-center gap-2 text-xs sm:text-sm font-bold mb-1.5 ${theme.textMuted}`}>
-                  <GreetingIcon weight="duotone" className="w-4 h-4 sm:w-5 sm:h-5 text-[#6366F1]" />
+                  <GreetingIcon weight="duotone" className="w-4 h-4 sm:w-5 sm:h-5 text-[#2E5AAC]" />
                   <span>{malaysiaDateLabel || "Loading your day..."}</span>
                   {now && (
                     <>
@@ -1151,9 +1134,9 @@ export default function StudentDashboard() {
                     </>
                   )}
                 </div>
-                <p className={`mb-2 text-xs font-bold uppercase tracking-[0.18em] ${theme.textMuted}`}>Mood analysis</p>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-tight leading-tight">
-                  {greeting}{displayName ? <>, <span className="font-extrabold text-[#6366F1] drop-shadow-[0_0_20px_rgba(99,102,241,0.2)]">{displayName}</span></> : null}
+                <p className={`mb-2 text-sm font-semibold ${theme.textMuted}`}>Mood analysis</p>
+                <h1 className={`text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight leading-tight ${theme.textHeading}`}>
+                  {greeting}{displayName ? <>, <span className="font-semibold text-[#2E5AAC]">{displayName}</span></> : null}
                 </h1>
                 <p className={`mt-3 max-w-xl text-sm leading-6 ${theme.textMuted}`}>A gentle read of your recent feelings, journal moments, and patterns — not a scorecard.</p>
               </div>
@@ -1166,9 +1149,9 @@ export default function StudentDashboard() {
                     <button
                       key={day.day}
                       onClick={() => handleDateClick(day.day)}
-                      className={`w-14 h-14 rounded-full flex flex-col justify-center items-center transition-all duration-300 hover:scale-110 shrink-0 border ${
+                      className={`w-14 h-14 rounded-full flex flex-col justify-center items-center transition-colors duration-200 shrink-0 border ${
                         isSelected
-                          ? "bg-[#6366F1]/15 border-[#6366F1]/30 text-[#6366F1] font-extrabold shadow-sm"
+                          ? "bg-[#2E5AAC]/10 border-[#2E5AAC]/30 text-[#2E5AAC] font-semibold shadow-none"
                           : `${isDarkMode ? "bg-stone-900/40 border-white/5 text-stone-400 hover:bg-white/5" : "bg-white border-neutral-200/50 text-neutral-500 hover:bg-neutral-50"}`
                       }`}
                     >
@@ -1189,7 +1172,7 @@ export default function StudentDashboard() {
               { label: "Longest streak", value: `${longestStreak}d`, detail: "consecutive days" },
               { label: "Words written", value: writtenWords > 999 ? `${(writtenWords / 1000).toFixed(1)}k` : writtenWords, detail: "and counting" },
             ].map((stat) => (
-              <div key={stat.label} className={`${theme.card} rounded-2xl p-4 text-left sm:p-5`}>
+              <div key={stat.label} className={`${theme.card} shadow-none rounded-2xl p-4 text-left sm:p-5`}>
                 <p className={`text-[10px] font-bold uppercase tracking-wider ${theme.textMuted}`}>{stat.label}</p>
                 <p className={`mt-2 text-2xl font-extrabold ${theme.textHeading}`}>{stat.value}</p>
                 <p className={`mt-1 text-[11px] ${theme.textMuted}`}>{stat.detail}</p>
@@ -1201,9 +1184,7 @@ export default function StudentDashboard() {
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch animate-fade-in-up [animation-delay:100ms]">
 
             {/* Card 1: How are you feeling? Mood Selector */}
-            <div className={`${theme.card} rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl`}>
-              {isDarkMode && <div aria-hidden="true" className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none" />}
-
+            <div className={`${theme.card} shadow-none rounded-2xl p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden transition-colors duration-200`}>
               <div className="space-y-4">
                 <span className={`text-xs font-bold uppercase tracking-wider block text-left ${theme.textMuted}`}>How are you feeling?</span>
 
@@ -1215,16 +1196,16 @@ export default function StudentDashboard() {
                         key={mood.name}
                         onClick={() => handleMoodSelect(mood.name)}
                         aria-pressed={isActive}
-                        className={`group flex flex-col items-center justify-center p-2 rounded-2xl border transition-all duration-300 hover:scale-105 hover:shadow-md ${
+                        className={`group flex flex-col items-center justify-center p-2 rounded-2xl border transition-colors duration-200 ${
                           isActive
-                            ? `bg-[#6366F1]/10 border-[#6366F1] ${isDarkMode ? "text-white" : "text-[#6366F1]"} shadow-[0_0_12px_rgba(99,102,241,0.2)]`
+                            ? `bg-[#2E5AAC]/10 border-[#2E5AAC] ${isDarkMode ? "text-white" : "text-[#2E5AAC]"} shadow-none`
                             : `${isDarkMode ? "bg-white/2 border-white/5 text-neutral-400 hover:border-white/10 hover:text-white" : "bg-neutral-50 border-neutral-200/50 text-neutral-600 hover:bg-neutral-100 hover:text-black"}`
                         }`}
                       >
-                        <div className="w-12 h-12 flex items-center justify-center transition-transform duration-300 group-hover:scale-125 group-hover:rotate-6">
+                        <div className="w-12 h-12 flex items-center justify-center">
                           {mood.icon}
                         </div>
-                        <span className={`text-[10px] font-bold mt-2 tracking-wide ${isActive ? (isDarkMode ? "text-white" : "text-[#6366F1]") : (isDarkMode ? "text-stone-400" : "text-neutral-500")}`}>
+                        <span className={`text-[10px] font-bold mt-2 tracking-wide ${isActive ? (isDarkMode ? "text-white" : "text-[#2E5AAC]") : (isDarkMode ? "text-stone-400" : "text-neutral-500")}`}>
                           {mood.name}
                         </span>
                       </button>
@@ -1241,9 +1222,7 @@ export default function StudentDashboard() {
             </div>
 
             {/* Card 2 & 3 Combined: Companion AI Invitation */}
-            <div className={`${theme.card} lg:col-span-2 rounded-3xl p-5 sm:p-6 md:p-8 flex flex-col md:flex-row justify-between items-center gap-6 relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl`}>
-              {isDarkMode && <div aria-hidden="true" className="absolute top-[-20%] right-[-10%] w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none animate-float-slow" />}
-
+            <div className={`${theme.card} shadow-none lg:col-span-2 rounded-2xl p-5 sm:p-6 md:p-8 flex flex-col md:flex-row justify-between items-center gap-6 relative overflow-hidden transition-colors duration-200`}>
               <div className="space-y-4 max-w-md text-left relative z-10">
                 <span className={`text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-full ${isDarkMode ? "bg-white/5 border border-white/10" : "bg-neutral-100 border border-neutral-200/50 text-neutral-600"}`}>
                   AI Companion
@@ -1255,8 +1234,8 @@ export default function StudentDashboard() {
                 <div className="pt-2">
                   <Link
                     href="/chat"
-                    className={`font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full flex items-center justify-center gap-2 transition duration-300 w-fit shadow-md hover:scale-105 ${
-                      isDarkMode ? "bg-white hover:bg-neutral-100 text-stone-950" : "bg-[#6366F1] hover:bg-[#4F46E5] text-white"
+                    className={`font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full flex items-center justify-center gap-2 transition-colors duration-200 w-fit ${
+                      isDarkMode ? "bg-white hover:bg-neutral-100 text-stone-950" : "bg-[#2E5AAC] hover:bg-[#24498F] text-white"
                     }`}
                   >
                     <ChatCircleDots weight="duotone" className="w-4 h-4" /> Chat with AI
@@ -1276,7 +1255,7 @@ export default function StudentDashboard() {
           <section className="space-y-4 animate-fade-in-up [animation-delay:200ms]">
             <div className="flex justify-between items-center">
               <h3 className={`text-lg font-bold tracking-wide ${theme.textHeading}`}>Recent Entries</h3>
-              <Link href="/memories" className="text-[#6366F1] text-xs font-bold hover:underline flex items-center gap-1 group">
+              <Link href="/memories" className="text-[#2E5AAC] text-xs font-semibold hover:underline flex items-center gap-1 group">
                 View All Memories <CaretRight weight="bold" className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
             </div>
@@ -1311,7 +1290,7 @@ export default function StudentDashboard() {
                     <div
                       key={entry.id}
                       onClick={() => handleViewEntry(entry)}
-                      className={`${getMoodCardBg(entry.mood, isDarkMode)} relative rounded-3xl p-5 flex flex-col justify-between h-56 hover:scale-[1.02] hover:shadow-xl transition duration-300 text-left group cursor-pointer border ${entry.isNew ? "animate-pop-in" : ""}`}
+                      className={`${getMoodCardBg(entry.mood, isDarkMode)} relative rounded-2xl p-5 flex flex-col justify-between h-56 transition-colors duration-200 text-left group cursor-pointer border ${entry.isNew ? "animate-pop-in" : ""}`}
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
@@ -1341,7 +1320,7 @@ export default function StudentDashboard() {
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <h4 className={`font-journal text-2xl sm:text-[26px] leading-tight line-clamp-1 ${theme.textHeading} group-hover:text-[#6366F1] transition-colors pr-2`}>
+                          <h4 className={`font-journal text-2xl sm:text-[26px] leading-tight line-clamp-1 ${theme.textHeading} group-hover:text-[#2E5AAC] transition-colors pr-2`}>
                             {entry.title}
                           </h4>
                           {entry.favorite && <Star weight="fill" className="w-3.5 h-3.5 text-orange-400 shrink-0" />}
@@ -1373,11 +1352,10 @@ export default function StudentDashboard() {
 
             {/* Column 1: Weekly Mood Spectrum */}
             <div className="lg:col-span-3 flex flex-col gap-3 text-left">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-stone-400 pl-1">
+              <h3 className="text-sm font-semibold text-neutral-500 dark:text-stone-400 pl-1">
                 Weekly Mood Spectrum
               </h3>
-              <div className={`${theme.card} flex-1 rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-xl`}>
-                {isDarkMode && <div aria-hidden="true" className="absolute bottom-[-10%] right-[-10%] w-32 h-32 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none animate-float-delayed" />}
+              <div className={`${theme.card} shadow-none flex-1 rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden text-left transition-colors duration-200`}>
 
                 <div className="space-y-4">
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pt-2">
@@ -1403,22 +1381,22 @@ export default function StudentDashboard() {
                               case "Happy":
                                 heightClass = "h-18"; // 90%
                                 bgClass = "bg-amber-400 dark:bg-amber-500";
-                                shadowClass = "shadow-[0_0_10px_rgba(245,158,11,0.3)]";
+                                shadowClass = "";
                                 break;
                               case "Good":
                                 heightClass = "h-14"; // 70%
                                 bgClass = "bg-emerald-400 dark:bg-emerald-500";
-                                shadowClass = "shadow-[0_0_10px_rgba(16,185,129,0.3)]";
+                                shadowClass = "";
                                 break;
                               case "Okay":
                                 heightClass = "h-10"; // 50%
                                 bgClass = "bg-sky-400 dark:bg-sky-500";
-                                shadowClass = "shadow-[0_0_10px_rgba(14,165,233,0.3)]";
+                                shadowClass = "";
                                 break;
                               case "Sad":
                                 heightClass = "h-6"; // 30%
                                 bgClass = "bg-indigo-400 dark:bg-indigo-500";
-                                shadowClass = "shadow-[0_0_10px_rgba(99,102,241,0.3)]";
+                                shadowClass = "";
                                 break;
                             }
                           }
@@ -1426,7 +1404,7 @@ export default function StudentDashboard() {
                           return (
                             <div key={wd.dateStr} className="flex flex-col items-center gap-1.5 relative group">
                               {/* Tooltip */}
-                              <div className={`absolute bottom-full mb-2 px-2.5 py-1.5 rounded-lg bg-stone-900/95 dark:bg-stone-950/95 text-white text-[10px] whitespace-nowrap opacity-0 group-hover:opacity-100 transition duration-200 pointer-events-none z-30 shadow-xl border border-white/5 flex flex-col items-start gap-0.5 ${
+                              <div className={`absolute bottom-full mb-2 px-2.5 py-1.5 rounded-lg bg-stone-900/95 dark:bg-stone-950/95 text-white text-[10px] whitespace-nowrap opacity-0 group-hover:opacity-100 transition duration-200 pointer-events-none z-30 shadow-md border border-white/5 flex flex-col items-start gap-0.5 ${
                                 idx === 0 
                                   ? "left-0 translate-x-0" 
                                   : idx === 6 
@@ -1440,7 +1418,7 @@ export default function StudentDashboard() {
                                 {titleLabel && <span className="opacity-90 max-w-[120px] truncate">{titleLabel}</span>}
                               </div>
 
-                              <div className={`w-4 rounded-full transition-all duration-300 ${heightClass} ${bgClass} ${shadowClass} group-hover:scale-y-110 cursor-pointer`} />
+                              <div className={`w-4 rounded-full transition-colors duration-200 ${heightClass} ${bgClass} ${shadowClass} cursor-pointer`} />
                               <span className="text-[9px] font-bold text-neutral-400 dark:text-stone-500 uppercase">{wd.name[0]}</span>
                             </div>
                           );
@@ -1466,19 +1444,18 @@ export default function StudentDashboard() {
 
             {/* Column 2: Memory Lane */}
             <div className="lg:col-span-2 flex flex-col gap-3 text-left">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-stone-400 pl-1">
+              <h3 className="text-sm font-semibold text-neutral-500 dark:text-stone-400 pl-1">
                 Memory Lane
               </h3>
-              <div className={`${theme.card} flex-1 rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-xl`}>
-                {isDarkMode && <div aria-hidden="true" className="absolute top-0 right-0 w-24 h-24 bg-[#6366F1]/5 rounded-full blur-2xl pointer-events-none animate-float-slow" />}
+              <div className={`${theme.card} shadow-none flex-1 rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden text-left transition-colors duration-200`}>
 
                 <div className="space-y-4 w-full flex-1 flex flex-col justify-center">
                   {throwbackEntry ? (
                     <div className="flex gap-4 items-start pt-2">
                       {/* Themed Date Box */}
-                      <div className="w-12 h-12 shrink-0 rounded-xl flex flex-col items-center justify-center font-bold text-center border border-[#6366F1]/30 bg-[#6366F1]/5 text-[#6366F1] shadow-xs">
+                      <div className="w-12 h-12 shrink-0 rounded-xl flex flex-col items-center justify-center font-bold text-center border border-[#2E5AAC]/30 bg-[#2E5AAC]/5 text-[#2E5AAC] shadow-xs">
                         <span className="text-lg font-black leading-none">{new Date(throwbackEntry.timestamp).getDate()}</span>
-                        <span className="text-[9px] font-black tracking-widest text-[#6366F1]/80 mt-0.5 leading-none">
+                        <span className="text-[9px] font-black tracking-widest text-[#2E5AAC]/80 mt-0.5 leading-none">
                           {new Date(throwbackEntry.timestamp).toLocaleString("en-MY", { month: "short" }).toUpperCase()}
                         </span>
                       </div>
@@ -1520,7 +1497,7 @@ export default function StudentDashboard() {
                   <Link
                     href="/memories"
                     className={`group w-8 h-8 rounded-full border flex items-center justify-center transition ${
-                      isDarkMode ? "bg-white/5 border-white/10 hover:bg-[#6366F1] text-white" : "bg-neutral-100 border-neutral-300 hover:bg-[#6366F1] hover:text-white"
+                      isDarkMode ? "bg-white/5 border-white/10 hover:bg-[#2E5AAC] text-white" : "bg-neutral-100 border-neutral-300 hover:bg-[#2E5AAC] hover:text-white"
                     }`}
                   >
                     <ArrowRight weight="bold" className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
