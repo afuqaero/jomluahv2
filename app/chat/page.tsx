@@ -264,17 +264,31 @@ export default function ChatPage() {
           const dateObj = new Date(s.created_at);
         const dateStr = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Kuala_Lumpur" });
 
-          const decryptedMessages = await Promise.all(msgs.map(async (message) => {
-            const payload = await decryptChatPayload<{ text: string }>(uid, message.text);
-            return payload.text;
-          }));
+          const decryptedMessages = (await Promise.all(msgs.map(async (message) => {
+            try {
+              const payload = await decryptChatPayload<{ text: string }>(uid, message.text);
+              return { createdAt: message.created_at, text: payload.text };
+            } catch (error) {
+              console.warn("Could not decrypt one chat message; keeping the conversation visible:", error);
+              return null;
+            }
+          }))).filter((message): message is { createdAt: string; text: string } => Boolean(message));
+          let title = "Locked conversation";
+          try {
+            title = await decryptSessionText(uid, s.title);
+          } catch (error) {
+            console.warn("Could not decrypt one conversation title:", error);
+          }
+          const readableLastMessage = [...decryptedMessages].sort((a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          )[0];
 
           return {
             id: s.id,
-            title: await decryptSessionText(uid, s.title),
+            title,
             date: dateStr,
-            preview: lastMsg ? (await decryptChatPayload<{ text: string }>(uid, lastMsg.text)).text : "No messages yet...",
-            searchText: decryptedMessages.join(" "),
+            preview: readableLastMessage?.text || (lastMsg ? "Some messages are still locked on this device." : "No messages yet..."),
+            searchText: decryptedMessages.map((message) => message.text).join(" "),
             lastActivity: lastMsg?.created_at || s.created_at,
           };
         }));
@@ -442,9 +456,16 @@ export default function ChatPage() {
       if (sessionContextError) {
         console.warn("Chat context summary is unavailable:", sessionContextError.message);
       } else {
-        setContextSummary(sessionContext?.context_summary
-          ? await decryptSessionText(userId!, sessionContext.context_summary)
-          : "");
+        if (sessionContext?.context_summary) {
+          try {
+            setContextSummary(await decryptSessionText(userId!, sessionContext.context_summary));
+          } catch (error) {
+            console.warn("Could not decrypt chat context summary:", error);
+            setContextSummary("");
+          }
+        } else {
+          setContextSummary("");
+        }
         setSummaryMessageCount(Number(sessionContext?.summary_message_count || 0));
       }
 
@@ -457,25 +478,30 @@ export default function ChatPage() {
       if (error) throw error;
 
       if (dbMsgs) {
-        const formatted: Message[] = await Promise.all(dbMsgs.map(async (m) => {
-          const dateObj = new Date(m.created_at);
-          const timeStr = dateObj.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kuala_Lumpur" });
-          const payload = await decryptChatPayload<{
-            text: string;
-            options?: string[];
-            replyToText?: string;
-            replyToSender?: "bot" | "user";
-          }>(userId!, m.text);
-          return {
-            id: m.id,
-            sender: m.sender as "bot" | "user",
-            text: payload.text,
-            timestamp: timeStr,
-            options: payload.options,
-            replyToText: payload.replyToText,
-            replyToSender: payload.replyToSender
-          };
-        }));
+        const formatted: Message[] = [];
+        for (const m of dbMsgs) {
+          try {
+            const dateObj = new Date(m.created_at);
+            const timeStr = dateObj.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kuala_Lumpur" });
+            const payload = await decryptChatPayload<{
+              text: string;
+              options?: string[];
+              replyToText?: string;
+              replyToSender?: "bot" | "user";
+            }>(userId!, m.text);
+            formatted.push({
+              id: m.id,
+              sender: m.sender as "bot" | "user",
+              text: payload.text,
+              timestamp: timeStr,
+              options: payload.options,
+              replyToText: payload.replyToText,
+              replyToSender: payload.replyToSender
+            });
+          } catch (error) {
+            console.warn("Could not decrypt one chat message; skipping that message only:", error);
+          }
+        }
         setMessages(formatted);
       }
     } catch (err) {

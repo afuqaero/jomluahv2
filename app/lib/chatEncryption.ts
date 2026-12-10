@@ -177,8 +177,6 @@ async function migrateLegacyHistory(userId: string, key: CryptoKey) {
     if (sessionsError) throw sessionsError;
 
     for (const session of sessions ?? []) {
-      if (isEncrypted(session.title)) await decryptValue(key, session.title);
-      if (isEncrypted(session.context_summary)) await decryptValue(key, session.context_summary);
       const sessionUpdate: Record<string, string> = {};
       if (!isEncrypted(session.title)) sessionUpdate.title = await encryptValue(key, { value: session.title });
       if (!isEncrypted(session.context_summary)) sessionUpdate.context_summary = await encryptValue(key, { value: session.context_summary ?? "" });
@@ -237,7 +235,6 @@ async function migrateLegacyJournalPhotos(userId: string, key: CryptoKey) {
       let changed = false;
       const encryptedImages = await Promise.all(images.map(async (image) => {
         if (isEncrypted(image)) {
-          await decryptValue<{ value: string }>(key, image);
           return image;
         }
         changed = true;
@@ -258,6 +255,65 @@ async function migrateLegacyJournalPhotos(userId: string, key: CryptoKey) {
 async function migrateUnlockedUserData(userId: string, key: CryptoKey) {
   await migrateLegacyHistory(userId, key);
   await migrateLegacyJournalPhotos(userId, key);
+}
+
+async function validateStoredKey(userId: string, key: CryptoKey) {
+  let foundProtectedData = false;
+
+  const { data: sessions, error: sessionsError } = await neon.from("chat_sessions")
+    .select("title, context_summary")
+    .eq("user_id", userId)
+    .range(0, 499);
+  if (sessionsError) throw sessionsError;
+  for (const session of sessions ?? []) {
+    for (const value of [session.title, session.context_summary]) {
+      if (!isEncrypted(value)) continue;
+      foundProtectedData = true;
+      try {
+        await decryptValue(key, value);
+        return true;
+      } catch {
+        // Try another protected row. One damaged row must not invalidate a
+        // device key that can still unlock the user's other data.
+      }
+    }
+  }
+
+  const { data: messages, error: messagesError } = await neon.from("chat_messages")
+    .select("text, chat_sessions!inner(user_id)")
+    .eq("chat_sessions.user_id", userId)
+    .range(0, 499);
+  if (messagesError) throw messagesError;
+  for (const message of messages ?? []) {
+    if (!isEncrypted(message.text)) continue;
+    foundProtectedData = true;
+    try {
+      await decryptValue(key, message.text);
+      return true;
+    } catch {
+      // Continue looking for a readable protected row.
+    }
+  }
+
+  const { data: entries, error: entriesError } = await neon.from("journal_entries")
+    .select("images")
+    .eq("user_id", userId)
+    .range(0, 499);
+  if (entriesError) throw entriesError;
+  for (const entry of entries ?? []) {
+    for (const image of (entry.images ?? []) as string[]) {
+      if (!isEncrypted(image)) continue;
+      foundProtectedData = true;
+      try {
+        await decryptValue(key, image);
+        return true;
+      } catch {
+        // Continue looking for a readable protected row.
+      }
+    }
+  }
+
+  return !foundProtectedData;
 }
 
 async function createOrLoadKey(userId: string, password: string) {
@@ -342,15 +398,14 @@ export async function unlockAndMigrateChat(userId: string, password: string, rem
   keyCache.set(userId, key);
   try {
     await migrateUnlockedUserData(userId, key);
-    try {
-      if (rememberDevice) await saveDeviceKey(userId, key);
-      else await deleteDeviceKey(userId);
-    } catch {
-      keyCache.set(userId, key);
-    }
   } catch (error) {
-    keyCache.delete(userId);
-    throw error;
+    console.warn("Protected-data migration was incomplete; retaining the authenticated key:", error);
+  }
+  try {
+    if (rememberDevice) await saveDeviceKey(userId, key);
+    else await deleteDeviceKey(userId);
+  } catch {
+    // The in-memory key still lets the current session work if IndexedDB is unavailable.
   }
 }
 
@@ -359,8 +414,13 @@ export async function restoreChatEncryptionKey(userId: string) {
   try {
     const key = await readDeviceKey(userId);
     if (!key || key.extractable || key.algorithm.name !== "AES-GCM") return false;
+    if (!(await validateStoredKey(userId, key))) return false;
     keyCache.set(userId, key);
-    await migrateUnlockedUserData(userId, key);
+    try {
+      await migrateUnlockedUserData(userId, key);
+    } catch (error) {
+      console.warn("Protected-data migration was incomplete; retaining the remembered key:", error);
+    }
     return true;
   } catch {
     keyCache.delete(userId);
@@ -428,5 +488,6 @@ export async function encryptJournalImages(userId: string, images: string[]) {
 }
 
 export async function decryptJournalImages(userId: string, images: string[]) {
-  return Promise.all(images.map((image) => decryptSessionText(userId, image)));
+  const results = await Promise.allSettled(images.map((image) => decryptSessionText(userId, image)));
+  return results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
 }

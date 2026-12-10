@@ -80,6 +80,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Added a useful post-authentication error message for devices that cannot unlock the existing private-chat vault; encrypted chat and journal data is preserved.
 * Prevented chat startup from generating a replacement key when encrypted history already exists, which was causing real conversations to appear as an empty Recents list.
 * Cleared in-memory chat keys on logout, inactivity timeout, and explicit sign-in resets so the next email/password login can recover the correct vault key.
+* Kept a successfully authenticated encryption key available when one legacy protected row cannot be migrated, and made chat/journal loading skip only the unreadable item instead of locking or hiding the user's entire history.
 
 ### 10 December 2026 — Authentication and protected-page fixes
 
