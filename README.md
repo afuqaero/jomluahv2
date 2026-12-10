@@ -74,6 +74,11 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Login private-key recovery
+
+* Restored a remembered device chat-encryption key before attempting password-based vault unlock, so a password change cannot turn a successful sign-in into a generic login failure.
+* Added a useful post-authentication error message for devices that cannot unlock the existing private-chat vault; encrypted chat and journal data is preserved.
+
 ### 10 December 2026 — Authentication and protected-page fixes
 
 * Fixed the Neon Auth JWT handoff used by profile preferences and saved memories so authenticated Data API requests no longer fail with `AuthRequiredError`.
