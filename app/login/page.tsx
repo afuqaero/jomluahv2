@@ -337,7 +337,7 @@ function LoginPageContent() {
             </div>
           )}
 
-          <form onSubmit={handleLoginSubmit} className="w-full" autoComplete="off">
+          <form onSubmit={handleLoginSubmit} className="w-full" autoComplete="on">
             <div className="flex flex-col gap-2 mb-4">
               <label className="text-xs font-extrabold tracking-widest text-white/60 ml-2">EMAIL ADDRESS</label>
               <input
@@ -347,7 +347,7 @@ function LoginPageContent() {
                 placeholder="yourname@email.com"
                 required
                 className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-left outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner"
-                autoComplete="off"
+                autoComplete="username"
               />
             </div>
 
@@ -360,7 +360,7 @@ function LoginPageContent() {
                 placeholder="••••••••"
                 required
                 className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-left outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner pr-12"
-                autoComplete="new-password"
+                autoComplete="current-password"
               />
               <button
                 type="button"

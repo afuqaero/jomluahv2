@@ -20,3 +20,10 @@ test("private-chat key bootstrap cannot block an authenticated redirect", () => 
   assert.match(loginPageSource, /Private chat key bootstrap skipped after successful sign-in/);
   assert.ok(submitStart < redirect);
 });
+
+test("login fields allow the browser to autofill real credentials", () => {
+  assert.match(loginPageSource, /<form onSubmit=\{handleLoginSubmit\} className="w-full" autoComplete="on">/);
+  assert.match(loginPageSource, /autoComplete="username"/);
+  assert.match(loginPageSource, /autoComplete="current-password"/);
+  assert.doesNotMatch(loginPageSource, /autoComplete="new-password"/);
+});
