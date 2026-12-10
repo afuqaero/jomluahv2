@@ -96,6 +96,17 @@ function LoginPageContent() {
         const { data } = await neon.auth.getSession();
         if (!data.session || !isCurrent || isSigningInRef.current) return;
 
+        // Visiting the public sign-in page is an explicit request to sign in
+        // again. Clear any previous session so Home → Sign in always presents
+        // the credential form instead of auto-routing to onboarding/chat.
+        // OAuth/linking callbacks must keep their session for the callback flow.
+        const isAuthCallback = googleSignIn || linkGoogle || linkError;
+        if (!isAuthCallback) {
+          await neon.auth.signOut();
+          document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+          return;
+        }
+
         setSuccessMsg("Already signed in! Redirecting...");
         if (document.cookie.split("; ").includes("jl_ob=1") && !googleSignIn && !linkError) {
           redirectAfterAuthentication(redirectTo);
@@ -149,7 +160,7 @@ function LoginPageContent() {
     return () => {
       isCurrent = false;
     };
-  }, [redirectTo, googleSignIn, linkError]);
+  }, [redirectTo, googleSignIn, linkError, linkGoogle]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
