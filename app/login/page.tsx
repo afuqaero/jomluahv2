@@ -183,19 +183,18 @@ function LoginPageContent() {
       }
 
       await syncPendingProfile(signedInSession.user);
-      let { data: profile, error: profileError } = await neon
-        .from("profiles")
-        .select("role, onboarding_completed")
-        .eq("id", userId)
-        .maybeSingle();
-      if (profileError) {
-        console.error("Could not read the signed-in user's profile:", {
-          userId,
-          profileError: profileError.message,
-        });
+
+      // The password sign-in response sets the Neon Auth cookie first. Read the
+      // profile through the server-side session so the Data API receives the
+      // cookie-backed JWT instead of racing the browser token cache.
+      const profileResponse = await fetch("/api/account/profile", { cache: "no-store" });
+      const profilePayload = await profileResponse.json().catch(() => ({}));
+      if (!profileResponse.ok) {
+        console.error("Could not read the signed-in user's profile:", { userId, profilePayload });
         throw new Error("Your login succeeded, but your profile could not be verified. Please try again.");
       }
 
+      let profile = profilePayload.profile as { role?: string; onboarding_completed?: boolean } | null;
       if (!profile) {
         console.warn("No profile exists after sign-in; creating the new account's minimal profile.", { userId });
         const { error: profileCreateError } = await neon.from("profiles").upsert({
@@ -203,19 +202,11 @@ function LoginPageContent() {
           email: signedInSession.user.email,
           onboarding_completed: false,
         });
-        if (!profileCreateError) {
-          ({ data: profile, error: profileError } = await neon
-            .from("profiles")
-            .select("role, onboarding_completed")
-            .eq("id", userId)
-            .maybeSingle());
-        } else {
+        if (profileCreateError) {
           console.error("Could not create the signed-in user's profile:", profileCreateError);
-          profileError = profileCreateError;
-        }
-        if (profileError || !profile) {
           throw new Error("Your login succeeded, but account setup could not be loaded. Please refresh and try again.");
         }
+        profile = { role: "user", onboarding_completed: false };
       }
 
       if (profile.role === "admin" || profile.role === "counselor") {
