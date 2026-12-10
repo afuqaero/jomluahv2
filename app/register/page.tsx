@@ -114,7 +114,13 @@ export default function RegisterPage() {
         },
       });
       if (error) {
-        setErrorMsg(error.message ?? "Unable to create account");
+        const message = error.message ?? "Unable to create account";
+        if (/already exists|already registered|user exists|email.*taken/i.test(message)) {
+          setSuccessMsg("An account already exists for this email. Redirecting you to sign in…");
+          window.setTimeout(() => router.push(`/login?email=${encodeURIComponent(email.trim())}`), 900);
+        } else {
+          setErrorMsg(message);
+        }
       } else {
         if (data?.user) {
           const { error: profileError } = await neon.from("profiles").upsert({
@@ -194,8 +200,13 @@ export default function RegisterPage() {
     setSuccessMsg("");
     try {
       const errorCallbackURL = new URL("/login", window.location.origin);
+      errorCallbackURL.searchParams.set("redirectTo", "/chat");
+      errorCallbackURL.searchParams.set("linkGoogle", "1");
+      const callbackURL = new URL("/login", window.location.origin);
+      callbackURL.searchParams.set("redirectTo", "/chat");
+      callbackURL.searchParams.set("google", "1");
       const { error } = await neon.auth.signInWithGoogle({
-        callbackURL: new URL("/onboarding", window.location.origin).toString(),
+        callbackURL: callbackURL.toString(),
         newUserCallbackURL: new URL("/onboarding", window.location.origin).toString(),
         errorCallbackURL: errorCallbackURL.toString(),
       });

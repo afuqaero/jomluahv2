@@ -78,10 +78,10 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 * Fixed the Neon Auth JWT handoff used by profile preferences and saved memories so authenticated Data API requests no longer fail with `AuthRequiredError`.
 * Changed student logout to complete sign-out before redirecting to `/login`.
-* Added Google OAuth success, new-user, and error callbacks so existing-account linking failures are shown clearly instead of returning silently to the login page.
+* Added a unified email/password + Google authentication flow: an existing password account can securely link Google immediately after password sign-in, while a Google-first account can add a password during onboarding. Both methods remain attached to the same Neon Auth user ID; no manual Settings linking or duplicate account is created.
+* Added Google OAuth success, new-user, and error callbacks so existing-account linking failures enter the automatic link flow instead of returning silently to the login page.
 * Enabled inactivity sign-out after 30 minutes for student, admin, and counselor sessions.
 * Fixed the mood-analysis desktop shell so the sidebar and scrollable content participate in the same flex layout.
-* Added an authenticated Google account-linking action in user personalisation so an existing password account keeps its data instead of creating a second identity.
 
 ### 10 December 2026 — Restored the fifth student navigation page
 

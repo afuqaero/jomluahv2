@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, Check, GoogleLogo, MagnifyingGlass, Plus, TrashSimple, ToggleLeft, ToggleRight, X } from "@phosphor-icons/react";
-import { neon } from "../lib/neonClient";
+import { BookOpen, Check, MagnifyingGlass, Plus, TrashSimple, ToggleLeft, ToggleRight, X } from "@phosphor-icons/react";
 
 type Memory = { id: string; content: string; updated_at: string; created_at: string };
 type Preferences = {
@@ -33,7 +32,6 @@ export default function PersonalizationModal({ onClose }: PersonalizationModalPr
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [linkingGoogle, setLinkingGoogle] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,26 +81,6 @@ export default function PersonalizationModal({ onClose }: PersonalizationModalPr
       setStatus("Saved");
     }
     setSaving(false);
-  };
-
-  const connectGoogle = async () => {
-    setLinkingGoogle(true);
-    setError("");
-    try {
-      const callbackURL = new URL("/chat", window.location.origin);
-      callbackURL.searchParams.set("googleLinked", "1");
-      const errorCallbackURL = new URL("/chat", window.location.origin);
-      errorCallbackURL.searchParams.set("googleLinkError", "1");
-      const { error: linkError } = await neon.auth.linkGoogle({
-        callbackURL: callbackURL.toString(),
-        errorCallbackURL: errorCallbackURL.toString(),
-      });
-      if (linkError) setError(linkError.message || "Could not connect Google to this account.");
-    } catch (linkError: unknown) {
-      setError(linkError instanceof Error ? linkError.message : "Could not connect Google to this account.");
-    } finally {
-      setLinkingGoogle(false);
-    }
   };
 
   const toggleMemory = async () => {
@@ -155,7 +133,7 @@ export default function PersonalizationModal({ onClose }: PersonalizationModalPr
 
           <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
             {loading ? <div className="flex min-h-56 items-center justify-center text-sm text-[#858591]" role="status">Loading user personalisation…</div> : <>
-              {tab === "about" && <div className="space-y-5"><div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">About you</h3><p className="mt-1 text-sm leading-6 text-[#777783]">Add context that can guide every conversation. These are preferences, not retrieved memories.</p></div><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium text-[#444552]">Your name<input value={preferences.display_name} onChange={(event) => update("display_name", event.target.value)} maxLength={120} placeholder="What should I call you? e.g. Maya" className={inputClass} /></label><label className="text-sm font-medium text-[#444552]">Occupation or study<input value={preferences.occupation} onChange={(event) => update("occupation", event.target.value)} maxLength={160} placeholder="e.g. final-year psychology student" className={inputClass} /></label></div><label className="block text-sm font-medium text-[#444552]">More about you<textarea value={preferences.about_user} onChange={(event) => update("about_user", event.target.value)} maxLength={1200} rows={5} placeholder="For example: I enjoy quiet cafés, weekend hikes, and practical advice when I feel stuck." className={`${inputClass} resize-y`} /></label><div className="flex items-center justify-between gap-4 rounded-xl border border-[#ededf1] px-4 py-3"><div><p className="text-sm font-medium text-[#30313e]">Connect Google</p><p className="mt-1 text-xs leading-5 text-[#898994]">Use Google to sign in to this existing JomLuah account. Your journal and memories stay with this account.</p></div><button type="button" onClick={() => void connectGoogle()} disabled={linkingGoogle} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#dedee8] px-3 py-2 text-xs font-semibold text-[#4f46c7] transition hover:bg-[#f7f6ff] disabled:cursor-wait disabled:opacity-60"><GoogleLogo size={16} weight="bold" />{linkingGoogle ? "Connecting…" : "Connect"}</button></div></div>}
+              {tab === "about" && <div className="space-y-5"><div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">About you</h3><p className="mt-1 text-sm leading-6 text-[#777783]">Add context that can guide every conversation. These are preferences, not retrieved memories.</p></div><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium text-[#444552]">Your name<input value={preferences.display_name} onChange={(event) => update("display_name", event.target.value)} maxLength={120} placeholder="What should I call you? e.g. Maya" className={inputClass} /></label><label className="text-sm font-medium text-[#444552]">Occupation or study<input value={preferences.occupation} onChange={(event) => update("occupation", event.target.value)} maxLength={160} placeholder="e.g. final-year psychology student" className={inputClass} /></label></div><label className="block text-sm font-medium text-[#444552]">More about you<textarea value={preferences.about_user} onChange={(event) => update("about_user", event.target.value)} maxLength={1200} rows={5} placeholder="For example: I enjoy quiet cafés, weekend hikes, and practical advice when I feel stuck." className={`${inputClass} resize-y`} /></label></div>}
               {tab === "style" && <div className="space-y-5"><div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">Response style</h3><p className="mt-1 text-sm leading-6 text-[#777783]">Tell JomLuah what kind of tone, language, and guidance works best for you.</p></div><label className="block text-sm font-medium text-[#444552]">How should JomLuah talk to you?<textarea value={preferences.custom_instructions} onChange={(event) => update("custom_instructions", event.target.value)} maxLength={2000} rows={9} placeholder="For example: Be warm but honest. Keep replies concise, use simple language, and ask one gentle follow-up question before offering advice." className={`${inputClass} resize-y`} /></label><div className="flex items-center justify-between rounded-xl border border-[#ededf1] px-4 py-3"><div><p className="text-sm font-medium text-[#30313e]">Use saved memory</p><p className="mt-1 text-xs text-[#898994]">Use relevant memories and journal entries in future replies.</p></div><button type="button" aria-label="Toggle saved memory" onClick={() => void toggleMemory()} className="text-[#6259d8]">{preferences.memory_enabled ? <ToggleRight size={39} weight="fill" /> : <ToggleLeft size={39} />}</button></div></div>}
               {tab === "memories" && <div className="space-y-5"><div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">Saved memories</h3><p className="mt-1 text-sm leading-6 text-[#777783]">Review or remove facts that JomLuah has saved for your account.</p></div><label className="flex items-center gap-2 rounded-xl border border-[#e5e5eb] bg-white px-3.5 py-2.5 text-sm text-[#444552] focus-within:border-[#8e88df] focus-within:ring-4 focus-within:ring-[#8e88df]/10"><MagnifyingGlass size={17} className="shrink-0 text-[#9999a3]" /><input value={memorySearch} onChange={(event) => setMemorySearch(event.target.value)} placeholder="Search saved memories" aria-label="Search saved memories" className="w-full bg-transparent outline-none placeholder:text-[#a4a4af]" /></label><div className="max-h-72 space-y-2 overflow-y-auto pr-1 scrollbar-thin" aria-label="Saved memories list">{memories.length === 0 ? <p className="rounded-xl border border-dashed border-[#dedee5] px-4 py-6 text-center text-sm text-[#8c8c97]">No saved memories yet.</p> : filteredMemories.length === 0 ? <p className="rounded-xl border border-dashed border-[#dedee5] px-4 py-6 text-center text-sm text-[#8c8c97]">No memories match “{memorySearch}”.</p> : filteredMemories.map((memory) => <div key={memory.id} className="flex items-start gap-3 rounded-xl border border-[#ededf1] px-4 py-3"><p className="min-w-0 flex-1 text-sm leading-6 text-[#353642]">{memory.content}</p><button type="button" onClick={() => void deleteMemory(memory.id)} aria-label="Delete memory" className="shrink-0 rounded-lg p-1.5 text-[#9999a3] hover:bg-rose-50 hover:text-rose-500"><TrashSimple size={16} /></button></div>)}</div><p className="text-xs text-[#8c8c97]">Showing {filteredMemories.length} of {memories.length} saved memories.</p><div className="border-t border-[#ededf1] pt-5"><label className="text-sm font-medium text-[#444552]">Add a memory<textarea value={memoryDraft} onChange={(event) => setMemoryDraft(event.target.value)} rows={3} placeholder="For example: I prefer clear, simple explanations." className={`${inputClass} resize-none`} /></label><button type="button" disabled={saving || !memoryDraft.trim()} onClick={() => void addMemory()} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#252635] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#363747] disabled:cursor-not-allowed disabled:opacity-50"><Plus size={16} /> {saving ? "Saving…" : "Save memory"}</button></div></div>}
             </>}

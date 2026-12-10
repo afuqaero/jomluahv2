@@ -33,6 +33,9 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
 
   // Wizard state: 1 (intro) | 2 (age) | 3 (gender) | 4 (mental illness) | 5 (goals) | 6 (success)
   const [step, setStep] = useState<number>(1);
@@ -76,8 +79,18 @@ export default function OnboardingPage() {
           setUserId(session.user.id);
           setUserEmail(session.user.email || null);
 
+          const accountsResult = await neon.auth.listAccounts();
+          const hasCredentialAccount = !accountsResult.error && accountsResult.data?.some((account) => account.providerId === "credential");
+          setNeedsPassword(!hasCredentialAccount);
+
           // Check if user wants to reset onboarding
           const searchParams = new URLSearchParams(window.location.search);
+          const setPasswordOnly = searchParams.get("setPassword") === "1";
+          if (setPasswordOnly && !hasCredentialAccount) {
+            setStep(7);
+            setLoading(false);
+            return;
+          }
           if (searchParams.get("reset") === "true") {
             // Clear the onboarding completed cookie
             document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
@@ -108,6 +121,9 @@ export default function OnboardingPage() {
           if (error) {
             console.error("Error fetching onboarding profile:", error);
             // If the profile doesn't exist yet or query fails, let them proceed with onboarding to create/update it
+            setLoading(false);
+          } else if (profile?.onboarding_completed && !hasCredentialAccount) {
+            setStep(7);
             setLoading(false);
           } else if (profile?.onboarding_completed) {
             document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
@@ -219,6 +235,36 @@ export default function OnboardingPage() {
     }
   };
 
+  const handleSetPassword = async () => {
+    setErrorMsg("");
+    if (newPassword.length < 6) {
+      setErrorMsg("Password must be at least 6 characters");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setErrorMsg("Passwords do not match");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { error } = await neon.auth.setPassword({ newPassword });
+      if (error) {
+        setErrorMsg(error.message || "Could not set your password");
+        return;
+      }
+      setNeedsPassword(false);
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setStep(6);
+      window.history.replaceState({}, "", "/onboarding");
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not set your password");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-[#6366f1] to-[#4f46e5]">
@@ -255,7 +301,8 @@ export default function OnboardingPage() {
             {step === 3 && "What is your gender?"}
             {step === 4 && "Do you have any past history of mental illness?"}
             {step === 5 && "What goals do you want to focus on here?"}
-            {step === 6 && "You are all set!"}
+            {step === 6 && (needsPassword ? "Add a password so you can use either sign-in method." : "You are all set!")}
+            {step === 7 && "Add a password to your Google account."}
           </h2>
 
           {errorMsg && (
@@ -350,12 +397,26 @@ export default function OnboardingPage() {
 
             {step === 6 && (
               <div className="space-y-4">
+                {needsPassword && (
+                  <div className="space-y-3 text-left">
+                    <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (6+ characters)" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" />
+                    <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" />
+                  </div>
+                )}
                 <div className="inline-flex p-4 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 mb-2">
                   <Sparkle weight="fill" className="w-8 h-8 animate-pulse" />
                 </div>
                 <p className="text-white/85 text-lg leading-relaxed max-w-[320px] mx-auto">
-                  Good luck using the system! We are so glad to have you here.
+                  {needsPassword ? "Your Google account is already secure. Adding a password lets you switch between Google and email sign-in." : "Good luck using the system! We are so glad to have you here."}
                 </p>
+              </div>
+            )}
+
+            {step === 7 && (
+              <div className="space-y-3 text-left">
+                <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (6+ characters)" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" autoFocus />
+                <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40" />
+                <p className="pt-2 text-center text-sm leading-6 text-white/75">This adds a password to the same JomLuah user ID. Your chats, journal, profile, and memories remain unchanged.</p>
               </div>
             )}
 
@@ -367,7 +428,7 @@ export default function OnboardingPage() {
           <div className="w-full mb-8">
             {step === 1 && (
               <button onClick={handleNext} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
-                LET'S GO!
+                LET&apos;S GO!
               </button>
             )}
             {step > 1 && step < 5 && (
@@ -380,10 +441,26 @@ export default function OnboardingPage() {
                 {saving ? "SAVING..." : "COMPLETE SETUP"}
               </button>
             )}
-            {step === 6 && (
+            {step === 6 && needsPassword && (
+              <>
+                <button onClick={() => void handleSetPassword()} disabled={saving} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
+                  {saving ? "SAVING..." : "SET PASSWORD"}
+                </button>
+                <button onClick={() => { window.location.href = "/chat"; }} className="mt-3 w-full py-2 text-sm font-semibold text-white/75 hover:text-white">Skip for now</button>
+              </>
+            )}
+            {step === 6 && !needsPassword && (
               <button onClick={() => { window.location.href = "/chat"; }} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
                 OPEN PROXIMA CHAT
               </button>
+            )}
+            {step === 7 && (
+              <>
+                <button onClick={() => void handleSetPassword()} disabled={saving} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
+                  {saving ? "SAVING..." : "SET PASSWORD"}
+                </button>
+                <button onClick={() => { window.location.href = "/chat"; }} className="mt-3 w-full py-2 text-sm font-semibold text-white/75 hover:text-white">Skip for now</button>
+              </>
             )}
           </div>
 

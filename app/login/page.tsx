@@ -51,16 +51,22 @@ function LoginPageContent() {
   const verified = searchParams.get("verified") === "true";
   const oauthError = searchParams.get("error");
   const oauthErrorDescription = searchParams.get("error_description");
+  const linkGoogle = searchParams.get("linkGoogle") === "1";
+  const linkError = searchParams.get("linkError") === "1";
+  const googleSignIn = searchParams.get("google") === "1";
+  const canLinkGoogle = linkGoogle && (oauthError === "account_not_linked" || linkError);
 
-  const socialErrorMessage = oauthError
+  const socialErrorMessage = linkError
+    ? "Google could not be linked. Please choose the same Google account that owns this email, then try again."
+    : oauthError
     ? oauthError === "account_not_linked"
-      ? "This Google account is not linked yet. Sign in with your JomLuah email and password first, then open Settings → User personalisation → Connect Google."
+      ? "This Google email already has a JomLuah account. Sign in with that account below and Google will be linked automatically after your password is verified."
       : oauthError === "email_not_verified"
         ? "Google sign-in needs a verified email address. Verify the Google account and try again."
         : oauthErrorDescription || "Google sign-in could not be completed. Please try again."
     : "";
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberChatOnDevice, setRememberChatOnDevice] = useState(true);
@@ -91,7 +97,7 @@ function LoginPageContent() {
         if (!data.session || !isCurrent || isSigningInRef.current) return;
 
         setSuccessMsg("Already signed in! Redirecting...");
-        if (document.cookie.split("; ").includes("jl_ob=1")) {
+        if (document.cookie.split("; ").includes("jl_ob=1") && !googleSignIn && !linkError) {
           redirectAfterAuthentication(redirectTo);
           return;
         }
@@ -104,7 +110,7 @@ function LoginPageContent() {
 
         if (profileError) {
           console.error("Could not read the signed-in user's profile:", profileError);
-          redirectAfterAuthentication(redirectTo);
+          redirectAfterAuthentication(googleSignIn ? "/onboarding?setPassword=1" : redirectTo);
           return;
         }
 
@@ -114,7 +120,18 @@ function LoginPageContent() {
           return;
         }
 
-        if (profile?.onboarding_completed) {
+        if (linkError) return;
+
+        if (googleSignIn) {
+          const accountsResult = await neon.auth.listAccounts();
+          const hasCredentialAccount = !accountsResult.error && accountsResult.data?.some((account) => account.providerId === "credential");
+          if (!hasCredentialAccount) {
+            redirectAfterAuthentication(`/onboarding?setPassword=1&redirectTo=${encodeURIComponent(redirectTo)}`);
+            return;
+          }
+        }
+
+        if (profile?.onboarding_completed && !linkError) {
           document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
           redirectAfterAuthentication(redirectTo);
           return;
@@ -132,7 +149,7 @@ function LoginPageContent() {
     return () => {
       isCurrent = false;
     };
-  }, [redirectTo]);
+  }, [redirectTo, googleSignIn, linkError]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -188,6 +205,23 @@ function LoginPageContent() {
       const destination = profile.role === "admin" ? "/admin"
         : profile.role === "counselor" ? "/counselor"
         : profile.onboarding_completed ? redirectTo : "/onboarding";
+
+      if (canLinkGoogle) {
+        const callbackURL = new URL(destination, window.location.origin);
+        const errorCallbackURL = new URL("/login", window.location.origin);
+        errorCallbackURL.searchParams.set("redirectTo", redirectTo);
+        errorCallbackURL.searchParams.set("linkGoogle", "1");
+        errorCallbackURL.searchParams.set("linkError", "1");
+        setSuccessMsg("Password verified. Continue with Google to finish linking this account…");
+        const linkResult = await neon.auth.linkGoogle({
+          callbackURL: callbackURL.toString(),
+          errorCallbackURL: errorCallbackURL.toString(),
+        });
+        if (linkResult.error) throw new Error(linkResult.error.message || "Could not link Google to this account.");
+        if (linkResult.data?.url) window.location.assign(linkResult.data.url);
+        return;
+      }
+
       setSuccessMsg("Signed in! Redirecting...");
       redirectAfterAuthentication(destination);
     } catch (err: unknown) {
@@ -203,10 +237,14 @@ function LoginPageContent() {
     setErrorMsg("");
     setSuccessMsg("");
     try {
+      const callbackURL = new URL("/login", window.location.origin);
+      callbackURL.searchParams.set("redirectTo", redirectTo);
+      callbackURL.searchParams.set("google", "1");
       const errorCallbackURL = new URL("/login", window.location.origin);
       errorCallbackURL.searchParams.set("redirectTo", redirectTo);
+      errorCallbackURL.searchParams.set("linkGoogle", "1");
       const { error } = await neon.auth.signInWithGoogle({
-        callbackURL: new URL(redirectTo, window.location.origin).toString(),
+        callbackURL: callbackURL.toString(),
         newUserCallbackURL: new URL("/onboarding", window.location.origin).toString(),
         errorCallbackURL: errorCallbackURL.toString(),
       });

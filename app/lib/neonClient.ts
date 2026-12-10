@@ -170,6 +170,22 @@ export const neon = {
       });
     },
 
+    async listAccounts() {
+      return authClient.listAccounts();
+    },
+
+    async setPassword({ newPassword }: { newPassword: string }) {
+      // Neon exposes Better Auth's authenticated set-password endpoint at
+      // runtime, but this beta SDK does not include it in its client types yet.
+      const setPassword = (authClient as unknown as {
+        setPassword: (input: { newPassword: string }) => Promise<{
+          data: { status: boolean } | null;
+          error: { message?: string } | null;
+        }>;
+      }).setPassword;
+      return setPassword({ newPassword });
+    },
+
     getSession: getCompatibleSession,
 
     async getUser() {
