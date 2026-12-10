@@ -7,6 +7,11 @@ import { ArrowLeft, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
 import { unlockAndMigrateChat } from "../lib/chatEncryption";
 import { MascotSitting } from "../components/illustrations/Mascot";
+import {
+  googleAccountConflictMessage,
+  isExistingAccountError,
+  isGoogleAccountConflict,
+} from "../lib/authMethodPolicy";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -115,7 +120,7 @@ export default function RegisterPage() {
       });
       if (error) {
         const message = error.message ?? "Unable to create account";
-        if (/already exists|already registered|user exists|email.*taken/i.test(message)) {
+        if (isExistingAccountError(error)) {
           setSuccessMsg("An account already exists for this email. Redirecting you to sign in…");
           window.setTimeout(() => router.push(`/login?email=${encodeURIComponent(email.trim())}`), 900);
         } else {
@@ -137,7 +142,8 @@ export default function RegisterPage() {
           }
         }
 
-        // Force sign out to prevent auto-login session from bypassing email verification & manual login
+        // Return to the normal sign-in screen after registration. Email
+        // verification is not a prerequisite for this application's login.
         await neon.auth.signOut();
         setSuccessMsg("Account created successfully! Redirecting to sign in...");
 
@@ -201,7 +207,7 @@ export default function RegisterPage() {
     try {
       const errorCallbackURL = new URL("/login", window.location.origin);
       errorCallbackURL.searchParams.set("redirectTo", "/chat");
-      errorCallbackURL.searchParams.set("linkGoogle", "1");
+      errorCallbackURL.searchParams.set("methodConflict", "google");
       const callbackURL = new URL("/login", window.location.origin);
       callbackURL.searchParams.set("redirectTo", "/chat");
       callbackURL.searchParams.set("google", "1");
@@ -210,7 +216,11 @@ export default function RegisterPage() {
         newUserCallbackURL: new URL("/onboarding", window.location.origin).toString(),
         errorCallbackURL: errorCallbackURL.toString(),
       });
-      if (error) setErrorMsg(error.message ?? "Unable to continue with Google");
+      if (error) {
+        setErrorMsg(isGoogleAccountConflict(error)
+          ? googleAccountConflictMessage
+          : error.message ?? "Unable to continue with Google");
+      }
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Unable to continue with Google");
     } finally {

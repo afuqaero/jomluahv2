@@ -6,6 +6,10 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CircleNotch, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
 import { unlockAndMigrateChat } from "../lib/chatEncryption";
+import {
+  googleAccountConflictMessage,
+  isGoogleAccountConflict,
+} from "../lib/authMethodPolicy";
 
 export default function LoginPage() {
   return (
@@ -53,17 +57,15 @@ function LoginPageContent() {
   const oauthErrorDescription = searchParams.get("error_description");
   const linkGoogle = searchParams.get("linkGoogle") === "1";
   const linkError = searchParams.get("linkError") === "1";
+  const methodConflict = searchParams.get("methodConflict") === "google";
   const googleSignIn = searchParams.get("google") === "1";
-  const canLinkGoogle = linkGoogle && (oauthError === "account_not_linked" || linkError);
 
-  const socialErrorMessage = linkError
-    ? "Google could not be linked. Please choose the same Google account that owns this email, then try again."
+  const socialErrorMessage = methodConflict || isGoogleAccountConflict({ code: oauthError })
+    ? googleAccountConflictMessage
+    : linkError
+    ? "Google sign-in could not be linked. Use the sign-in method that was used when this account was created."
     : oauthError
-    ? oauthError === "account_not_linked"
-      ? "This Google email already has a JomLuah account. Sign in with that account below and Google will be linked automatically after your password is verified."
-      : oauthError === "email_not_verified"
-        ? "Google sign-in needs a verified email address. Verify the Google account and try again."
-        : oauthErrorDescription || "Google sign-in could not be completed. Please try again."
+    ? oauthErrorDescription || "Google sign-in could not be completed. Please try again."
     : "";
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
@@ -100,7 +102,7 @@ function LoginPageContent() {
         // again. Clear any previous session so Home → Sign in always presents
         // the credential form instead of auto-routing to onboarding/chat.
         // OAuth/linking callbacks must keep their session for the callback flow.
-        const isAuthCallback = googleSignIn || linkGoogle || linkError;
+        const isAuthCallback = googleSignIn || linkGoogle || linkError || methodConflict;
         if (!isAuthCallback) {
           await neon.auth.signOut();
           document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
@@ -108,7 +110,7 @@ function LoginPageContent() {
         }
 
         setSuccessMsg("Already signed in! Redirecting...");
-        if (document.cookie.split("; ").includes("jl_ob=1") && !googleSignIn && !linkError) {
+        if (document.cookie.split("; ").includes("jl_ob=1") && !googleSignIn && !linkError && !methodConflict) {
           redirectAfterAuthentication(redirectTo);
           return;
         }
@@ -121,7 +123,8 @@ function LoginPageContent() {
 
         if (profileError) {
           console.error("Could not read the signed-in user's profile:", profileError);
-          redirectAfterAuthentication(googleSignIn ? "/onboarding?setPassword=1" : redirectTo);
+          await neon.auth.signOut();
+          setErrorMsg("Your sign-in succeeded, but your account data could not be loaded. Please try again.");
           return;
         }
 
@@ -131,18 +134,12 @@ function LoginPageContent() {
           return;
         }
 
-        if (linkError) return;
-
-        if (googleSignIn) {
-          const accountsResult = await neon.auth.listAccounts();
-          const hasCredentialAccount = !accountsResult.error && accountsResult.data?.some((account) => account.providerId === "credential");
-          if (!hasCredentialAccount) {
-            redirectAfterAuthentication(`/onboarding?setPassword=1&redirectTo=${encodeURIComponent(redirectTo)}`);
-            return;
-          }
+        if (linkError || methodConflict) {
+          await neon.auth.signOut();
+          return;
         }
 
-        if (profile?.onboarding_completed && !linkError) {
+        if (profile?.onboarding_completed) {
           document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
           redirectAfterAuthentication(redirectTo);
           return;
@@ -160,7 +157,7 @@ function LoginPageContent() {
     return () => {
       isCurrent = false;
     };
-  }, [redirectTo, googleSignIn, linkError, linkGoogle]);
+  }, [redirectTo, googleSignIn, linkError, linkGoogle, methodConflict]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,7 +178,7 @@ function LoginPageContent() {
     try {
       const { data: signInData, error } = await neon.auth.signInWithPassword({ email, password });
       if (error) {
-        setErrorMsg(error.message ?? "Unable to sign in");
+        setErrorMsg(error.message ?? "Unable to sign in. Check your email and password, or use Google if this account was created with Google.");
         return;
       }
 
@@ -234,22 +231,6 @@ function LoginPageContent() {
         : profile.role === "counselor" ? "/counselor"
         : profile.onboarding_completed ? redirectTo : "/onboarding";
 
-      if (canLinkGoogle) {
-        const callbackURL = new URL(destination, window.location.origin);
-        const errorCallbackURL = new URL("/login", window.location.origin);
-        errorCallbackURL.searchParams.set("redirectTo", redirectTo);
-        errorCallbackURL.searchParams.set("linkGoogle", "1");
-        errorCallbackURL.searchParams.set("linkError", "1");
-        setSuccessMsg("Password verified. Continue with Google to finish linking this account…");
-        const linkResult = await neon.auth.linkGoogle({
-          callbackURL: callbackURL.toString(),
-          errorCallbackURL: errorCallbackURL.toString(),
-        });
-        if (linkResult.error) throw new Error(linkResult.error.message || "Could not link Google to this account.");
-        if (linkResult.data?.url) window.location.assign(linkResult.data.url);
-        return;
-      }
-
       setSuccessMsg("Signed in! Redirecting...");
       redirectAfterAuthentication(destination);
     } catch (err: unknown) {
@@ -270,13 +251,17 @@ function LoginPageContent() {
       callbackURL.searchParams.set("google", "1");
       const errorCallbackURL = new URL("/login", window.location.origin);
       errorCallbackURL.searchParams.set("redirectTo", redirectTo);
-      errorCallbackURL.searchParams.set("linkGoogle", "1");
+      errorCallbackURL.searchParams.set("methodConflict", "google");
       const { error } = await neon.auth.signInWithGoogle({
         callbackURL: callbackURL.toString(),
         newUserCallbackURL: new URL("/onboarding", window.location.origin).toString(),
         errorCallbackURL: errorCallbackURL.toString(),
       });
-      if (error) setErrorMsg(error.message ?? "Unable to continue with Google");
+      if (error) {
+        setErrorMsg(isGoogleAccountConflict(error)
+          ? googleAccountConflictMessage
+          : error.message ?? "Unable to continue with Google");
+      }
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Unable to continue with Google");
     } finally {

@@ -122,9 +122,6 @@ export default function OnboardingPage() {
             console.error("Error fetching onboarding profile:", error);
             // If the profile doesn't exist yet or query fails, let them proceed with onboarding to create/update it
             setLoading(false);
-          } else if (profile?.onboarding_completed && !hasCredentialAccount) {
-            setStep(7);
-            setLoading(false);
           } else if (profile?.onboarding_completed) {
             document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
             router.push("/chat");
