@@ -159,6 +159,14 @@ export const neon = {
       };
     },
 
+    async signInWithGoogle({ callbackURL }: { callbackURL?: string } = {}) {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: callbackURL ?? (typeof window !== "undefined" ? `${window.location.origin}/onboarding` : "/onboarding"),
+      });
+      return result;
+    },
+
     getSession: getCompatibleSession,
 
     async getUser() {

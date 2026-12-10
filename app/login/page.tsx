@@ -3,7 +3,7 @@
 import React, { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CircleNotch, Eye, EyeSlash } from "@phosphor-icons/react";
+import { ArrowLeft, CircleNotch, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
 import { unlockAndMigrateChat } from "../lib/chatEncryption";
 
@@ -188,6 +188,20 @@ function LoginPageContent() {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+    try {
+      const { error } = await neon.auth.signInWithGoogle({ callbackURL: `${window.location.origin}/onboarding` });
+      if (error) setErrorMsg(error.message ?? "Unable to continue with Google");
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Unable to continue with Google");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-b from-[#6366f1] to-[#4f46e5] overflow-hidden font-sans">
       {/* Background blobs for premium depth */}
@@ -276,6 +290,13 @@ function LoginPageContent() {
 
             <button type="submit" disabled={loading} aria-busy={loading} className="flex w-full items-center justify-center gap-3 py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer mt-4 disabled:cursor-wait disabled:opacity-70">
               {loading ? <><CircleNotch size={21} weight="bold" className="animate-spin" /> SIGNING IN...</> : "SIGN IN SECURELY"}
+            </button>
+
+            <div className="my-5 flex items-center gap-3 text-xs font-bold tracking-widest text-white/50">
+              <span className="h-px flex-1 bg-white/20" /> OR <span className="h-px flex-1 bg-white/20" />
+            </div>
+            <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-full border border-white/25 bg-white/10 px-8 py-4 text-base font-extrabold tracking-wider text-white transition-all hover:bg-white/20 disabled:cursor-wait disabled:opacity-70">
+              <GoogleLogo size={21} weight="bold" /> CONTINUE WITH GOOGLE
             </button>
           </form>
         </div>

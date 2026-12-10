@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, EyeSlash } from "@phosphor-icons/react";
+import { ArrowLeft, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
 import { unlockAndMigrateChat } from "../lib/chatEncryption";
 import { MascotSitting } from "../components/illustrations/Mascot";
@@ -188,6 +188,20 @@ export default function RegisterPage() {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+    try {
+      const { error } = await neon.auth.signInWithGoogle({ callbackURL: `${window.location.origin}/onboarding` });
+      if (error) setErrorMsg(error.message ?? "Unable to continue with Google");
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Unable to continue with Google");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Trigger handleNext or submit on Enter key inside inputs
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -227,6 +241,9 @@ export default function RegisterPage() {
           <div className="flex flex-col gap-4 w-full mt-8">
             <button onClick={() => setView("onboarding")} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
               HI, PROXIMA!
+            </button>
+            <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-full border border-white/25 bg-white/10 px-8 py-4 text-base font-extrabold tracking-wider text-white transition-all hover:bg-white/20 disabled:cursor-wait disabled:opacity-70">
+              <GoogleLogo size={21} weight="bold" /> SIGN UP WITH GOOGLE
             </button>
             <button onClick={() => setView("login")} className="bg-transparent border-none text-white/80 text-sm font-bold tracking-wider uppercase hover:text-white transition-all cursor-pointer py-2">
               I ALREADY HAVE AN ACCOUNT
@@ -458,6 +475,12 @@ export default function RegisterPage() {
 
               <button type="submit" disabled={loading} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer mt-4">
                 {loading ? "SIGNING IN..." : "SIGN IN SECURELY"}
+              </button>
+              <div className="my-5 flex items-center gap-3 text-xs font-bold tracking-widest text-white/50">
+                <span className="h-px flex-1 bg-white/20" /> OR <span className="h-px flex-1 bg-white/20" />
+              </div>
+              <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-full border border-white/25 bg-white/10 px-8 py-4 text-base font-extrabold tracking-wider text-white transition-all hover:bg-white/20 disabled:cursor-wait disabled:opacity-70">
+                <GoogleLogo size={21} weight="bold" /> CONTINUE WITH GOOGLE
               </button>
             </form>
           </div>
