@@ -126,11 +126,16 @@ async function createVaultKey(password: string) {
 async function unwrapVaultKey(password: string, row: VaultRow) {
   const salt = fromBase64(row.salt);
   const wrappingKey = await deriveWrappingKey(password, salt);
-  const rawKey = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(row.wrap_iv) },
-    wrappingKey,
-    fromBase64(row.wrapped_key),
-  );
+  let rawKey: ArrayBuffer;
+  try {
+    rawKey = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: fromBase64(row.wrap_iv) },
+      wrappingKey,
+      fromBase64(row.wrapped_key),
+    );
+  } catch {
+    throw new Error("This account password cannot unlock the existing private diary key. Use the original password or a device that remembers it.");
+  }
   return crypto.subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 
