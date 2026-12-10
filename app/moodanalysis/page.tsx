@@ -17,6 +17,7 @@ import {
   SunDim,
   SunHorizon,
   Moon,
+  Leaf,
   Star,
   Quotes,
   CalendarBlank,
@@ -431,7 +432,7 @@ export default function StudentDashboard() {
     return { dominantMood, streak, weeklyLogsCount };
   };
 
-  const { dominantMood, streak } = getWeeklyStats();
+  const { dominantMood, streak, weeklyLogsCount } = getWeeklyStats();
   const currentYear = new Date().getFullYear();
   const yearEntries = recentEntries.filter((entry) => new Date(entry.timestamp).getFullYear() === currentYear);
   const journalledDays = new Set(yearEntries.map((entry) => getLocalDateString(entry.timestamp))).size;
@@ -450,7 +451,7 @@ export default function StudentDashboard() {
     });
     return sorted[0];
   };
-  const throwbackEntry = getThrowbackEntry();
+  const throwbackEntry = getThrowbackEntry()!;
 
   const todayQuote = useMemo(() => {
     if (quotesList.length === 0) return { text: "Calmness is the cradle of power.", author: "Josiah Gilbert Holland" };
@@ -1083,6 +1084,147 @@ export default function StudentDashboard() {
     );
   }
 
+  const paperBar = (entry?: JournalEntry) => {
+    if (!entry) return { color: "bg-[#d8d7d3]", height: "h-10", label: "No entry" };
+    if (entry.mood === "Happy") return { color: "bg-[#e8bd69]", height: "h-32", label: "Lighter" };
+    if (entry.mood === "Good") return { color: "bg-[#9ac7a0]", height: "h-24", label: "Steady" };
+    if (entry.mood === "Okay") return { color: "bg-[#b8c7d8]", height: "h-16", label: "Quieter" };
+    return { color: "bg-[#c38a91]", height: "h-12", label: "Tender" };
+  };
+
+  // =================================================================================
+  // DESKTOP / TABLET VIEW - Quiet Paper 01 production layout
+  // =================================================================================
+  return (
+    <div className={`min-h-screen font-sans antialiased ${isDarkMode ? theme.bg : "bg-[#fbfaf7] text-[#27252a]"}`}>
+      <AppSidebar
+        isDarkMode={isDarkMode}
+        onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+        isSidebarCollapsed={isSidebarCollapsed}
+        onToggleSidebarCollapsed={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        isSidebarOpen={isSidebarOpen}
+        onCloseSidebar={() => setIsSidebarOpen(false)}
+        theme={theme}
+      />
+
+      <div className="relative min-h-screen min-w-0 overflow-hidden">
+        <BackgroundDecor isDarkMode={isDarkMode} />
+        <MobileBottomNav onNewEntry={() => handleMoodSelect(activeMood)} />
+
+        <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-10 sm:py-12 lg:px-16 lg:py-16">
+          <header className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${isDarkMode ? "text-white/50" : "text-[#89839a]"}`}>
+                {malaysiaDateLabel || "Your week"}
+              </p>
+              <h1 className={`mt-3 text-4xl font-medium tracking-[-0.05em] sm:text-6xl ${theme.textHeading}`}>
+                How you&apos;ve been <em className="font-serif text-[#6366f1]">feeling.</em>
+              </h1>
+              <p className={`mt-4 max-w-xl text-sm leading-6 ${theme.textMuted}`}>
+                A gentle snapshot of your recent journal moments. Notice what is here without turning it into a score.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleMoodSelect(activeMood)}
+              className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1] ${isDarkMode ? "bg-white text-[#27252a] hover:bg-white/90" : "bg-[#27252a] text-white hover:bg-[#3b3940]"}`}
+            >
+              Write today <ArrowRight weight="bold" className="h-4 w-4" />
+            </button>
+          </header>
+
+          <section className="mt-10 grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
+            <div className={`${isDarkMode ? "border-white/10 bg-white/[0.04]" : "border-[#e9e5dc] bg-white"} rounded-[22px] border p-5 sm:p-7`}>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className={`text-xs font-semibold ${theme.textMuted}`}>Your week</p>
+                  <h2 className={`mt-1 text-xl font-semibold ${theme.textHeading}`}>
+                    {weeklyLogsCount > 0 ? "Mostly steady, with room to breathe" : "A quiet place to begin"}
+                  </h2>
+                </div>
+                <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${weeklyLogsCount > 0 ? "bg-[#edf6ee] text-[#47734e]" : "bg-[#f3f1ed] text-[#89839a]"}`}>
+                  {weeklyLogsCount > 0 ? `${dominantMood} overall` : "No entries yet"}
+                </span>
+              </div>
+
+              <div className={`mt-10 flex h-52 items-end justify-between gap-3 border-b pb-3 ${isDarkMode ? "border-white/10" : "border-[#efede8]"}`}>
+                {weekDays.map((day) => {
+                  const entry = recentEntries.find((item) => getLocalDateString(item.timestamp) === day.dateStr);
+                  const bar = paperBar(entry);
+                  const isSelected = day.day === selectedDate;
+                  return (
+                    <button
+                      key={day.dateStr}
+                      type="button"
+                      onClick={() => handleDateClick(day.day)}
+                      aria-label={`${day.name} ${day.day}: ${entry?.mood || "no entry"}`}
+                      className="group flex h-full flex-1 flex-col items-center justify-end gap-2 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
+                    >
+                      <span className={`text-[10px] opacity-0 transition-opacity group-hover:opacity-100 ${theme.textMuted}`}>{bar.label}</span>
+                      <span className={`w-full max-w-8 rounded-t-full transition-[height,background-color] duration-200 ${bar.color} ${bar.height} ${isSelected ? "ring-2 ring-[#6366f1]/30 ring-offset-2" : ""}`} />
+                      <span className={`text-[10px] ${isSelected ? "font-semibold text-[#6366f1]" : theme.textMuted}`}>{day.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className={`mt-4 flex flex-wrap items-center gap-4 text-[11px] ${theme.textMuted}`}>
+                <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#e8bd69]" /> Lighter</span>
+                <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#9ac7a0]" /> Steady</span>
+                <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#b8c7d8]" /> Quieter</span>
+              </div>
+            </div>
+
+            <div className="rounded-[22px] bg-[#27252a] p-6 text-white sm:p-7">
+              <Leaf weight="duotone" className="h-6 w-6 text-[#e8bd69]" />
+              <p className="mt-12 text-xs font-semibold uppercase tracking-[0.16em] text-white/45">A small reflection</p>
+              <p className="mt-3 text-2xl leading-tight tracking-[-0.04em]">
+                {weeklyLogsCount > 0 ? "You kept showing up, even on the quieter days." : "Your first honest line is enough for today."}
+              </p>
+              <p className="mt-5 text-xs leading-5 text-white/55">
+                {weeklyLogsCount > 0 ? `${weeklyLogsCount} journalled ${weeklyLogsCount === 1 ? "day" : "days"} this week · one honest line is enough to begin` : "A few honest lines are enough to begin"}
+              </p>
+              <Link href="/journal" className="mt-8 inline-flex items-center gap-2 text-xs font-semibold text-[#e8bd69] hover:text-[#f2d28f]">
+                Open your journal <ArrowRight weight="bold" className="h-4 w-4" />
+              </Link>
+            </div>
+          </section>
+
+          <section className="mt-4 grid gap-4 sm:grid-cols-3">
+            {[
+              { label: "Journalled days", value: journalledDays, detail: "this year" },
+              { label: "Longest streak", value: `${longestStreak} ${longestStreak === 1 ? "day" : "days"}`, detail: "your best rhythm" },
+              { label: "Words written", value: writtenWords > 999 ? `${(writtenWords / 1000).toFixed(1)}k` : writtenWords, detail: "across your entries" },
+            ].map((stat) => (
+              <div key={stat.label} className={`${isDarkMode ? "border-white/10 bg-white/[0.04]" : "border-[#e9e5dc] bg-white"} rounded-[18px] border p-5`}>
+                <p className={`text-xs ${theme.textMuted}`}>{stat.label}</p>
+                <p className={`mt-3 text-3xl font-semibold tabular-nums ${theme.textHeading}`}>{stat.value}</p>
+                <p className={`mt-1 text-xs ${theme.textMuted}`}>{stat.detail}</p>
+              </div>
+            ))}
+          </section>
+        </main>
+
+        <MoodEntryModal
+          isOpen={moodModalOpen}
+          mood={activeMoodObj}
+          isDarkMode={isDarkMode}
+          initialEntry={modalInitialEntry}
+          isReadOnly={modalReadOnly}
+          onClose={() => { setMoodModalOpen(false); setEditingEntryId(null); setSelectedTimestamp(null); }}
+          onSubmit={handleMoodSubmit}
+          onDelete={handleDeleteEntry}
+        />
+        {savedToast && (
+          <div role="status" className={`fixed bottom-6 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full px-5 py-3 text-xs font-bold shadow-2xl ${isDarkMode ? "bg-white text-stone-950" : "bg-[#1a202c] text-white"}`}>
+            <CheckCircle weight="fill" className="h-4 w-4 text-emerald-500" />
+            <span>{savedToast}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  // Legacy desktop render retained below temporarily for reference during rollout.
   // =================================================================================
   // DESKTOP / TABLET VIEW - Quiet Paper mood analysis workspace
   // =================================================================================
