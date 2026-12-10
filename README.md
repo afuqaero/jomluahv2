@@ -78,6 +78,8 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 * Restored a remembered device chat-encryption key before attempting password-based vault unlock, so a password change cannot turn a successful sign-in into a generic login failure.
 * Added a useful post-authentication error message for devices that cannot unlock the existing private-chat vault; encrypted chat and journal data is preserved.
+* Prevented chat startup from generating a replacement key when encrypted history already exists, which was causing real conversations to appear as an empty Recents list.
+* Cleared in-memory chat keys on logout, inactivity timeout, and explicit sign-in resets so the next email/password login can recover the correct vault key.
 
 ### 10 December 2026 — Authentication and protected-page fixes
 

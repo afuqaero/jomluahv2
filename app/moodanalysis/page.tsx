@@ -42,6 +42,7 @@ import AppSidebar, { MobileBottomNav, BackgroundDecor } from "../components/AppS
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { useAppTheme } from "../components/useAppTheme";
 import { neon as neon } from "../lib/neonClient";
+import { clearChatEncryptionKeys } from "../lib/chatEncryption";
 import {
   decryptJournalImages,
   encryptJournalImages,
@@ -776,6 +777,7 @@ export default function StudentDashboard() {
               <button
                 onClick={async () => {
                   document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+                  clearChatEncryptionKeys();
                   await neon.auth.signOut();
                   router.push("/");
                 }}

@@ -307,6 +307,35 @@ async function createOrLoadKey(userId: string, password: string) {
   throw error;
 }
 
+async function hasProtectedUserData(userId: string) {
+  // A device key is only safe to create for a genuinely new account. If the
+  // vault or any encrypted row already exists, a random replacement key would
+  // make the history look empty while leaving the original data untouched.
+  if (await readVaultRow(userId)) return true;
+
+  const [encryptedSession, encryptedSummary, encryptedMessage] = await Promise.all([
+    neon.from("chat_sessions")
+      .select("id")
+      .eq("user_id", userId)
+      .like("title", `${ENVELOPE_PREFIX}%`)
+      .limit(1),
+    neon.from("chat_sessions")
+      .select("id")
+      .eq("user_id", userId)
+      .like("context_summary", `${ENVELOPE_PREFIX}%`)
+      .limit(1),
+    neon.from("chat_messages")
+      .select("id")
+      .like("text", `${ENVELOPE_PREFIX}%`)
+      .limit(1),
+  ]);
+
+  if (encryptedSession.error) throw encryptedSession.error;
+  if (encryptedSummary.error) throw encryptedSummary.error;
+  if (encryptedMessage.error) throw encryptedMessage.error;
+  return Boolean(encryptedSession.data?.length || encryptedSummary.data?.length || encryptedMessage.data?.length);
+}
+
 export async function unlockAndMigrateChat(userId: string, password: string, rememberDevice = true) {
   if (!password) throw new Error("Enter your account password to unlock encrypted chats.");
   const key = await createOrLoadKey(userId, password);
@@ -340,11 +369,16 @@ export async function restoreChatEncryptionKey(userId: string) {
 }
 
 // Chat no longer asks users to enter a second password after sign-in. If this
-// device has no remembered key yet, create a device-local key so new chats can
-// start immediately. Existing password-wrapped history remains untouched.
+// is a genuinely new account, create a device-local key so new chats can start
+// immediately. Existing password-wrapped history must never be paired with a
+// random replacement key because that makes real history appear to be missing.
 export async function ensureDeviceChatEncryptionKey(userId: string) {
   if (keyCache.has(userId)) return true;
   if (await restoreChatEncryptionKey(userId)) return true;
+
+  if (await hasProtectedUserData(userId)) {
+    throw new Error("Existing protected chat history needs to be unlocked with the original account password.");
+  }
 
   const { dataKey } = await createVaultKey(`jomluah-device-${userId}`);
   keyCache.set(userId, dataKey);
@@ -358,6 +392,10 @@ export async function ensureDeviceChatEncryptionKey(userId: string) {
 
 export function clearChatEncryptionKey(userId: string) {
   keyCache.delete(userId);
+}
+
+export function clearChatEncryptionKeys() {
+  keyCache.clear();
 }
 
 export async function encryptChatPayload(userId: string, value: EncryptedPayload) {

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { neon as neon } from "./neonClient";
+import { clearChatEncryptionKeys } from "./chatEncryption";
 
 // After 30 minutes with no user activity, sign the user out automatically.
 // Protects private journal/chat data on devices left unattended.
@@ -24,6 +25,7 @@ export function useInactivityLogout(
       if (isLoggingOutRef.current) return;
       isLoggingOutRef.current = true;
       document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+      clearChatEncryptionKeys();
       try {
         await neon.auth.signOut();
       } finally {

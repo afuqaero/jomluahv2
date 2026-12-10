@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CircleNotch, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
-import { restoreChatEncryptionKey, unlockAndMigrateChat } from "../lib/chatEncryption";
+import { clearChatEncryptionKeys, restoreChatEncryptionKey, unlockAndMigrateChat } from "../lib/chatEncryption";
 import {
   googleAccountConflictMessage,
   isGoogleAccountConflict,
@@ -117,6 +117,7 @@ function LoginPageContent() {
         // OAuth/linking callbacks must keep their session for the callback flow.
         const isAuthCallback = googleSignIn || linkGoogle || linkError || methodConflict;
         if (!isAuthCallback) {
+          clearChatEncryptionKeys();
           await neon.auth.signOut();
           document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
           return;

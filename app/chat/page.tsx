@@ -165,6 +165,7 @@ export default function ChatPage() {
   const [isContextProfileSaving, setIsContextProfileSaving] = useState(false);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
+  const [chatHistoryError, setChatHistoryError] = useState("");
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
   const [hoveredTopic, setHoveredTopic] = useState<{ id: string; label: string; top: number; right: number } | null>(null);
 
@@ -236,6 +237,7 @@ export default function ChatPage() {
   };
 
   const loadRecentChats = async (uid: string): Promise<RecentChat[]> => {
+    setChatHistoryError("");
     try {
       const { data: sessions, error } = await neon
         .from("chat_sessions")
@@ -288,6 +290,7 @@ export default function ChatPage() {
       }
     } catch (err) {
       console.error("Failed to load recent chats:", err);
+      setChatHistoryError("Your private chat history could not be unlocked on this device. Sign out and sign in again with your email and password to restore it.");
       return [];
     }
   };
@@ -798,7 +801,14 @@ export default function ChatPage() {
       } catch {
         // Ignore malformed local pin state and start with the server's recent chats.
       }
-      await ensureDeviceChatEncryptionKey(session.user.id);
+      try {
+        await ensureDeviceChatEncryptionKey(session.user.id);
+      } catch (error) {
+        console.error("Could not prepare the private chat key:", error);
+        setChatHistoryError("Your private chat history is locked on this device. Sign out and sign in again with your email and password to unlock it.");
+        setIsAuthReady(true);
+        return;
+      }
       const initialEntryParams = new URLSearchParams(window.location.search);
       const hasInitialEntry = Boolean(initialEntryParams.get("entryId") || initialEntryParams.get("mood"));
       const recentChatsPromise = loadRecentChats(session.user.id);
@@ -983,7 +993,11 @@ export default function ChatPage() {
 
       {pinnedChatIds.length > 0 && <p className={`mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.14em] ${isDarkMode ? "text-indigo-200" : "text-indigo-500"}`}>Pinned chats</p>}
       <div className="max-h-[min(640px,calc(100dvh-290px))] overflow-y-auto space-y-2 pr-1 overscroll-contain scrollbar-thin" aria-label="Conversation history">
-        {recentChats.length === 0 ? (
+        {chatHistoryError ? (
+          <p role="alert" className={`rounded-2xl border p-4 text-center text-xs leading-relaxed ${isDarkMode ? "border-rose-400/30 bg-rose-400/10 text-rose-200" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
+            {chatHistoryError}
+          </p>
+        ) : recentChats.length === 0 ? (
           <p className={`rounded-2xl border border-dashed p-4 text-center text-xs leading-relaxed ${isDarkMode ? "border-white/10 text-stone-400" : "border-indigo-100 text-neutral-500"}`}>
             Your check-ins will appear here.
           </p>
@@ -1160,7 +1174,9 @@ export default function ChatPage() {
             </div>
           </div>
         ))}
-        {recentChats.length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Your recent check-ins will appear here</p>}
+        {chatHistoryError ? (
+          <p role="alert" className="px-2 py-2 text-[10px] leading-relaxed text-rose-500">{chatHistoryError}</p>
+        ) : recentChats.length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Your recent check-ins will appear here</p>}
       </div>
     </>
   );

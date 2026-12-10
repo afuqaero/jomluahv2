@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { neon as neon } from "../lib/neonClient";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
+import { clearChatEncryptionKeys } from "../lib/chatEncryption";
 import {
   ChatCircleDots,
   Notebook,
@@ -89,6 +90,7 @@ export default function AppSidebar({
         type="button"
         onClick={async () => {
           document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+          clearChatEncryptionKeys();
           try {
             await neon.auth.signOut();
           } finally {

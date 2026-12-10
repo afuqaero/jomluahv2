@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Sparkle } from "@phosphor-icons/react";
 import { neon as neon } from "../lib/neonClient";
+import { clearChatEncryptionKeys } from "../lib/chatEncryption";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
 
 function CuteRobotFace({ className }: { className?: string }) {
@@ -178,6 +179,7 @@ export default function OnboardingPage() {
   const handleExitToSignIn = async () => {
     setSaving(true);
     document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+    clearChatEncryptionKeys();
     try {
       await neon.auth.signOut();
     } finally {
