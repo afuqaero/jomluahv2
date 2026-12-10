@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CircleNotch, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
-import { unlockAndMigrateChat } from "../lib/chatEncryption";
+import { restoreChatEncryptionKey, unlockAndMigrateChat } from "../lib/chatEncryption";
 import {
   googleAccountConflictMessage,
   isGoogleAccountConflict,
@@ -43,6 +43,19 @@ function CuteRobotFace({ className }: { className?: string }) {
       </svg>
     </div>
   );
+}
+
+function getLoginErrorMessage(error: unknown) {
+  if (error && typeof error === "object") {
+    const message = "message" in error ? String(error.message ?? "") : "";
+    const name = "name" in error ? String(error.name ?? "") : "";
+    if (message) return message;
+    if (name === "OperationError") {
+      return "Your sign-in succeeded, but this device could not unlock your saved private chats. Try the password used when the chats were first protected, or use a device that remembers the key.";
+    }
+  }
+  if (typeof error === "string" && error.trim()) return error;
+  return "An unexpected error occurred";
 }
 
 function LoginPageContent() {
@@ -225,7 +238,13 @@ function LoginPageContent() {
         document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
       }
       if (profile.role !== "admin" && profile.role !== "counselor") {
-        await unlockAndMigrateChat(userId, password, rememberChatOnDevice);
+        // A remembered device key is already the authoritative key for this
+        // device. Restore it before deriving a new key from the password so a
+        // password change cannot turn a successful auth into a fake login
+        // failure. If no remembered key exists, fall back to the password
+        // wrapped vault key and optionally remember it for future logins.
+        const restored = rememberChatOnDevice && await restoreChatEncryptionKey(userId);
+        if (!restored) await unlockAndMigrateChat(userId, password, rememberChatOnDevice);
       }
       const destination = profile.role === "admin" ? "/admin"
         : profile.role === "counselor" ? "/counselor"
@@ -234,7 +253,8 @@ function LoginPageContent() {
       setSuccessMsg("Signed in! Redirecting...");
       redirectAfterAuthentication(destination);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "An unexpected error occurred");
+      console.error("Login flow failed after authentication:", err);
+      setErrorMsg(getLoginErrorMessage(err));
     } finally {
       setLoading(false);
       isSigningInRef.current = false;
