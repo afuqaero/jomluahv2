@@ -60,7 +60,7 @@ function LoginPageContent() {
   const methodConflict = searchParams.get("methodConflict") === "google";
   const googleSignIn = searchParams.get("google") === "1";
 
-  const socialErrorMessage = methodConflict || isGoogleAccountConflict({ code: oauthError })
+  const socialErrorMessage = isGoogleAccountConflict({ code: oauthError })
     ? googleAccountConflictMessage
     : linkError
     ? "Google sign-in could not be linked. Use the sign-in method that was used when this account was created."
