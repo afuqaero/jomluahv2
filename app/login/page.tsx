@@ -183,13 +183,33 @@ function LoginPageContent() {
       }
 
       await syncPendingProfile(signedInSession.user);
-      const { data: profile, error: profileError } = await neon
+      let { data: profile, error: profileError } = await neon
         .from("profiles")
         .select("role, onboarding_completed")
         .eq("id", userId)
         .single();
       if (profileError || !profile) {
-        throw new Error("We could not prepare your account. Please try signing in again.");
+        console.warn("Profile was not available after sign-in; attempting a safe minimal profile upsert.", {
+          userId,
+          profileError: profileError?.message,
+        });
+        const { error: profileCreateError } = await neon.from("profiles").upsert({
+          id: userId,
+          email: signedInSession.user.email,
+        });
+        if (!profileCreateError) {
+          ({ data: profile, error: profileError } = await neon
+            .from("profiles")
+            .select("role, onboarding_completed")
+            .eq("id", userId)
+            .single());
+        } else {
+          console.error("Could not create the signed-in user's profile:", profileCreateError);
+          profileError = profileCreateError;
+        }
+        if (profileError || !profile) {
+          throw new Error("Your login succeeded, but account setup could not be loaded. Please refresh and try again.");
+        }
       }
 
       if (profile.role === "admin" || profile.role === "counselor") {
