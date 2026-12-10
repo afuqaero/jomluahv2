@@ -12,6 +12,11 @@ function normaliseText(value: unknown, maxLength: number) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : undefined;
 }
 
+function isSchemaMismatch(error: { message?: string } | null) {
+  const message = error?.message ?? "";
+  return /PGRST204|column .* does not exist|schema cache/i.test(message);
+}
+
 async function authenticatedClient() {
   const neon = await createRouteNeonClient();
   const { data: { user } } = await neon.auth.getUser();
@@ -26,8 +31,7 @@ export async function GET() {
     .select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions, updated_at")
     .eq("user_id", user.id).maybeSingle();
   if (error) {
-    const migrationMissing = /column .* does not exist|schema cache/i.test(error.message);
-    return NextResponse.json({ error: migrationMissing ? "Personalization database migration is not applied yet." : error.message }, { status: 500, headers: noStoreHeaders });
+    return NextResponse.json({ error: isSchemaMismatch(error) ? "The deployed Data API schema is missing the personalization columns. Refresh the Data API schema cache or verify the deployment branch." : error.message }, { status: 500, headers: noStoreHeaders });
   }
 
   return NextResponse.json({
@@ -67,8 +71,7 @@ export async function PATCH(req: Request) {
   }, { onConflict: "user_id" }).select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions, updated_at").single();
 
   if (error) {
-    const migrationMissing = /column .* does not exist|schema cache/i.test(error.message);
-    return NextResponse.json({ error: migrationMissing ? "Personalization database migration is not applied yet." : error.message }, { status: 500, headers: noStoreHeaders });
+    return NextResponse.json({ error: isSchemaMismatch(error) ? "The deployed Data API schema is missing the personalization columns. Refresh the Data API schema cache or verify the deployment branch." : error.message }, { status: 500, headers: noStoreHeaders });
   }
   return NextResponse.json({ preferences: data }, { headers: noStoreHeaders });
 }
