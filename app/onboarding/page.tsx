@@ -178,6 +178,17 @@ export default function OnboardingPage() {
     }
   };
 
+  const handleExitToSignIn = async () => {
+    setSaving(true);
+    document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+    try {
+      await neon.auth.signOut();
+    } finally {
+      router.replace("/login");
+      setSaving(false);
+    }
+  };
+
   const toggleIllness = (option: string) => {
     setErrorMsg("");
     if (option === "None / Rather not say") {
@@ -281,13 +292,17 @@ export default function OnboardingPage() {
       <div key={step} className="relative z-10 w-full max-w-[460px] min-h-screen flex flex-col justify-between py-12 px-6 animate-page-entrance">
         
         {/* Header Back Button */}
-        <header className="flex items-center justify-start w-full mb-8 min-h-[38px]">
+        <header className="flex items-center justify-between w-full mb-8 min-h-[38px]">
           {step > 1 && step < 6 && (
             <button onClick={handleBack} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 hover:border-white/30 transition-all text-sm font-bold cursor-pointer hover:scale-[1.02] active:scale-[0.98]">
               <ArrowLeft weight="bold" className="w-4 h-4" />
               <span>Back</span>
             </button>
           )}
+          {(step === 1 || step >= 6) && <span aria-hidden="true" />}
+          <button type="button" onClick={() => void handleExitToSignIn()} disabled={saving} className="ml-auto rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-bold text-white transition-all hover:bg-white/15 disabled:cursor-wait disabled:opacity-60">
+            Back to sign in
+          </button>
         </header>
 
         {/* Wizard Main Content */}
