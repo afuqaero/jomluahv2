@@ -22,6 +22,7 @@ import AppSidebar, { MobileBottomNav, BackgroundDecor, MobileLogoutButton } from
 import NoteEditorModal, { type NotePayload } from "../journal/NoteEditorModal";
 import NewFolderModal, { coverOptions, iconOptions, type NewFolderPayload } from "../journal/NewFolderModal";
 import { neon as neon } from "../lib/neonClient";
+import { CompanionCluster, CompanionDoodle } from "../components/CompanionDoodles";
 
 type IdeaNote = {
   id: number | string;
@@ -662,6 +663,19 @@ export default function IdeaBoardPage() {
                     />
                   </div>
                 </div>
+              </div>
+
+              <div className={`flex flex-col gap-4 rounded-3xl border p-5 text-left sm:flex-row sm:items-center sm:justify-between ${isDarkMode ? "border-white/10 bg-white/5" : "border-white bg-white/80 shadow-sm"}`}>
+                <div className="flex items-center gap-4">
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[20px] bg-[#eef0ff]">
+                    <CompanionDoodle name="doodle-thinking" size={62} />
+                  </div>
+                  <div>
+                    <p className={`text-sm font-semibold ${theme.textHeading}`}>Give your ideas a little company</p>
+                    <p className={`mt-1 text-xs leading-5 ${theme.textMuted}`}>Start with one thought. Your notebook can grow from there.</p>
+                  </div>
+                </div>
+                <CompanionCluster names={["doodle-explaining", "doodle-proud", "doodle-sharing"]} label="Idea Board companion doodles" className="self-start sm:self-auto" />
               </div>
 
               {/* Category Filter Pills */}

@@ -8,6 +8,7 @@ import {
   ChatsCircle,
   Smiley,
 } from "@phosphor-icons/react";
+import { CompanionCluster } from "../../components/CompanionDoodles";
 
 export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPreview?: boolean }) {
   const [activeScenario, setActiveScenario] = useState(0);
@@ -114,6 +115,10 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
         <div className="hero1-cta-group">
           <Link href="/register" className="btn-primary-lg">Create Free Account<ArrowRight weight="bold" className="w-4 h-4" /></Link>
           <Link href="/login" className="btn-glass-lg">Sign In</Link>
+        </div>
+        <div className="mt-6 flex items-center gap-3 text-xs font-semibold text-slate-600">
+          <CompanionCluster names={["doodle-encouraging", "doodle-waving", "doodle-celebrating"]} label="JomLuah companion doodles" />
+          <span>Small buddies for the little moments</span>
         </div>
         </div>
         <div className="hero1-visual">

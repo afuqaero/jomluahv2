@@ -10,6 +10,7 @@ import {
   googleAccountConflictMessage,
   isGoogleAccountConflict,
 } from "../lib/authMethodPolicy";
+import { CompanionDoodle } from "../components/CompanionDoodles";
 
 export default function LoginPage() {
   return (
@@ -314,7 +315,11 @@ function LoginPageContent() {
         </header>
 
         <div className="flex-1 flex flex-col justify-center w-full mb-8 animate-fade-slide-up">
-          <CuteRobotFace className="mx-auto mb-8" />
+          <div className="mb-8 flex items-center justify-center gap-2">
+            <CompanionDoodle name="doodle-encouraging" size={58} className="-rotate-6" />
+            <CuteRobotFace className="mx-1" />
+            <CompanionDoodle name="doodle-listening" size={58} className="rotate-6" />
+          </div>
 
           <div className="text-center text-xl font-bold text-white mb-8 leading-relaxed max-w-[360px] mx-auto">
             Welcome back! Enter your email and password to sign in.
