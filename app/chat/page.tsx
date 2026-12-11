@@ -831,8 +831,8 @@ export default function ChatPage() {
         await ensureDeviceChatEncryptionKey(session.user.id);
       } catch (error) {
         console.error("Could not prepare the private chat key:", error);
-        setChatHistoryError("Your private chat history is locked on this device. Sign out and sign in again with your email and password to unlock it.");
-        setIsAuthReady(true);
+        const returnPath = `${window.location.pathname}${window.location.search}`;
+        router.replace(`/login?reason=private-history&redirectTo=${encodeURIComponent(returnPath)}`);
         return;
       }
       const initialEntryParams = new URLSearchParams(window.location.search);

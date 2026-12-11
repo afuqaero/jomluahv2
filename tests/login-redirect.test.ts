@@ -12,12 +12,12 @@ test("login performs a full navigation after authentication", () => {
   assert.doesNotMatch(loginPageSource, /setTimeout\(\(\) => router\.push\(destination\)/);
 });
 
-test("private-chat key bootstrap cannot block an authenticated redirect", () => {
+test("private-chat key bootstrap completes before an authenticated redirect", () => {
   const submitStart = loginPageSource.indexOf("const handleLoginSubmit");
   const redirect = loginPageSource.indexOf("redirectAfterAuthentication(destination)", submitStart);
 
-  assert.match(loginPageSource, /catch \(encryptionError\)/);
-  assert.match(loginPageSource, /Private chat key bootstrap skipped after successful sign-in/);
+  assert.match(loginPageSource, /await unlockChatForLogin\(userId, password, rememberChatOnDevice\)/);
+  assert.doesNotMatch(loginPageSource, /Private chat key bootstrap skipped after successful sign-in/);
   assert.ok(submitStart < redirect);
 });
 

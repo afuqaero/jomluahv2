@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CircleNotch, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
-import { clearChatEncryptionKeys, restoreChatEncryptionKey, unlockAndMigrateChat } from "../lib/chatEncryption";
+import { clearChatEncryptionKeys, unlockChatForLogin } from "../lib/chatEncryption";
 import {
   googleAccountConflictMessage,
   isGoogleAccountConflict,
@@ -65,6 +65,7 @@ function LoginPageContent() {
     ? requestedRedirect
     : "/chat";
   const timedOut = searchParams.get("reason") === "timeout";
+  const privateHistoryLogin = searchParams.get("reason") === "private-history";
   const verified = searchParams.get("verified") === "true";
   const oauthError = searchParams.get("error");
   const oauthErrorDescription = searchParams.get("error_description");
@@ -188,6 +189,7 @@ function LoginPageContent() {
     isSigningInRef.current = true;
     setErrorMsg("");
     setSuccessMsg("");
+    let authenticatedBeforeFailure = false;
 
     try {
       const { data: signInData, error } = await neon.auth.signInWithPassword({ email, password });
@@ -203,6 +205,7 @@ function LoginPageContent() {
       if (!signedInSession || !userId) {
         throw new Error("Your account session could not be started. Please try again.");
       }
+      authenticatedBeforeFailure = true;
 
       await syncPendingProfile(signedInSession.user);
 
@@ -239,19 +242,10 @@ function LoginPageContent() {
         document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
       }
       if (profile.role !== "admin" && profile.role !== "counselor") {
-        // A remembered device key is already the authoritative key for this
-        // device. Restore it before deriving a new key from the password so a
-        // password change cannot turn a successful auth into a fake login
-        // failure. Private-chat key preparation is deliberately best-effort:
-        // it protects existing data, but it is not an authentication or
-        // profile prerequisite and must never turn a valid sign-in into a
-        // generic login error.
-        try {
-          const restored = rememberChatOnDevice && await restoreChatEncryptionKey(userId);
-          if (!restored) await unlockAndMigrateChat(userId, password, rememberChatOnDevice);
-        } catch (encryptionError) {
-          console.warn("Private chat key bootstrap skipped after successful sign-in:", encryptionError);
-        }
+        // The account login is the only password gate. Do not redirect to a
+        // protected page until its key is ready, otherwise that page can show
+        // a second "Unlock diary" form after an apparently successful login.
+        await unlockChatForLogin(userId, password, rememberChatOnDevice);
       }
       const destination = profile.role === "admin" ? "/admin"
         : profile.role === "counselor" ? "/counselor"
@@ -261,6 +255,15 @@ function LoginPageContent() {
       redirectAfterAuthentication(destination);
     } catch (err: unknown) {
       console.error("Login flow failed after authentication:", err);
+      if (authenticatedBeforeFailure) {
+        clearChatEncryptionKeys();
+        try {
+          await neon.auth.signOut();
+        } catch (signOutError) {
+          console.warn("Could not clear the partial login session:", signOutError);
+        }
+        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+      }
       setErrorMsg(getLoginErrorMessage(err));
     } finally {
       setLoading(false);
@@ -320,6 +323,11 @@ function LoginPageContent() {
           {timedOut && !errorMsg && (
             <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-200 text-sm font-semibold max-w-full text-center mb-4">
               You were signed out due to inactivity. Please sign in again.
+            </div>
+          )}
+          {privateHistoryLogin && !errorMsg && (
+            <div className="w-full p-4 rounded-2xl bg-white/10 border border-white/25 text-white/85 text-sm font-semibold max-w-full text-center mb-4">
+              Please sign in here to open your private chats and diary.
             </div>
           )}
           {verified && !errorMsg && !successMsg && (

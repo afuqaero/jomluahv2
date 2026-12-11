@@ -38,11 +38,10 @@ export default function JournalPage() {
   const loadEntries = async (uid: string) => {
     const { data, error } = await neon.from("journal_entries").select("*").order("timestamp", { ascending: false });
     if (error) throw error;
-    const canDecrypt = await restoreChatEncryptionKey(uid);
     setEntries(await Promise.all((data as DbJournalEntry[] ?? []).map(async (entry) => ({
       id: entry.id, timestamp: new Date(entry.timestamp).getTime(), title: entry.title, mood: entry.mood,
       excerpt: entry.excerpt || "", tags: entry.tags || [], favorite: entry.favorite ?? false,
-      images: canDecrypt ? await decryptJournalImages(uid, entry.images || []) : [],
+      images: await decryptJournalImages(uid, entry.images || []),
     }))));
   };
 
@@ -53,6 +52,11 @@ export default function JournalPage() {
       if (!session) { router.replace("/login"); return; }
       if (cancelled) return;
       setUser(session.user);
+      if (!(await restoreChatEncryptionKey(session.user.id))) {
+        const returnPath = `${window.location.pathname}${window.location.search}`;
+        router.replace(`/login?reason=private-history&redirectTo=${encodeURIComponent(returnPath)}`);
+        return;
+      }
       try { await loadEntries(session.user.id); } catch (error) { console.error("Could not load journal entries:", error); }
       if (!cancelled) setLoading(false);
     };

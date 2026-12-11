@@ -414,6 +414,26 @@ export async function unlockAndMigrateChat(userId: string, password: string, rem
   }
 }
 
+/**
+ * The account login is the only place where a user should provide a password.
+ * Prefer that password because it is the authoritative credential, but keep a
+ * remembered device key as a safe fallback for users who changed their account
+ * password after their private history was first protected.
+ */
+export async function unlockChatForLogin(userId: string, password: string, rememberDevice = true) {
+  try {
+    await unlockAndMigrateChat(userId, password, rememberDevice);
+    return;
+  } catch (passwordError) {
+    try {
+      if (await restoreChatEncryptionKey(userId)) return;
+    } catch {
+      // Preserve the useful account-password error below.
+    }
+    throw passwordError;
+  }
+}
+
 export async function restoreChatEncryptionKey(userId: string) {
   if (keyCache.has(userId)) return true;
   try {
