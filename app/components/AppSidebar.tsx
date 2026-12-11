@@ -187,7 +187,7 @@ export default function AppSidebar({
 }
 
 /** Floating bottom navigation bar for mobile — replaces the hamburger menu. */
-export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: string) => void }) {
+export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (moodName?: string) => void; hidden?: boolean }) {
   const pathname = usePathname();
   const [showPopup, setShowPopup] = useState(false);
   const [menuStep, setMenuStep] = useState<"main" | "mood" | "notebook">("main");
@@ -237,6 +237,8 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showPopup]);
+
+  if (hidden) return null;
 
   const handleAction = (url: string, isJournalAction = false, moodParam?: string) => {
     setShowPopup(false);

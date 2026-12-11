@@ -977,7 +977,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* Floating Bottom Navigation */}
-        <MobileBottomNav onNewEntry={() => handleMoodSelect(activeMood)} />
+        <MobileBottomNav hidden={isSidebarOpen} onNewEntry={() => handleMoodSelect(activeMood)} />
 
         {/* Mobile Sidebar Menu */}
         <div className={`fixed inset-0 z-50 transition-opacity duration-300 ${isSidebarOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
@@ -1037,7 +1037,7 @@ export default function StudentDashboard() {
 
       <div className="relative min-h-screen min-w-0 flex-1 overflow-hidden">
         <BackgroundDecor isDarkMode={isDarkMode} />
-        <MobileBottomNav onNewEntry={() => handleMoodSelect(activeMood)} />
+        <MobileBottomNav hidden={isSidebarOpen} onNewEntry={() => handleMoodSelect(activeMood)} />
 
         <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-10 sm:py-12 lg:px-16 lg:py-16">
           <header className="flex flex-wrap items-end justify-between gap-6">

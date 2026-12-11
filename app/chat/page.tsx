@@ -16,9 +16,9 @@ import {
   BookOpen,
   MagnifyingGlass,
   Sparkle,
+  SidebarSimple,
   CaretLeft,
   CaretRight,
-  UserCircle,
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -1238,7 +1238,7 @@ export default function ChatPage() {
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chat Area Viewport */}
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-          <header className="pointer-events-auto absolute inset-x-0 top-0 z-30 flex items-center justify-between px-5 pt-4 lg:hidden">
+          <header className="pointer-events-auto absolute inset-x-0 top-0 z-30 flex items-center px-5 pt-4 lg:hidden">
             <button
               type="button"
               onClick={() => setIsHistoryOpen(true)}
@@ -1246,20 +1246,7 @@ export default function ChatPage() {
               title="Open conversation history"
               className="grid h-10 w-10 place-items-center rounded-full border border-[#e4e2e9] bg-white/90 text-[#777887] shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-[#635bdf]"
             >
-              <BookOpen size={19} weight="duotone" />
-            </button>
-            <div className="flex items-center gap-2 text-sm font-semibold tracking-tight text-[#252635]">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4]"><Sparkle size={15} weight="fill" /></span>
-              JomLuah
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsPersonalizationOpen(true)}
-              aria-label="User personalisation"
-              title="User personalisation"
-              className="grid h-10 w-10 place-items-center rounded-full border border-[#e4e2e9] bg-white/90 text-[#777887] shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-[#635bdf]"
-            >
-              <UserCircle size={20} weight="duotone" />
+              <SidebarSimple size={19} weight="duotone" />
             </button>
           </header>
           {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden animate-fade-in-up rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
@@ -1521,13 +1508,7 @@ export default function ChatPage() {
           <div className="lg:hidden fixed inset-0 z-50">
             <button onClick={() => setIsHistoryOpen(false)} className="absolute inset-0 w-full h-full bg-black/30 backdrop-blur-xs animate-backdrop-fade" aria-label="Close conversation history" />
             <aside id="conversation-history-mobile" className="absolute bottom-0 left-0 top-0 w-84 max-w-[88vw] overflow-y-auto border-r bg-white p-4 shadow-2xl animate-slide-in-left" aria-label="Conversation history">
-              <div className="mb-4 flex items-center justify-between">
-                <span className="flex items-center gap-2 text-sm font-semibold tracking-tight" style={{ color: "#1d2030" }}>
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4]" aria-hidden="true">
-                    <Sparkle size={16} weight="fill" />
-                  </span>
-                  JomLuah
-                </span>
+              <div className="mb-2 flex justify-end">
                 <button onClick={() => setIsHistoryOpen(false)} className="rounded-md p-2 text-[#777887] hover:bg-[#f7f6ff]" aria-label="Close conversation history">
                   <X size={17} weight="bold" />
                 </button>
@@ -1540,7 +1521,7 @@ export default function ChatPage() {
         </div>
       </div>
       </div>
-      <MobileBottomNav />
+      <MobileBottomNav hidden={isHistoryOpen} />
       {isPersonalizationOpen && <PersonalizationModal onClose={() => setIsPersonalizationOpen(false)} />}
     </div>
   );

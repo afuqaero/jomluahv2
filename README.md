@@ -88,6 +88,13 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Mobile chat shell cleanup
+
+* Simplified the mobile Companion AI header to a single conversation-sidebar control.
+* Removed the redundant JomLuah branding and user icon from the mobile chat header.
+* Removed the duplicate JomLuah branding from the open conversation drawer.
+* Hid the fixed mobile navigation while a sidebar/drawer is open so it does not sit behind the overlay.
+
 ### 11 December 2026 — Mobile Companion AI navigation and layout
 
 * Added a focused mobile Companion AI header with conversation history and User personalisation actions.
