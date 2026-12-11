@@ -1,28 +1,81 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarBlank, Clock, MagnifyingGlass, Notebook, PencilSimple, Plus, Sparkle } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  CalendarDots,
+  Check,
+  Clock,
+  MagnifyingGlass,
+  Notebook,
+  PencilSimple,
+  Sparkle,
+} from "@phosphor-icons/react";
 import { neon } from "../lib/neonClient";
 import { decryptJournalImages, encryptJournalImages, restoreChatEncryptionKey } from "../lib/chatEncryption";
 import AppSidebar, { BackgroundDecor, MobileBottomNav, MobileLogoutButton } from "../components/AppSidebar";
 import { useAppTheme } from "../components/useAppTheme";
 import MoodEntryModal, { type ModalInitialEntry, type MoodEntryPayload, type ModalMood } from "../dashboard/MoodEntryModal";
-import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 
+type MoodName = "Happy" | "Good" | "Okay" | "Sad";
+type MoodOption = ModalMood & { name: MoodName; note: string; tint: string; entryTint: string };
 type JournalEntry = { id: string; timestamp: number; title: string; mood: string; excerpt: string; tags: string[]; favorite: boolean; images: string[] };
 type JournalUser = { id: string };
 type DbJournalEntry = { id: string; timestamp: string; title: string; mood: string; excerpt?: string | null; tags?: string[] | null; favorite?: boolean; images?: string[] | null };
-const moods: ModalMood[] = [
-  { name: "Happy", icon: <HappyEmoji className="w-8 h-8" />, color: "bg-amber-100" },
-  { name: "Good", icon: <GoodEmoji className="w-8 h-8" />, color: "bg-emerald-100" },
-  { name: "Okay", icon: <OkayEmoji className="w-8 h-8" />, color: "bg-sky-100" },
-  { name: "Sad", icon: <SadEmoji className="w-8 h-8" />, color: "bg-indigo-100" },
+
+const moodAssets: Record<MoodName, string> = {
+  Happy: "/assets/companions/mood-happy.png",
+  Good: "/assets/companions/mood-good.png",
+  Okay: "/assets/companions/mood-neutral.png",
+  Sad: "/assets/companions/mood-sad.png",
+};
+
+const companionSets: Record<MoodName, string[]> = {
+  Happy: ["doodle-celebrating", "doodle-proud", "doodle-waving", "doodle-dancing", "doodle-running"],
+  Good: ["doodle-encouraging", "doodle-relieved", "doodle-listening", "doodle-sharing", "doodle-teaching"],
+  Okay: ["doodle-thinking", "doodle-confused", "doodle-searching", "doodle-resting", "doodle-explaining"],
+  Sad: ["doodle-crying", "doodle-afraid", "doodle-hiding", "doodle-anxious", "doodle-angry"],
+};
+
+const moods: MoodOption[] = [
+  { name: "Happy", note: "A little sunshine", tint: "bg-[#fff1bd]", entryTint: "bg-[#fff4ce]", color: "bg-amber-100", icon: <MoodAsset mood="Happy" size="card" /> },
+  { name: "Good", note: "Steady is enough", tint: "bg-[#d8f3df]", entryTint: "bg-[#e4f7ea]", color: "bg-emerald-100", icon: <MoodAsset mood="Good" size="card" /> },
+  { name: "Okay", note: "Taking it slowly", tint: "bg-[#e7f5fb]", entryTint: "bg-[#e2f3fc]", color: "bg-sky-100", icon: <MoodAsset mood="Okay" size="card" /> },
+  { name: "Sad", note: "Be gentle today", tint: "bg-[#eadcff]", entryTint: "bg-[#f0e9ff]", color: "bg-indigo-100", icon: <MoodAsset mood="Sad" size="card" /> },
 ];
+
 const displayDate = (timestamp: number) => new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", month: "long", day: "numeric", year: "numeric" }).format(timestamp);
 const displayDayDate = (timestamp: number) => new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long" }).format(timestamp);
-const displayTime = (timestamp: number) => new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", hour: "numeric", minute: "2-digit", hour12: true }).format(timestamp);
 const wordCount = (entry: JournalEntry) => `${`${entry.title} ${entry.excerpt}`.trim().split(/\s+/).filter(Boolean).length} words`;
+
+function MoodAsset({ mood, size = "sm", className = "" }: { mood: MoodName; size?: "sm" | "card" | "hero"; className?: string }) {
+  const dimensions = size === "hero" ? 148 : size === "card" ? 72 : 48;
+  return <Image src={moodAssets[mood]} alt="" width={dimensions} height={dimensions} className={`h-auto w-auto object-contain ${className}`} priority={size === "hero"} />;
+}
+
+function CompanionShelf({ mood }: { mood: MoodName }) {
+  return (
+    <div className="flex items-center gap-2" aria-label={`${mood} mood companion options`}>
+      {companionSets[mood].map((name) => (
+        <span key={name} className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] border border-white/70 bg-white/75">
+          <Image src={`/assets/companions/${name}.png`} alt="" width={34} height={34} className="h-8 w-8 object-contain" />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function MoodBuddy({ mood, large = false }: { mood: MoodName; large?: boolean }) {
+  return (
+    <div className={`relative grid place-items-center rounded-[38%] ${large ? "h-36 w-36" : "h-20 w-20"} ${moods.find((item) => item.name === mood)?.tint ?? "bg-[#e9e8ff]"}`}>
+      <MoodAsset mood={mood} size={large ? "hero" : "card"} />
+      <span className="absolute -right-2 top-2 h-3 w-3 rounded-full bg-white/90" />
+      <span className="absolute -left-3 bottom-5 h-2 w-2 rounded-full bg-white/90" />
+    </div>
+  );
+}
 
 export default function JournalPage() {
   const router = useRouter();
@@ -31,7 +84,8 @@ export default function JournalPage() {
   const [user, setUser] = useState<JournalUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [activeMood, setActiveMood] = useState("Good");
+  const [activeMood, setActiveMood] = useState<MoodName>("Good");
+  const [today] = useState(() => Date.now());
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
@@ -40,8 +94,13 @@ export default function JournalPage() {
     const { data, error } = await neon.from("journal_entries").select("*").order("timestamp", { ascending: false });
     if (error) throw error;
     setEntries(await Promise.all((data as DbJournalEntry[] ?? []).map(async (entry) => ({
-      id: entry.id, timestamp: new Date(entry.timestamp).getTime(), title: entry.title, mood: entry.mood,
-      excerpt: entry.excerpt || "", tags: entry.tags || [], favorite: entry.favorite ?? false,
+      id: entry.id,
+      timestamp: new Date(entry.timestamp).getTime(),
+      title: entry.title,
+      mood: entry.mood,
+      excerpt: entry.excerpt || "",
+      tags: entry.tags || [],
+      favorite: entry.favorite ?? false,
       images: await decryptJournalImages(uid, entry.images || []),
     }))));
   };
@@ -69,9 +128,11 @@ export default function JournalPage() {
     const query = search.trim().toLowerCase();
     return query ? entries.filter((entry) => `${entry.title} ${entry.excerpt} ${entry.tags.join(" ")}`.toLowerCase().includes(query)) : entries;
   }, [entries, search]);
+
   const editingEntry = editingId ? entries.find((entry) => entry.id === editingId) ?? null : null;
   const initialEntry: ModalInitialEntry | null = editingEntry ? { title: editingEntry.title, tags: editingEntry.tags, description: editingEntry.excerpt, images: editingEntry.images, timestamp: editingEntry.timestamp } : null;
-  const openNewEntry = (mood = "Good") => { setActiveMood(mood); setEditingId(null); setModalOpen(true); };
+  const activeMoodOption = moods.find((mood) => mood.name === activeMood) ?? moods[1];
+  const openNewEntry = (mood: MoodName = activeMood) => { setActiveMood(mood); setEditingId(null); setModalOpen(true); };
 
   const handleSubmit = async (payload: MoodEntryPayload) => {
     if (!user) return;
@@ -84,50 +145,45 @@ export default function JournalPage() {
       const { error } = await neon.from("journal_entries").insert({ ...values, user_id: user.id, favorite: false });
       if (error) return console.error("Could not save journal entry:", error);
     }
-    await loadEntries(user.id); setModalOpen(false); setEditingId(null); setSavedMessage("Your journal entry is saved."); window.setTimeout(() => setSavedMessage(null), 3000);
+    await loadEntries(user.id);
+    setModalOpen(false);
+    setEditingId(null);
+    setSavedMessage("Your journal entry is saved.");
+    window.setTimeout(() => setSavedMessage(null), 3000);
   };
 
   const handleDelete = async () => {
     if (!editingId || !user) return;
     const { error } = await neon.from("journal_entries").delete().eq("id", editingId);
     if (error) return console.error("Could not delete journal entry:", error);
-    setEntries((current) => current.filter((entry) => entry.id !== editingId)); setModalOpen(false); setEditingId(null);
+    setEntries((current) => current.filter((entry) => entry.id !== editingId));
+    setModalOpen(false);
+    setEditingId(null);
   };
 
-  return <div className={`min-h-screen ${theme.bg} font-sans antialiased flex transition-colors duration-500`}>
-    <AppSidebar isDarkMode={isDarkMode} onToggleDarkMode={() => setIsDarkMode(!isDarkMode)} isSidebarCollapsed={isSidebarCollapsed} onToggleSidebarCollapsed={() => setIsSidebarCollapsed(!isSidebarCollapsed)} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} />
-    <div className="flex-1 min-w-0 relative overflow-hidden"><BackgroundDecor isDarkMode={isDarkMode} />
-      <section className="relative overflow-hidden rounded-b-[40px] bg-gradient-to-br from-[#6366F1] to-[#4F46E5] px-6 pb-24 pt-6 text-white shadow-lg lg:hidden">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full border-2 border-white/80 bg-white/10"><Sparkle weight="fill" className="h-4 w-4" /></span>
-            <span className="text-xl font-bold tracking-tight">JomLuah</span>
-          </div>
-          <MobileLogoutButton tone="dark" />
-        </div>
-        <div className="mt-12 text-left">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">Your private journal</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Make room for your thoughts</h1>
-          <p className="mt-2 max-w-sm text-sm leading-6 text-white/75">Write honestly, keep the small moments, and come back when you want to understand your patterns.</p>
-          <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-white/70">{displayDayDate(Date.now())}</p>
-        </div>
-      </section>
-      <MobileBottomNav />
-      <main className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-28 pt-0 sm:px-8 lg:px-12 lg:py-12 lg:pb-12">
-        <header className="hidden flex-col gap-6 border-b border-neutral-200/70 pb-8 dark:border-white/10 sm:flex-row sm:items-end sm:justify-between lg:flex">
-          <div className="max-w-2xl text-left"><div className={`mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] ${theme.textMuted}`}><Notebook weight="duotone" className="h-5 w-5 text-[#6366F1]" /> Your private journal</div><h1 className={`text-4xl font-light tracking-tight sm:text-5xl ${theme.textHeading}`}>Make room for <span className="font-extrabold text-[#6366F1]">your thoughts.</span></h1><p className={`mt-3 max-w-xl text-sm leading-6 ${theme.textMuted}`}>Write honestly, keep the small moments, and come back when you want to understand your patterns.</p></div>
-          <button onClick={() => openNewEntry()} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#6366F1] px-5 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-indigo-500/20 transition hover:-translate-y-0.5 hover:bg-[#4F46E5]"><Plus weight="bold" className="h-4 w-4" /> New journal entry</button>
-        </header>
-        <section className="mt-[-48px] grid gap-5 lg:mt-8 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className={`${theme.card} rounded-3xl p-6 text-left sm:p-8`}><div className="flex items-start justify-between gap-5"><div><p className={`text-xs font-bold uppercase tracking-[0.16em] ${theme.textMuted}`}>Start with how you feel</p><h2 className={`mt-2 text-2xl font-extrabold ${theme.textHeading}`}>What is on your mind today?</h2></div><Sparkle weight="duotone" className="h-7 w-7 shrink-0 text-[#6366F1]" /></div><div className="mt-6 grid grid-cols-4 gap-2 sm:max-w-md sm:gap-3">{moods.map((mood) => <button key={mood.name} onClick={() => openNewEntry(mood.name)} className={`flex flex-col items-center gap-2 rounded-2xl border p-3 transition hover:-translate-y-1 ${activeMood === mood.name ? "border-[#6366F1] bg-[#6366F1]/10" : "border-neutral-200/80 bg-white/60 dark:border-white/10 dark:bg-white/5"}`}>{mood.icon}<span className={`text-[10px] font-bold ${theme.textMuted}`}>{mood.name}</span></button>)}</div><button onClick={() => openNewEntry(activeMood)} className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#6366F1] hover:underline">Open a blank page <ArrowRight weight="bold" className="h-4 w-4" /></button></div>
-          <div className="hidden rounded-3xl bg-[#25283A] p-6 text-left text-white shadow-xl shadow-slate-900/10 sm:p-8 lg:block"><p className="text-xs font-bold uppercase tracking-[0.16em] text-white/60">A gentle reminder</p><p className="mt-5 text-2xl font-light leading-snug">You do not need perfect words. A few honest lines are enough for today.</p><div className="mt-8 flex items-center gap-2 text-xs text-white/60"><Sparkle weight="fill" className="h-4 w-4 text-indigo-300" /> This space is yours.</div></div>
+  return (
+    <div className={`min-h-screen ${isDarkMode ? "bg-[#171b32] text-white" : "bg-[#edf1fa] text-[#202548]"} font-sans antialiased flex transition-colors duration-500`}>
+      <AppSidebar isDarkMode={isDarkMode} onToggleDarkMode={() => setIsDarkMode(!isDarkMode)} isSidebarCollapsed={isSidebarCollapsed} onToggleSidebarCollapsed={() => setIsSidebarCollapsed(!isSidebarCollapsed)} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} />
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        <BackgroundDecor isDarkMode={isDarkMode} />
+
+        <section className="relative overflow-hidden rounded-b-[42px] bg-[#5f5de8] px-5 pb-28 pt-6 text-white shadow-[0_18px_0_rgba(95,93,232,0.08)] sm:px-10 lg:rounded-bl-[52px] lg:px-14 lg:pb-32">
+          <div className="relative z-10 flex items-center justify-between gap-4"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-[16px] border border-white/30 bg-white/15"><Sparkle weight="fill" size={20} /></span><span className="text-lg font-semibold tracking-tight">JomLuah</span></div><span className="hidden rounded-full border border-white/25 bg-white/12 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/85 sm:inline-flex">Your private journal</span><span className="sm:hidden"><MobileLogoutButton tone="dark" /></span></div>
+          <div className="relative z-10 mx-auto mt-12 grid max-w-6xl items-center gap-10 lg:grid-cols-[minmax(0,1fr)_280px]"><div className="max-w-2xl text-left"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Your private journal</p><h1 className="mt-4 max-w-xl text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">A little room for how today feels</h1><p className="mt-5 max-w-lg text-sm leading-6 text-white/75 sm:text-base">Write the small things down. They are often the ones that help you understand yourself.</p><p className="mt-5 text-xs font-medium text-white/65">{displayDayDate(today)}</p></div><div className="flex items-center justify-start gap-5 lg:justify-center"><div className="relative"><MoodBuddy mood={activeMood} large /><Sparkle className="absolute -bottom-6 -left-8 text-[#ffd76a]" size={30} weight="fill" /></div><div className="hidden flex-col gap-2 sm:flex"><span className="text-xs font-semibold text-white/70">Today&apos;s buddy</span><CompanionShelf mood={activeMood} /></div></div></div>
         </section>
-        <section className="mt-12 text-left"><div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 className={`text-2xl font-extrabold ${theme.textHeading}`}>Your entries</h2><p className={`mt-1 text-sm ${theme.textMuted}`}>{entries.length} {entries.length === 1 ? "entry" : "entries"} saved privately.</p></div><label className={`flex w-full items-center gap-2 rounded-full border px-4 py-2.5 sm:w-72 ${isDarkMode ? "border-white/10 bg-white/5" : "border-neutral-200 bg-white"}`}><MagnifyingGlass className={`h-4 w-4 ${theme.textMuted}`} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search your entries" className={`w-full bg-transparent text-sm outline-none ${theme.textHeading} placeholder:text-neutral-400`} /></label></div>
-          {loading ? <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className={`h-52 animate-pulse rounded-3xl ${isDarkMode ? "bg-white/5" : "bg-neutral-100"}`} />)}</div> : filteredEntries.length === 0 ? <div className={`mt-6 rounded-3xl border border-dashed p-12 text-center ${isDarkMode ? "border-white/10" : "border-neutral-300"}`}><Notebook className={`mx-auto h-10 w-10 ${theme.textMuted}`} /><p className={`mt-4 font-semibold ${theme.textHeading}`}>{search ? "No entries match your search." : "Your first entry is waiting here."}</p><p className={`mt-1 text-sm ${theme.textMuted}`}>Write a few lines about what today feels like.</p></div> : <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{filteredEntries.map((entry) => { const mood = moods.find((item) => item.name === entry.mood); return <article key={entry.id} className={`${theme.card} group relative rounded-3xl p-5 text-left transition hover:-translate-y-1 hover:shadow-xl`}><div className="flex items-start justify-between gap-3"><div className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide ${theme.textMuted}`}><CalendarBlank className="h-3.5 w-3.5" /> {displayDate(entry.timestamp)}</div><span className="text-xl">{mood?.name === "Happy" ? "😊" : mood?.name === "Good" ? "🙂" : mood?.name === "Okay" ? "😐" : "😔"}</span></div><h3 className={`mt-5 line-clamp-1 font-journal text-2xl ${theme.textHeading}`}>{entry.title}</h3><p className={`mt-2 line-clamp-3 min-h-[4.5rem] text-sm leading-6 ${theme.textMuted}`}>{entry.excerpt || "Nothing written yet."}</p>{entry.images.length > 0 && <div className="mt-4 flex gap-2 overflow-hidden" aria-label={`${entry.images.length} photo${entry.images.length === 1 ? "" : "s"} attached`}><div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-neutral-200/70 bg-neutral-100 dark:border-white/10 dark:bg-white/5"><img src={entry.images[0]} alt={`Photo attached to ${entry.title}`} className="h-full w-full object-cover" /></div>{entry.images.length > 1 && <span className={`self-center text-xs font-semibold ${theme.textMuted}`}>+{entry.images.length - 1}</span>}</div>}<div className="mt-5 flex items-center justify-between border-t border-neutral-200/60 pt-3 dark:border-white/10"><span className={`flex items-center gap-1.5 text-[10px] ${theme.textMuted}`}><Clock className="h-3.5 w-3.5" /> {displayTime(entry.timestamp)} · {wordCount(entry)}</span><button onClick={() => { setActiveMood(entry.mood); setEditingId(entry.id); setModalOpen(true); }} aria-label={`Edit ${entry.title}`} className="rounded-full p-2 text-neutral-400 opacity-70 transition hover:bg-[#6366F1]/10 hover:text-[#6366F1] sm:opacity-0 sm:group-hover:opacity-100"><PencilSimple className="h-4 w-4" /></button></div></article>; })}</div>}
-        </section>
-      </main>
+
+        <MobileBottomNav />
+
+        <main className="relative z-10 mx-auto -mt-14 w-full max-w-6xl space-y-6 px-5 pb-28 sm:px-10 lg:px-14 lg:pb-12">
+          <section className={`${isDarkMode ? "border-white/10 bg-[#22294a]" : "border-white bg-white"} grid gap-6 rounded-[30px] border p-6 shadow-[0_18px_40px_rgba(54,63,121,0.10)] sm:p-8 lg:grid-cols-[1.15fr_0.85fr]`} aria-labelledby="mood-prompt"><div className="text-left"><div className="flex items-start justify-between gap-4"><div><p className={`text-xs font-semibold uppercase tracking-[0.16em] ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>Start with how you feel</p><h2 id="mood-prompt" className={`mt-3 max-w-md text-3xl font-semibold leading-tight tracking-[-0.03em] ${isDarkMode ? "text-white" : "text-[#202548]"}`}>What is on your mind today?</h2></div><span className="hidden h-10 w-10 place-items-center rounded-[14px] bg-[#f0efff] text-[#5f5de8] sm:grid"><PencilSimple size={19} weight="duotone" /></span></div><div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">{moods.map((mood) => { const isActive = activeMood === mood.name; return <button key={mood.name} type="button" onClick={() => setActiveMood(mood.name)} aria-pressed={isActive} className={`relative rounded-[20px] border p-4 text-left transition-[transform,background-color,border-color] duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8] ${isActive ? "border-[#5f5de8] bg-[#f0efff]" : isDarkMode ? "border-white/10 bg-white/5" : "border-[#e7e9f1] bg-[#fafbfe]"}`}><div className="flex items-center justify-between gap-2">{mood.icon}{isActive && <span className="grid h-5 w-5 place-items-center rounded-full bg-[#5f5de8] text-white"><Check size={12} weight="bold" /></span>}</div><p className={`mt-4 text-sm font-semibold ${isActive || !isDarkMode ? "text-[#2b3155]" : "text-white"}`}>{mood.name}</p><p className="mt-1 text-[11px] leading-4 text-[#8b91a8]">{mood.note}</p></button>; })}</div><button type="button" onClick={() => openNewEntry(activeMood)} className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#5f5de8] transition-colors hover:text-[#4542c8]">Open a blank page <ArrowRight size={17} weight="bold" /></button></div><div className="relative overflow-hidden rounded-[24px] bg-[#e9e8ff] p-6 text-left"><span className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#d0cdfc]" /><span className="absolute -bottom-12 -left-8 h-32 w-32 rounded-full bg-[#c7f0e2]" /><div className="relative z-10 flex h-full flex-col justify-between gap-8"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7775b9]">Your mood buddy says</p><p className="mt-4 max-w-xs text-2xl font-semibold leading-tight tracking-[-0.03em] text-[#30335f]">“{activeMoodOption.note}. You can start with one honest line.”</p></div><div className="flex items-end justify-between gap-4"><span className="text-xs font-medium text-[#7775b9]">No perfect words needed</span><MoodBuddy mood={activeMood} /></div></div></div></section>
+
+          <section className="text-left" aria-labelledby="recent-entries"><div className="flex flex-col gap-4 px-1 sm:flex-row sm:items-end sm:justify-between"><div><p className={`text-xs font-semibold uppercase tracking-[0.16em] ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>Keep the little moments</p><h2 id="recent-entries" className={`mt-2 text-2xl font-semibold tracking-[-0.03em] ${isDarkMode ? "text-white" : "text-[#202548]"}`}>Recent entries</h2></div><label className={`flex w-full items-center gap-2 rounded-full border px-4 py-2.5 sm:w-72 ${isDarkMode ? "border-white/10 bg-white/5" : "border-white bg-white"}`}><MagnifyingGlass className={isDarkMode ? "text-white/50" : "text-[#858aa3]"} size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search entries" className={`w-full bg-transparent text-sm outline-none ${isDarkMode ? "text-white placeholder:text-white/40" : "text-[#202548] placeholder:text-[#9ba2b8]"}`} /></label></div>{loading ? <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className={`h-52 animate-pulse rounded-[24px] ${isDarkMode ? "bg-white/5" : "bg-white/70"}`} />)}</div> : filteredEntries.length === 0 ? <div className={`mt-4 rounded-[24px] border border-dashed p-12 text-center ${isDarkMode ? "border-white/10" : "border-[#cfd7e8]"}`}><Notebook className={`mx-auto h-10 w-10 ${isDarkMode ? "text-white/45" : "text-[#858aa3]"}`} /><p className={`mt-4 font-semibold ${isDarkMode ? "text-white" : "text-[#202548]"}`}>{search ? "No entries match your search." : "Your first entry is waiting here."}</p><p className={`mt-1 text-sm ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>Write a few lines about what today feels like.</p></div> : <div className="mt-4 grid gap-4 lg:grid-cols-3">{filteredEntries.map((entry, index) => { const mood = moods.find((item) => item.name === entry.mood) ?? moods[index % moods.length]; return <article key={entry.id} className={`group relative overflow-hidden rounded-[24px] border border-white/80 p-5 shadow-[0_10px_26px_rgba(54,63,121,0.06)] ${isDarkMode ? "border-white/10 bg-[#22294a]" : mood.entryTint} transition-transform duration-200 hover:-translate-y-1`}><div className="flex items-start justify-between gap-3"><span className={`text-[11px] font-medium ${isDarkMode ? "text-white/55" : "text-[#7f849b]"}`}>{displayDate(entry.timestamp)}</span><span className="grid h-11 w-11 place-items-center rounded-[13px] bg-white/75"><MoodAsset mood={(mood.name as MoodName)} size="sm" /></span></div><h3 className={`mt-5 line-clamp-1 text-xl font-semibold tracking-[-0.02em] ${isDarkMode ? "text-white" : "text-[#2c3155]"}`}>{entry.title}</h3><p className={`mt-2 line-clamp-3 min-h-[4.5rem] text-sm leading-6 ${isDarkMode ? "text-white/65" : "text-[#68708e]"}`}>{entry.excerpt || "Nothing written yet."}</p>{entry.images.length > 0 && <div className="mt-4 flex gap-2 overflow-hidden" aria-label={`${entry.images.length} photo${entry.images.length === 1 ? "" : "s"} attached`}><div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-neutral-200/70 bg-neutral-100 dark:border-white/10 dark:bg-white/5"><Image src={entry.images[0]} alt={`Photo attached to ${entry.title}`} fill unoptimized sizes="80px" className="object-cover" /></div>{entry.images.length > 1 && <span className={`self-center text-xs font-semibold ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>+{entry.images.length - 1}</span>}</div>}<div className={`mt-5 flex items-center justify-between border-t pt-3 ${isDarkMode ? "border-white/10" : "border-white/70"}`}><span className={`flex items-center gap-2 text-xs font-medium ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}><Clock size={14} /> {entry.mood} day · {wordCount(entry)}</span><button type="button" onClick={() => { setActiveMood((mood.name as MoodName)); setEditingId(entry.id); setModalOpen(true); }} aria-label={`Edit ${entry.title}`} className={`rounded-full p-2 opacity-70 transition hover:bg-[#5f5de8]/10 hover:text-[#5f5de8] sm:opacity-0 sm:group-hover:opacity-100 ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}><PencilSimple size={16} /></button></div></article>; })}</div>}</section>
+
+          <section className="grid gap-4 pb-6 lg:grid-cols-[1.3fr_0.7fr]"><div className="rounded-[24px] bg-[#dce8fb] p-6 text-left sm:p-7"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#6f7eaa]">Your writing rhythm</p><h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#26345b]">Small notes add up</h2></div><CalendarDots size={28} weight="duotone" className="text-[#5f5de8]" /></div><div className="mt-7 flex h-20 items-end gap-2">{[24, 38, 30, 52, 42, 62, 34].map((height, index) => <span key={index} className={`flex-1 rounded-t-[10px] ${index === 5 ? "bg-[#5f5de8]" : "bg-[#aabce6]"}`} style={{ height }} />)}</div><div className="mt-3 flex justify-between text-[11px] font-medium text-[#7b87ad]"><span>Mon</span><span>Today</span><span>Sun</span></div></div><div className="rounded-[24px] bg-[#2d3260] p-6 text-left text-white sm:p-7"><Sparkle size={23} weight="duotone" className="text-[#ffd76a]" /><p className="mt-6 text-2xl font-semibold leading-tight tracking-[-0.03em]">One page at a time is still progress</p><p className="mt-4 text-sm leading-6 text-white/65">Come back whenever you need a quieter place to sort through the day.</p><div className="mt-6 overflow-x-auto pb-1"><CompanionShelf mood={activeMood} /></div></div></section>
+        </main>
+      </div>
+      {savedMessage && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#2d3260] px-5 py-3 text-sm font-semibold text-white shadow-xl">{savedMessage}</div>}
+      <MoodEntryModal isOpen={modalOpen} mood={activeMoodOption} isDarkMode={isDarkMode} initialEntry={initialEntry} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
     </div>
-    {savedMessage && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#25283A] px-5 py-3 text-sm font-semibold text-white shadow-xl">{savedMessage}</div>}
-    <MoodEntryModal isOpen={modalOpen} mood={moods.find((mood) => mood.name === activeMood) ?? moods[1]} isDarkMode={isDarkMode} initialEntry={initialEntry} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
-  </div>;
+  );
 }
