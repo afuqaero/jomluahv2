@@ -396,14 +396,6 @@ export async function POST(req: Request) {
     const sessionId = typeof body.sessionId === "string" ? body.sessionId : null;
     const latestUserText = [...messages].reverse().find((message) => message.sender === "user")?.text || "";
     const safety = assessSafety(latestUserText);
-    if (safety.level !== "none") {
-      // The database stores only a coarse category and timestamps, and ignores
-      // the signal unless the student has opted in and has an active counselor.
-      const { error: signalError } = await neon.rpc("record_counselor_safety_signal", {
-        p_signal_category: safety.level === "urgent" ? "urgent_concern" : "distress_concern",
-      });
-      if (signalError) console.warn("Could not record counselor safety signal:", signalError.message);
-    }
     const retrievalPlan = planRetrieval(latestUserText);
 
     let memories: MemoryRecord[] = [];

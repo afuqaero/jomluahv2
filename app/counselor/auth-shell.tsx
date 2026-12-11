@@ -23,7 +23,7 @@ export function CounselorAuthShell({
           <div className="mx-auto w-full max-w-[760px]">
             <p className="mb-8 text-[11px] font-bold uppercase tracking-[0.28em] text-[#5146dc]">JomLuah counselor portal</p>
             <h1 className="max-w-[700px] text-[clamp(2.75rem,6.3vw,5.5rem)] font-extrabold leading-[1.02] tracking-[-0.055em] text-[#101936]">A clearer<br />view of care.</h1>
-            <p className="mt-6 max-w-[590px] text-base leading-7 text-[#56617e] sm:mt-7 sm:text-lg sm:leading-8">A private space for university counselors to view assigned students’ shared mood check-ins and offer thoughtful support.</p>
+            <p className="mt-6 max-w-[590px] text-base leading-7 text-[#56617e] sm:mt-7 sm:text-lg sm:leading-8">A private workspace for university counsellors to review student mood analytics and generate concise reports. Private chats and journals remain private.</p>
             <div className="mt-9 grid max-w-[720px] grid-cols-1 gap-5 sm:mt-16 sm:grid-cols-3 sm:gap-8">
               {([
                 [ShieldCheck, "Private by design", "Chats and journals stay private."],

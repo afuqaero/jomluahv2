@@ -56,7 +56,7 @@
 - Completed: PSM2 Chapters 1–4.
 - Completed locally: core JomLuah app, Companion AI chat, journal, memories/RAG foundation, counselor/admin portals, and client-side chat encryption implementation.
 - UAT status: conditional pass for controlled student testing. Chat, Journal, Memories, Mood Analysis, and Idea Board were exercised on desktop and mobile-sized layouts; no horizontal overflow or console errors were observed.
-- Still requiring project verification: controlled provider-quality testing, encryption migration, counselor/admin authorization tests, student mood-sharing UI, clinical review, and isolated RAG/security checks.
+- Still requiring project verification: controlled provider-quality testing, encryption migration, counsellor/admin authorization tests for analytics/report access, clinical review, and isolated RAG/security checks.
 - Security status: Next.js 16.5.1 and patched Neon/Better Auth dependencies are pushed; `npm audit --omit=dev` reports 0 vulnerabilities.
 
 ## Working rule

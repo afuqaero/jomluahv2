@@ -11,8 +11,12 @@ JomLuah acts as a digital complement to human counselling, giving students a saf
 *   **Mood analysis**: A grounding view of the user's emotional state, journal streak, and recent logs.
 *   **AI Conversational Reflection**: Real-time chat interface with an LLM that remembers past conversations and surfaces insights using a RAG (Retrieval-Augmented Generation) pipeline.
 *   **Private Journaling**: A seamless journal module that allows users to reflect on their thoughts, which can also be transitioned into an AI reflection session.
-*   **Counselor Dashboard**: Consent-gated mood trends and opt-in, privacy-preserving safety alerts for assigned students. Alerts contain a category and timing/count only, never chat text.
-*   **Admin Dashboard**: Assign one counselor per student and manage student/counselor roles, with role checks and an audit trail. Admin accounts are bootstrapped through a trusted database operation.
+*   **Counsellor Dashboard**: Numeric mood analytics for student accounts and downloadable mood-only reports. Private chats and journals are never shown.
+*   **Admin Dashboard**: Manage student and counsellor roles, with role checks and an audit trail. Admin accounts are bootstrapped through a trusted database operation.
+
+### Current counsellor scope
+
+The counsellor product is intentionally small: counsellors can view student mood analytics and generate a CSV report for a selected student. It does not include mood-sharing consent controls, counsellor/student assignments, appointments, safety-alert dashboards, counsellor chat access, or journal access. The admin portal manages roles only. Earlier migrations that created retired tables remain in the repository as database history; `neon_migrations/013_counselor_analytics_only.sql` revokes their active RPC access.
 
 ### Current student navigation
 
@@ -55,7 +59,7 @@ The agent runs by default in local development. Production uses the existing ada
 * Database operators can still see ownership, message sender, timestamps, and ciphertext size. Photos are encrypted before they reach Neon; the app does not use object storage for journal photos.
 * Chat plaintext is decrypted in the browser and sent to the application and configured LLM provider when generating replies. This protects persisted chat from database-only access, not from a compromised browser/application or the model provider. Do not describe JomLuah as fully end-to-end encrypted or zero-knowledge.
 * Applied `neon_migrations/003_client_side_chat_encryption.sql` to the JomLuah Neon production branch and verified owner-only RLS. The photo-encryption code in this change still needs deployment; existing chat and photo rows are migrated during user unlock.
-* `neon_migrations/012_counselor_safety_alerts.sql` adds student-controlled safety-alert sharing and counselor-only alert APIs. Apply it to the Neon branch before enabling the feature in a deployed app. Urgent classifier signals alert immediately; three safety signals within seven days create a recurring-distress alert. Signal history contains category and timestamp metadata only and is pruned after 30 days.
+* Counsellor access is limited to numeric mood analytics. The former mood-consent, assignment, appointment, and safety-alert paths are retired from the active application and revoked by `neon_migrations/013_counselor_analytics_only.sql`; migrations `004`, `005`, `007`, `010`, and `012` remain only as historical schema records.
 
 ---
 
@@ -105,6 +109,15 @@ For simultaneous work by different ChatGPT accounts, use separate Git worktrees 
 ---
 
 ## Development Change Log
+
+### 12 December 2026 — Counsellor scope reduced to analytics and reports
+
+* Removed the active mood-sharing consent, counsellor appointment, student/counsellor assignment, and counsellor safety-alert UI and API paths.
+* Counsellors now see a student directory, numeric mood trends, date-filtered check-ins, and a downloadable CSV report containing mood analytics only.
+* Simplified the admin portal to role management only; it no longer assigns or unassigns students.
+* Added `neon_migrations/013_counselor_analytics_only.sql`, which allows counsellor analytics for student accounts and revokes the obsolete RPC permissions. Earlier migrations remain unchanged as migration history.
+
+Entries below this point record earlier implementations and are superseded where they describe consent, assignments, appointments, or safety alerts.
 
 ### 11 December 2026 — UAT readiness and authentication security
 

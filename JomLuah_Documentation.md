@@ -8,27 +8,27 @@
 
 JomLuah is a Progressive Web Application (PWA) built to serve as an AI-powered emotional management assistant for university students, specifically tailored to the context of Pusat Kaunseling Universiti (PCU) at UTHM. The name "JomLuah" loosely translates to "let's express" in Malay — reflecting the core purpose of the app, which is to give students a safe, private, and intelligent space to express and reflect on their emotional state.
 
-The system is not a replacement for human counselling. It is a digital reflection companion that can recall a student's own saved memories and journal entries. Counselors do not see private chats or journals; they can see only assigned students' mood scores after the student explicitly consents to sharing.
+The system is not a replacement for human counselling. It is a digital reflection companion that can recall a student's own saved memories and journal entries. Counsellors do not see private chats or journals; they see numeric mood analytics for student accounts and can generate a mood-only report.
 
 The application has two sides:
 - **Student-facing:** conversational AI reflection, private journaling, mood tracking, personal insights, memory of past entries
-- **Counselor-facing (current implementation):** consent-gated morning/evening mood scores for assigned students only
-- **Admin-facing (current implementation):** counselor role and student-assignment management
+- **Counsellor-facing (current implementation):** morning/evening numeric mood scores, trends, and downloadable reports for selected student accounts
+- **Admin-facing (current implementation):** counsellor and student role management only
 
 The primary student destinations are `/moodanalysis` (Mood), `/chat` (Chat / Companion AI), `/journal` (Journal), `/ideaboard` (Ideas / Idea Board), and `/memories` (Memory / throwback timeline). Journal writing, mood analysis, Idea Board, and the throwback timeline are intentionally separate pages. Saved-memory management is part of the Companion AI User personalisation modal, not a separate destination.
 
-### Current student mood-analysis implementation and privacy boundary (10 December 2026)
+### Current student mood-analysis implementation and privacy boundary (12 December 2026)
 
 The counselor and admin dashboards are separate from the student-facing mood-analysis page. The student mood-analysis route is `/moodanalysis`; `/dashboard` is no longer the student route name.
 
-- Counselors can view only date, check-in period, and numeric mood score for students assigned to them, and only for check-ins submitted after that student's explicit mood-sharing consent.
-- Admins can assign a student to one counselor and grant/revoke counselor roles. Admin access does not include mood check-ins, journals, or conversations. Role and assignment changes are recorded in an audit table.
-- Student mood sharing is opt-in and defaults off. Existing journal mood fields are private and are not copied into the shared check-in table.
+- Counsellors can view only date, check-in period, and numeric mood score for student accounts selected in the counsellor workspace. They can download the same numeric data as a report.
+- Admins grant or revoke counsellor roles. Admin access does not include mood check-ins, journals, or conversations. Role changes are recorded in an audit table.
+- Mood sharing is not a separate user setting in the current product. Existing journal mood fields remain private and are not copied into the mood check-in table.
 - Chat content, journal text/photos, free-text check-in notes, and AI-inferred topics are not exposed in these dashboards. There is no free-text field in the shared check-in schema.
-- The current counselor and admin screens are implemented at `/counselor` and `/admin`. Migration `neon_migrations/004_counselor_mood_sharing.sql` has been validated on a development branch and applied to the `JomLuah` Neon production branch. Verification confirmed four RLS-enabled tables, eight dashboard functions, five mood-sharing policies, and the `admin` role value. The mood check-in table is currently empty.
-- APIs for submitting mood scores and managing consent are ready for later student UI integration. The student dashboard currently has no new check-in or consent controls, so counselor charts remain empty until that UI is built.
+- The current counsellor and admin screens are implemented at `/counselor` and `/admin`. Migration `neon_migrations/013_counselor_analytics_only.sql` is the active scope migration; it revokes obsolete consent, assignment, appointment, and safety-alert RPC access while retaining earlier migrations as history.
+- The counsellor report contains only numeric mood analytics. Chat content, journal text/photos, free-text check-in notes, and AI-inferred topics are not exposed.
 
-Earlier sections describing AI session reports, keyword alerts, or sharing existing journal moods are proposed product concepts, not features implemented by these dashboards. Any later safety-alert feature requires a separately reviewed consent, privacy, and escalation design; counselor access to private chat remains out of scope.
+Earlier sections describing AI session reports, keyword alerts, consent controls, appointments, assignments, or sharing existing journal moods are proposed or retired product concepts, not current capabilities. Counsellor access to private chat and journal content remains out of scope.
 
 ---
 

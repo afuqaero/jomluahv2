@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   });
   if (error) {
     const message = error.message || "Mood check-ins could not be loaded.";
-    const forbidden = /access required|not assigned|not enabled/i.test(message);
+    const forbidden = /access required|counselor/i.test(message);
     return NextResponse.json({ error: message }, { status: forbidden ? 403 : 500, headers });
   }
   return NextResponse.json({ checkins: data ?? [] }, { headers });

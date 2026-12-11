@@ -38,7 +38,6 @@ import {
 import { upsertBotFallback } from "../lib/chatFallback";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import PersonalizationModal from "../components/PersonalizationModal";
-import SafetyAlertSharing from "../components/SafetyAlertSharing";
 
 type Message = {
   id: string;
@@ -1565,7 +1564,6 @@ export default function ChatPage() {
                 <button type="button" onClick={() => { setStoppedNotice(""); inputRef.current?.focus(); }} className="font-semibold text-[#635bdf] hover:underline">Try again</button>
               </div>
             )}
-            <SafetyAlertSharing />
           </div>
 
         </main>

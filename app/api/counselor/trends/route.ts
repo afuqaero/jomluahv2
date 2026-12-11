@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createRouteNeonClient } from "../../../lib/serverNeon";
 
 const headers = { "Cache-Control": "private, no-store" };
-type SharedStudent = { student_id: string; mood_sharing_enabled: boolean };
+type Student = { student_id: string };
 type Checkin = { checkin_date: string; mood_score: number };
 
 export async function GET(request: Request) {
@@ -13,8 +13,8 @@ export async function GET(request: Request) {
   const requested = Number(new URL(request.url).searchParams.get("months") || 6);
   if (![3, 6, 12].includes(requested)) return NextResponse.json({ error: "Invalid date range." }, { status: 400, headers });
 
-  const { data: roster, error: rosterError } = await db.rpc("counselor_list_assigned_students", {});
-  if (rosterError) return NextResponse.json({ error: "Counselor access could not be verified." }, { status: 403, headers });
+  const { data: roster, error: rosterError } = await db.rpc("counselor_list_students", {});
+  if (rosterError) return NextResponse.json({ error: "Counsellor access could not be verified." }, { status: 403, headers });
 
   const now = new Date();
   const months = Array.from({ length: requested }, (_, index) => {
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   });
   const from = `${months[0].month}-01`;
   const to = new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 0)).toISOString().slice(0, 10);
-  const shared = ((roster ?? []) as SharedStudent[]).filter((student) => student.mood_sharing_enabled);
+  const students = (roster ?? []) as Student[];
   const ranges: { from: string; to: string }[] = [];
   let cursor = new Date(`${from}T00:00:00Z`);
   const last = new Date(`${to}T00:00:00Z`);
@@ -34,15 +34,15 @@ export async function GET(request: Request) {
   }
 
   const results: Checkin[][] = [];
-  for (let index = 0; index < shared.length; index += 5) {
-    const batch = await Promise.all(shared.slice(index, index + 5).map(async (student) => {
+  for (let index = 0; index < students.length; index += 5) {
+    const batch = await Promise.all(students.slice(index, index + 5).map(async (student) => {
       const chunks = await Promise.all(ranges.map((range) => db.rpc("counselor_get_mood_checkins", {
         p_student_id: student.student_id, p_from: range.from, p_to: range.to,
       })));
-      if (chunks.some((chunk) => chunk.error)) throw new Error("Shared mood trends could not be loaded.");
+      if (chunks.some((chunk) => chunk.error)) throw new Error("Mood trends could not be loaded.");
       return chunks.flatMap((chunk) => (chunk.data ?? []) as Checkin[]);
     })).catch(() => null);
-    if (!batch) return NextResponse.json({ error: "Shared mood trends could not be loaded." }, { status: 500, headers });
+    if (!batch) return NextResponse.json({ error: "Mood trends could not be loaded." }, { status: 500, headers });
     results.push(...batch);
   }
 

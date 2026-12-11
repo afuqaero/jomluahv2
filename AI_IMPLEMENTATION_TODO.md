@@ -46,7 +46,7 @@ Evidence for the isolated agent run is in `test-results/jomluah-security/live-ag
 ### 3. Complete privacy and staff checks
 
 - [ ] Deploy and verify client-side chat/photo encryption with a test account, including unlock and migration of existing records.
-- [ ] Test counselor/admin sign-in, role assignment, student assignment, consent filtering, and cross-user access denial with test identities.
+- [ ] Test counsellor/admin sign-in, counsellor-only student mood analytics, report download, role changes, and cross-user access denial with test identities. Do not add tests for retired assignment, appointment, or consent workflows.
 - [ ] Have UTHM counselors review urgent-risk phrases, escalation wording, and local support information. Automated tests are not clinical validation.
 
 ## Later product and engineering backlog

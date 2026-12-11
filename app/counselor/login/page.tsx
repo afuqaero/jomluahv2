@@ -91,7 +91,7 @@ export default function CounselorLoginPage() {
       <Link href="/counselor/register" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[#6366F1] px-5 text-sm font-bold text-[#4F46E5] transition hover:bg-[#f5f5ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5]">
         Register as a counselor
       </Link>
-      <p className="mt-5 text-center text-xs leading-5 text-[#68708b]">You can view only students assigned to you who have chosen to share their mood check-ins. Private chats and journals remain private.</p>
+      <p className="mt-5 text-center text-xs leading-5 text-[#68708b]">You can view numeric mood analytics and generate reports for student accounts. Private chats and journals remain private.</p>
       {pendingApproval && <CounselorAuthNotice onClose={() => setPendingApproval(false)} />}
     </CounselorAuthShell>
   );
