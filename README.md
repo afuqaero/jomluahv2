@@ -88,6 +88,11 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Companion AI sidebar motion
+
+* Added a smooth eased transition for the desktop conversation-history sidebar when it expands and collapses.
+* Added slide/fade entrance and matching exit timing for the mobile conversation-history drawer and its backdrop.
+
 ### 11 December 2026 — Mobile content simplification
 
 * Removed the duplicate top logout shortcut from mobile Companion AI; logout remains available in its sidebar.

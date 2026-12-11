@@ -69,6 +69,16 @@ test("mobile conversation rows support long-press actions", () => {
   assert.match(chatSource, /500\);/);
 });
 
+test("chat sidebar transitions are animated", () => {
+  const globalCssSource = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(chatSource, /chat-shell-grid/);
+  assert.match(chatSource, /animate-chat-history-in/);
+  assert.match(chatSource, /animate-backdrop-fade/);
+  assert.match(chatSource, /duration-280/);
+  assert.match(globalCssSource, /\.chat-shell-grid\.is-collapsed/);
+  assert.match(globalCssSource, /\.animate-chat-history-in/);
+});
+
 test("obsolete settings route is not linked from the app", () => {
   assert.doesNotMatch(moodAnalysisSource, /href="\/settings"/);
 });

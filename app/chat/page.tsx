@@ -1286,7 +1286,7 @@ export default function ChatPage() {
 
   return (
     <div className="h-dvh overflow-clip bg-[#fbfbfd] font-sans antialiased">
-      <div className={`grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] transition-[grid-template-columns] duration-300 ease-out ${isConversationSidebarCollapsed ? "lg:grid-cols-[84px_0_minmax(0,1fr)]" : "lg:grid-cols-[84px_360px_minmax(0,1fr)]"}`}>
+      <div className={`chat-shell-grid grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] ${isConversationSidebarCollapsed ? "is-collapsed" : ""}`}>
       <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} hideHomeLogo />
 
       <aside className={`hidden min-h-0 border-r bg-white transition-[opacity,padding] duration-200 ease-out lg:block ${isConversationSidebarCollapsed ? "pointer-events-none overflow-hidden p-0 opacity-0" : "overflow-y-auto p-6 opacity-100"}`} style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
@@ -1565,9 +1565,9 @@ export default function ChatPage() {
 
         {/* Mobile: the same history becomes an accessible slide-over. */}
         {(isHistoryOpen || isHistoryClosing) && (
-          <div className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-220 ${isHistoryClosing ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+          <div className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-280 ${isHistoryClosing ? "pointer-events-none opacity-0" : "animate-backdrop-fade opacity-100"}`}>
             <button onClick={closeHistory} className="absolute inset-0 h-full w-full bg-black/30 backdrop-blur-xs" aria-label="Close conversation history" />
-            <aside id="conversation-history-mobile" className={`absolute bottom-0 left-0 top-0 flex w-84 max-w-[88vw] flex-col overflow-hidden rounded-r-[28px] bg-white shadow-[18px_0_40px_rgba(39,41,54,0.18)] transition-[transform,opacity] duration-220 ease-out ${isHistoryClosing ? "-translate-x-full opacity-0" : "translate-x-0 opacity-100"}`} aria-label="Conversation history">
+            <aside id="conversation-history-mobile" className={`absolute bottom-0 left-0 top-0 flex w-84 max-w-[88vw] flex-col overflow-hidden rounded-r-[28px] bg-white shadow-[18px_0_40px_rgba(39,41,54,0.18)] transition-[transform,opacity] duration-280 ease-out ${isHistoryClosing ? "-translate-x-full opacity-0" : "animate-chat-history-in translate-x-0 opacity-100"}`} aria-label="Conversation history">
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <div className="mb-2 flex justify-end">
                   <button onClick={closeHistory} className={`rounded-md p-2 text-[#777887] transition-transform duration-200 hover:rotate-90 hover:bg-[#f7f6ff] ${isHistoryClosing ? "rotate-90" : ""}`} aria-label="Close conversation history">
