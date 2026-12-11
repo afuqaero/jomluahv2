@@ -149,12 +149,15 @@ export default function ChatPage() {
   const [isConversationSearchOpen, setIsConversationSearchOpen] = useState(false);
   const [isPersonalizationOpen, setIsPersonalizationOpen] = useState(false);
   const [conversationSearch, setConversationSearch] = useState("");
+  const [mobileChatMenu, setMobileChatMenu] = useState<RecentChat | null>(null);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
   const stopRequestedRef = useRef(false);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
 
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
   const [pinnedChatIds, setPinnedChatIds] = useState<string[]>([]);
@@ -380,6 +383,32 @@ export default function ChatPage() {
   const startRenameChat = (chat: { id: string; title: string }) => {
     setEditingChatId(chat.id);
     setEditingChatTitle(chat.title);
+  };
+
+  const clearChatLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const startChatLongPress = (chat: RecentChat) => {
+    clearChatLongPress();
+    longPressTriggeredRef.current = false;
+    if (typeof window === "undefined" || !window.matchMedia("(min-width: 1024px)").matches) {
+      longPressTimerRef.current = window.setTimeout(() => {
+        longPressTriggeredRef.current = true;
+        setMobileChatMenu(chat);
+      }, 500);
+    }
+  };
+
+  const handleChatRowClick = (chat: RecentChat) => {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
+    handleLoadChat(chat.id);
   };
 
   const cancelRenameChat = () => {
@@ -1075,7 +1104,11 @@ export default function ChatPage() {
                 <button onClick={cancelRenameChat} aria-label="Cancel renaming conversation" className="rounded-full p-1.5 text-neutral-500 hover:bg-black/5"><XCircle size={16} weight="bold" /></button>
               </div>
             ) : <button
-              onClick={() => handleLoadChat(chat.id)}
+              onClick={() => handleChatRowClick(chat)}
+              onPointerDown={() => startChatLongPress(chat)}
+              onPointerUp={clearChatLongPress}
+              onPointerCancel={clearChatLongPress}
+              onContextMenu={(event) => event.preventDefault()}
               aria-current={currentSessionId === chat.id ? "page" : undefined}
               className={`w-full min-h-15 text-left p-3 pr-10 rounded-2xl border transition duration-300 flex flex-col gap-1 shadow-sm ${
                 currentSessionId === chat.id
@@ -1183,7 +1216,7 @@ export default function ChatPage() {
             {editingChatId === chat.id ? (
               <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
             ) : (
-              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 flex-1 line-clamp-2 text-left text-sm leading-5 ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
+              <button type="button" onClick={() => handleChatRowClick(chat)} onPointerDown={() => startChatLongPress(chat)} onPointerUp={clearChatLongPress} onPointerCancel={clearChatLongPress} onContextMenu={(event) => event.preventDefault()} className={`min-w-0 flex-1 touch-pan-y select-none line-clamp-2 text-left text-sm leading-5 ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
             )}
             <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               {editingChatId === chat.id ? (
@@ -1210,7 +1243,7 @@ export default function ChatPage() {
             {editingChatId === chat.id ? (
               <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
             ) : (
-              <button type="button" onClick={() => handleLoadChat(chat.id)} className={`min-w-0 flex-1 line-clamp-2 text-left text-sm leading-5 ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
+              <button type="button" onClick={() => handleChatRowClick(chat)} onPointerDown={() => startChatLongPress(chat)} onPointerUp={clearChatLongPress} onPointerCancel={clearChatLongPress} onContextMenu={(event) => event.preventDefault()} className={`min-w-0 flex-1 touch-pan-y select-none line-clamp-2 text-left text-sm leading-5 ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
             )}
             <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               {editingChatId === chat.id ? (
@@ -1551,6 +1584,28 @@ export default function ChatPage() {
                 </button>
               </div>
             </aside>
+          </div>
+        )}
+
+        {mobileChatMenu && (
+          <div className="lg:hidden fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label={`Actions for ${mobileChatMenu.title}`}>
+            <button type="button" onClick={() => setMobileChatMenu(null)} className="absolute inset-0 h-full w-full bg-black/35 backdrop-blur-xs" aria-label="Close conversation actions" />
+            <div className="absolute bottom-0 left-0 right-0 rounded-t-[28px] bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-16px_40px_rgba(39,41,54,0.2)] animate-slide-in-up">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#d9d8e2]" aria-hidden="true" />
+              <p className="truncate px-2 pb-2 text-sm font-semibold text-[#252635]">{mobileChatMenu.title}</p>
+              <button type="button" onClick={() => { togglePinChat(mobileChatMenu.id); setMobileChatMenu(null); }} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-medium text-[#4f5060] transition-colors hover:bg-[#f7f6ff]">
+                <PushPin size={19} weight={pinnedChatIds.includes(mobileChatMenu.id) ? "fill" : "regular"} className="text-[#635bdf]" />
+                {pinnedChatIds.includes(mobileChatMenu.id) ? "Unpin conversation" : "Pin conversation"}
+              </button>
+              <button type="button" onClick={() => { startRenameChat(mobileChatMenu); setMobileChatMenu(null); }} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-medium text-[#4f5060] transition-colors hover:bg-[#f7f6ff]">
+                <PencilSimple size={19} className="text-[#635bdf]" />
+                Rename conversation
+              </button>
+              <button type="button" onClick={() => { const chat = mobileChatMenu; setMobileChatMenu(null); if (window.confirm(`Delete chat \"${chat.title}\"?`)) void handleDeleteChat(chat.id); }} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-medium text-rose-500 transition-colors hover:bg-rose-50">
+                <Trash size={19} className="text-rose-500" />
+                Delete conversation
+              </button>
+            </div>
           </div>
         )}
 

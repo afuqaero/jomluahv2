@@ -88,6 +88,12 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Mobile conversation actions
+
+* Added long-press support to mobile conversation rows.
+* Added a mobile action sheet for Pin/Unpin, Rename, and Delete conversation actions.
+* Preserved normal tap-to-open behavior and the existing desktop hover actions.
+
 ### 11 December 2026 — Student logout and mobile spacing
 
 * Added a consistent mobile Logout action at the top of each student page and kept the chat drawer logout action at the bottom.

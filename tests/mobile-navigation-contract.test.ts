@@ -54,6 +54,15 @@ test("mobile chat composer has a safe viewport inset", () => {
   assert.match(chatSource, /w-full shrink-0 px-4 pb-24 pt-4 sm:px-5 sm:pt-5 lg:px-0/);
 });
 
+test("mobile conversation rows support long-press actions", () => {
+  assert.match(chatSource, /mobileChatMenu/);
+  assert.match(chatSource, /onPointerDown=\{\(\) => startChatLongPress\(chat\)\}/);
+  assert.match(chatSource, /Pin conversation/);
+  assert.match(chatSource, /Rename conversation/);
+  assert.match(chatSource, /Delete conversation/);
+  assert.match(chatSource, /500\);/);
+});
+
 test("obsolete settings route is not linked from the app", () => {
   assert.doesNotMatch(moodAnalysisSource, /href="\/settings"/);
 });
