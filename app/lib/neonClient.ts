@@ -39,11 +39,41 @@ function getDataApiUrl(baseUrl: string) {
   return url.toString();
 }
 
+function isJwtToken(token: string | null): token is string {
+  const segments = token?.split(".") ?? [];
+  return segments.length === 3 && segments.every(Boolean);
+}
+
+async function fetchBrowserAuthJwt() {
+  if (typeof window === "undefined") return null;
+
+  try {
+    // The proxy's cached session response contains Better Auth's opaque
+    // session id. Bypass that cache so Neon Auth returns the Data API JWT in
+    // the set-auth-jwt response header.
+    const response = await fetch(`${window.location.origin}/api/auth/get-session?disableCookieCache=true`, {
+      cache: "no-store",
+      credentials: "include",
+    });
+    if (!response.ok) return null;
+    const jwt = response.headers.get("set-auth-jwt")?.trim() ?? null;
+    return isJwtToken(jwt) ? jwt : null;
+  } catch {
+    return null;
+  }
+}
+
 async function getAccessToken() {
-  // Use the SDK's single source of truth for the Neon Auth JWT. Reading the
-  // session endpoint manually can return session metadata without the JWT,
-  // which makes Data API requests fail with AuthRequiredError.
-  return authRuntime.getJWTToken();
+  // Prefer the SDK token when it is already a real JWT. A cached get-session
+  // response can otherwise expose the opaque session id, which the Data API
+  // rejects with "not a valid JWT encoding".
+  try {
+    const sdkToken = await authRuntime.getJWTToken();
+    if (isJwtToken(sdkToken)) return sdkToken;
+  } catch {
+    // Fall through to a fresh session request below.
+  }
+  return fetchBrowserAuthJwt();
 }
 
 const dataClient = createClient({
