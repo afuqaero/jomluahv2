@@ -11,7 +11,7 @@ JomLuah acts as a digital complement to human counselling, giving students a saf
 *   **Mood analysis**: A grounding view of the user's emotional state, journal streak, and recent logs.
 *   **AI Conversational Reflection**: Real-time chat interface with an LLM that remembers past conversations and surfaces insights using a RAG (Retrieval-Augmented Generation) pipeline.
 *   **Private Journaling**: A seamless journal module that allows users to reflect on their thoughts, which can also be transitioned into an AI reflection session.
-*   **Counselor Dashboard**: A consent-gated view of morning/evening mood scores for students assigned to that counselor. It does not expose chat, journal, notes, or AI-generated conversation analysis.
+*   **Counselor Dashboard**: Consent-gated mood trends and opt-in, privacy-preserving safety alerts for assigned students. Alerts contain a category and timing/count only, never chat text.
 *   **Admin Dashboard**: Assign one counselor per student and manage student/counselor roles, with role checks and an audit trail. Admin accounts are bootstrapped through a trusted database operation.
 
 ### Current student navigation
@@ -55,6 +55,7 @@ The agent runs by default in local development. Production uses the existing ada
 * Database operators can still see ownership, message sender, timestamps, and ciphertext size. Photos are encrypted before they reach Neon; the app does not use object storage for journal photos.
 * Chat plaintext is decrypted in the browser and sent to the application and configured LLM provider when generating replies. This protects persisted chat from database-only access, not from a compromised browser/application or the model provider. Do not describe JomLuah as fully end-to-end encrypted or zero-knowledge.
 * Applied `neon_migrations/003_client_side_chat_encryption.sql` to the JomLuah Neon production branch and verified owner-only RLS. The photo-encryption code in this change still needs deployment; existing chat and photo rows are migrated during user unlock.
+* `neon_migrations/012_counselor_safety_alerts.sql` adds student-controlled safety-alert sharing and counselor-only alert APIs. Apply it to the Neon branch before enabling the feature in a deployed app. Urgent classifier signals alert immediately; three safety signals within seven days create a recurring-distress alert. Signal history contains category and timestamp metadata only and is pruned after 30 days.
 
 ---
 
