@@ -154,7 +154,8 @@ in RLS-protected tables. No raw prompt text is written to `llm_events`.
 
 ### 5.7 Backend APIs and Mobile/PWA Readiness (Implemented)
 Authenticated `/api/memories` endpoints provide server-side list, create, update,
-reactivate, and permanent-delete operations for future settings UI. `/api/ai/preferences`
+reactivate, and permanent-delete operations used by the Companion AI User personalisation
+modal. `/api/ai/preferences`
 controls cross-chat memory and journal retrieval. `/api/ai/backfill` generates missing
 embeddings in bounded, repeatable batches.
 

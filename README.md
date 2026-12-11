@@ -14,6 +14,20 @@ JomLuah acts as a digital complement to human counselling, giving students a saf
 *   **Counselor Dashboard**: A consent-gated view of morning/evening mood scores for students assigned to that counselor. It does not expose chat, journal, notes, or AI-generated conversation analysis.
 *   **Admin Dashboard**: Assign one counselor per student and manage student/counselor roles, with role checks and an audit trail. Admin accounts are bootstrapped through a trusted database operation.
 
+### Current student navigation
+
+The authenticated student workspace has five primary destinations. The short mobile labels map to the same pages as the desktop navigation:
+
+| Label | Route | Purpose |
+|---|---|---|
+| Mood | `/moodanalysis` | Mood trends, check-ins, streaks, and personal insights |
+| Chat | `/chat` | Companion AI conversations, history, and User personalisation |
+| Journal | `/journal` | Private journal entries and folders |
+| Ideas | `/ideaboard` | Idea Board notebooks and ideas |
+| Memory | `/memories` | Throwback and journal timeline |
+
+Saved-memory management is not a separate student page. It is available inside the Companion AI **User personalisation** modal. The old standalone settings and saved-memory manager routes are removed.
+
 ---
 
 ## 🛠️ Tech Stack
@@ -169,9 +183,9 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 * Users can review saved memories, add a new memory, edit an existing memory, or delete one.
 * Added a memory on/off switch so users can control whether Companion AI uses saved memories.
 * Kept the existing RAG flow: each memory is embedded when saved, then only relevant memories are ranked and provided to the AI for a reply.
-* Kept `/memories` as the original throwback and journal timeline, with a link to the new manager.
+* Kept `/memories` as the original throwback and journal timeline; saved-memory controls are accessed from the Companion AI User personalisation modal.
 * Added a strict response boundary so ordinary questions do not trigger memory-related explanations.
-* Added **Personalization** under the Companion AI conversation sidebar so the saved-memory manager is reachable from the chat workspace.
+* Added **User personalisation** under the Companion AI conversation sidebar so saved-memory controls are reachable from the chat workspace.
 * Refined the page into clear **About you** and **Response preferences** subsections, replaced the duplicate clock icon with a book icon, and updated placeholders to use fictional examples.
 
 ### 9 December 2026 — Direct DeepSeek chat provider

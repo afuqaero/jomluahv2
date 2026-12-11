@@ -15,7 +15,7 @@ The application has two sides:
 - **Counselor-facing (current implementation):** consent-gated morning/evening mood scores for assigned students only
 - **Admin-facing (current implementation):** counselor role and student-assignment management
 
-The primary student destinations are `/chat` (Companion AI), `/journal` (journal writing), `/memories` (saved/throwback memories), `/moodanalysis` (mood trends and personal insights), and `/ideaboard` (Idea Board). Journal writing, mood analysis, and Idea Board are intentionally separate pages.
+The primary student destinations are `/moodanalysis` (Mood), `/chat` (Chat / Companion AI), `/journal` (Journal), `/ideaboard` (Ideas / Idea Board), and `/memories` (Memory / throwback timeline). Journal writing, mood analysis, Idea Board, and the throwback timeline are intentionally separate pages. Saved-memory management is part of the Companion AI User personalisation modal, not a separate destination.
 
 ### Current student mood-analysis implementation and privacy boundary (10 December 2026)
 
