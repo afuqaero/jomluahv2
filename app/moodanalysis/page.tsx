@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -190,6 +190,8 @@ export default function StudentDashboard() {
   const [quotesList, setQuotesList] = useState<{ text: string; author: string }[]>(dailyQuotes);
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<number | string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitInFlightRef = useRef(false);
   const [modalReadOnly, setModalReadOnly] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
@@ -483,11 +485,15 @@ export default function StudentDashboard() {
   };
 
   const handleMoodSubmit = async (entry: MoodEntryPayload, action: "save" | "continue") => {
-    const title = entry.title.trim() || `Feeling ${entry.mood}`;
+    if (submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
+    setIsSubmitting(true);
+    try {
+      const title = entry.title.trim() || `Feeling ${entry.mood}`;
 
-    if (user) {
-      const encryptedImages = await encryptJournalImages(user.id, entry.images);
-      if (editingEntryId !== null) {
+      if (user) {
+        const encryptedImages = await encryptJournalImages(user.id, entry.images);
+        if (editingEntryId !== null) {
         const { error } = await neon
           .from("journal_entries")
           .update({
@@ -520,21 +526,21 @@ export default function StudentDashboard() {
             router.push(`/chat?entryId=${editingEntryId}`);
           }
         }
-      } else {
-        const { data, error } = await neon
-          .from("journal_entries")
-          .insert({
-            user_id: user.id,
-            timestamp: new Date(selectedTimestamp || entry.timestamp).toISOString(),
-            title,
-            mood: entry.mood,
-            excerpt: entry.description.trim() || "No additional notes for this entry.",
-            tags: entry.tags,
-            images: encryptedImages,
-            favorite: false,
-          })
-          .select()
-          .single();
+        } else {
+          const { data, error } = await neon
+            .from("journal_entries")
+            .insert({
+              user_id: user.id,
+              timestamp: new Date(selectedTimestamp || entry.timestamp).toISOString(),
+              title,
+              mood: entry.mood,
+              excerpt: entry.description.trim() || "No additional notes for this entry.",
+              tags: entry.tags,
+              images: encryptedImages,
+              favorite: false,
+            })
+            .select()
+            .single();
 
         if (!error && data) {
           const newEntry: JournalEntry = {
@@ -553,9 +559,9 @@ export default function StudentDashboard() {
             router.push(`/chat?entryId=${data.id}`);
           }
         }
-      }
-    } else {
-      if (editingEntryId !== null) {
+        }
+      } else {
+        if (editingEntryId !== null) {
         setRecentEntries((prev) =>
           prev.map((existing) =>
             existing.id === editingEntryId
@@ -571,29 +577,35 @@ export default function StudentDashboard() {
               : existing
           )
         );
-      } else {
-        const newEntry: JournalEntry = {
-          id: Date.now(),
-          timestamp: selectedTimestamp || entry.timestamp,
-          title,
-          mood: entry.mood,
-          excerpt: entry.description.trim() || "No additional notes for this entry.",
-          tags: entry.tags,
-          favorite: false,
-          isNew: true,
-          images: entry.images,
-        };
-        setRecentEntries((prev) => [newEntry, ...prev]);
-        if (action === "continue") {
-          router.push(`/chat?mood=${entry.mood}&desc=${encodeURIComponent(entry.description)}`);
+        } else {
+          const newEntry: JournalEntry = {
+            id: Date.now(),
+            timestamp: selectedTimestamp || entry.timestamp,
+            title,
+            mood: entry.mood,
+            excerpt: entry.description.trim() || "No additional notes for this entry.",
+            tags: entry.tags,
+            favorite: false,
+            isNew: true,
+            images: entry.images,
+          };
+          setRecentEntries((prev) => [newEntry, ...prev]);
+          if (action === "continue") {
+            router.push(`/chat?mood=${entry.mood}&desc=${encodeURIComponent(entry.description)}`);
+          }
         }
       }
-    }
 
-    setMoodModalOpen(false);
-    setEditingEntryId(null);
-    setSelectedTimestamp(null);
-    if (action === "save") setSavedToast(`"${title}" saved`);
+      setMoodModalOpen(false);
+      setEditingEntryId(null);
+      setSelectedTimestamp(null);
+      if (action === "save") setSavedToast(`"${title}" saved`);
+    } catch (error) {
+      console.error("Failed to save mood entry:", error);
+    } finally {
+      submitInFlightRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   const handleDeleteEntry = async () => {
@@ -989,7 +1001,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* Modal & Toast */}
-        <MoodEntryModal isOpen={moodModalOpen} mood={activeMoodObj} isDarkMode={isDarkMode} initialEntry={modalInitialEntry} isReadOnly={modalReadOnly} onClose={() => { setMoodModalOpen(false); setEditingEntryId(null); setSelectedTimestamp(null); }} onSubmit={handleMoodSubmit} onDelete={handleDeleteEntry} />
+        <MoodEntryModal isOpen={moodModalOpen} mood={activeMoodObj} isDarkMode={isDarkMode} initialEntry={modalInitialEntry} isReadOnly={modalReadOnly} isSubmitting={isSubmitting} onClose={() => { setMoodModalOpen(false); setEditingEntryId(null); setSelectedTimestamp(null); }} onSubmit={handleMoodSubmit} onDelete={handleDeleteEntry} />
         {savedToast && (
           <div role="status" className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 px-5 py-3 rounded-full shadow-2xl animate-toast-in ${isDarkMode ? "bg-white text-stone-950" : "bg-[#1a202c] text-white"}`}>
             <CheckCircle weight="fill" className="w-4 h-4 text-emerald-500" />
@@ -1129,6 +1141,7 @@ export default function StudentDashboard() {
           isDarkMode={isDarkMode}
           initialEntry={modalInitialEntry}
           isReadOnly={modalReadOnly}
+          isSubmitting={isSubmitting}
           onClose={() => { setMoodModalOpen(false); setEditingEntryId(null); setSelectedTimestamp(null); }}
           onSubmit={handleMoodSubmit}
           onDelete={handleDeleteEntry}
@@ -1580,6 +1593,7 @@ export default function StudentDashboard() {
         isDarkMode={isDarkMode}
         initialEntry={modalInitialEntry}
         isReadOnly={modalReadOnly}
+        isSubmitting={isSubmitting}
         onClose={() => {
           setMoodModalOpen(false);
           setEditingEntryId(null);

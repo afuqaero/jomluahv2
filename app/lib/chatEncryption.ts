@@ -397,20 +397,25 @@ async function hasProtectedUserData(userId: string) {
   return Boolean(encryptedSession.data?.length || encryptedSummary.data?.length || encryptedMessage.data?.length);
 }
 
-export async function unlockAndMigrateChat(userId: string, password: string, rememberDevice = true) {
+async function prepareChatKey(userId: string, password: string, rememberDevice = true) {
   if (!password) throw new Error("Enter your account password to unlock encrypted chats.");
   const key = await createOrLoadKey(userId, password);
   keyCache.set(userId, key);
-  try {
-    await migrateUnlockedUserData(userId, key);
-  } catch (error) {
-    console.warn("Protected-data migration was incomplete; retaining the authenticated key:", error);
-  }
   try {
     if (rememberDevice) await saveDeviceKey(userId, key);
     else await deleteDeviceKey(userId);
   } catch {
     // The in-memory key still lets the current session work if IndexedDB is unavailable.
+  }
+  return key;
+}
+
+export async function unlockAndMigrateChat(userId: string, password: string, rememberDevice = true) {
+  const key = await prepareChatKey(userId, password, rememberDevice);
+  try {
+    await migrateUnlockedUserData(userId, key);
+  } catch (error) {
+    console.warn("Protected-data migration was incomplete; retaining the authenticated key:", error);
   }
 }
 
@@ -422,7 +427,10 @@ export async function unlockAndMigrateChat(userId: string, password: string, rem
  */
 export async function unlockChatForLogin(userId: string, password: string, rememberDevice = true) {
   try {
-    await unlockAndMigrateChat(userId, password, rememberDevice);
+    // Login should not wait for every legacy chat and photo row to be
+    // re-encrypted. The key is authenticated and persisted here; protected
+    // pages can finish migration after the user has entered the app.
+    await prepareChatKey(userId, password, rememberDevice);
     return;
   } catch (passwordError) {
     try {

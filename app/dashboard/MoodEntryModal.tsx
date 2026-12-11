@@ -50,12 +50,13 @@ interface MoodEntryModalProps {
   isDarkMode: boolean;
   initialEntry?: ModalInitialEntry | null;
   isReadOnly?: boolean;
+  isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (entry: MoodEntryPayload, action: "save" | "continue") => void;
   onDelete?: () => void;
 }
 
-export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry, isReadOnly = false, onClose, onSubmit, onDelete }: MoodEntryModalProps) {
+export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry, isReadOnly = false, isSubmitting = false, onClose, onSubmit, onDelete }: MoodEntryModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -720,18 +721,20 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
             <div className="mt-6 flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => onSubmit(payload(), "save")}
-                className={`flex-1 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition duration-300 shadow-md hover:scale-[1.02] ${
+                className={`flex-1 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition duration-300 shadow-md hover:scale-[1.02] disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100 ${
                   isDarkMode ? "bg-white hover:bg-neutral-100 text-stone-950" : "bg-[#6366F1] hover:bg-[#4F46E5] text-white"
                 }`}
               >
-                <FloppyDisk weight="bold" className="w-4 h-4" /> {isEditing ? "Save Changes" : "Save Mood"}
+                <FloppyDisk weight="bold" className="w-4 h-4" /> {isSubmitting ? "Saving..." : isEditing ? "Save Changes" : "Save Mood"}
               </button>
               {!isEditing && (
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => onSubmit(payload(), "continue")}
-                  className={`flex-1 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full border transition duration-300 hover:scale-[1.02] cursor-pointer ${
+                  className={`flex-1 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full border transition duration-300 hover:scale-[1.02] cursor-pointer disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100 ${
                     isDarkMode ? "border-white/10 hover:bg-white/5 text-white" : "border-neutral-200 hover:bg-neutral-50 text-neutral-700"
                   }`}
                 >

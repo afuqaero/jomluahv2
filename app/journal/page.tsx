@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -89,6 +89,8 @@ export default function JournalPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitInFlightRef = useRef(false);
 
   const loadEntries = async (uid: string) => {
     const { data, error } = await neon.from("journal_entries").select("*").order("timestamp", { ascending: false });
@@ -135,21 +137,30 @@ export default function JournalPage() {
   const openNewEntry = (mood: MoodName = activeMood) => { setActiveMood(mood); setEditingId(null); setModalOpen(true); };
 
   const handleSubmit = async (payload: MoodEntryPayload) => {
-    if (!user) return;
-    const title = payload.title.trim() || `Feeling ${payload.mood}`;
-    const values = { timestamp: new Date(payload.timestamp).toISOString(), title, mood: payload.mood, excerpt: payload.description.trim() || "No additional notes for this entry.", tags: payload.tags, images: await encryptJournalImages(user.id, payload.images) };
-    if (editingId) {
-      const { error } = await neon.from("journal_entries").update(values).eq("id", editingId);
-      if (error) return console.error("Could not update journal entry:", error);
-    } else {
-      const { error } = await neon.from("journal_entries").insert({ ...values, user_id: user.id, favorite: false });
-      if (error) return console.error("Could not save journal entry:", error);
+    if (!user || submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
+    setIsSubmitting(true);
+    try {
+      const title = payload.title.trim() || `Feeling ${payload.mood}`;
+      const values = { timestamp: new Date(payload.timestamp).toISOString(), title, mood: payload.mood, excerpt: payload.description.trim() || "No additional notes for this entry.", tags: payload.tags, images: await encryptJournalImages(user.id, payload.images) };
+      if (editingId) {
+        const { error } = await neon.from("journal_entries").update(values).eq("id", editingId);
+        if (error) throw error;
+      } else {
+        const { error } = await neon.from("journal_entries").insert({ ...values, user_id: user.id, favorite: false });
+        if (error) throw error;
+      }
+      await loadEntries(user.id);
+      setModalOpen(false);
+      setEditingId(null);
+      setSavedMessage("Your journal entry is saved.");
+      window.setTimeout(() => setSavedMessage(null), 3000);
+    } catch (error) {
+      console.error("Could not save journal entry:", error);
+    } finally {
+      submitInFlightRef.current = false;
+      setIsSubmitting(false);
     }
-    await loadEntries(user.id);
-    setModalOpen(false);
-    setEditingId(null);
-    setSavedMessage("Your journal entry is saved.");
-    window.setTimeout(() => setSavedMessage(null), 3000);
   };
 
   const handleDelete = async () => {
@@ -227,7 +238,7 @@ export default function JournalPage() {
         </main>
       </div>
       {savedMessage && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#2d3260] px-5 py-3 text-sm font-semibold text-white shadow-xl">{savedMessage}</div>}
-      <MoodEntryModal isOpen={modalOpen} mood={activeMoodOption} isDarkMode={isDarkMode} initialEntry={initialEntry} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
+      <MoodEntryModal isOpen={modalOpen} mood={activeMoodOption} isDarkMode={isDarkMode} initialEntry={initialEntry} isSubmitting={isSubmitting} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
     </div>
   );
 }
