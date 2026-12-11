@@ -34,12 +34,29 @@ export default function SafetyAlertSharing() {
     } finally { setSaving(false); }
   };
 
-  return <details className="rounded-2xl border border-[#e7e5ef] bg-white/85 px-4 py-3 text-xs text-[#686b7b] shadow-sm">
-    <summary className="cursor-pointer select-none font-semibold text-[#53566a]">Counselor safety alert sharing: {loading ? "Loading…" : enabled ? "On" : "Off"}</summary>
-    <p className="mt-2 leading-5">If enabled, an urgent safety signal or 3 safety signals within 7 days can create an alert for your currently assigned counselor. The alert contains only a category and date/count; it never includes your chat, message text, or matched words. This is optional and you can turn it off anytime.</p>
-    <button type="button" disabled={loading || saving} onClick={() => void update(!enabled)} className="mt-3 min-h-9 rounded-lg bg-[#eef1ff] px-3 font-semibold text-[#504acb] disabled:opacity-50">
-      {saving ? "Saving…" : enabled ? "Turn sharing off" : "I agree, turn sharing on"}
-    </button>
-    {error && <p role="alert" className="mt-2 text-rose-700">{error}</p>}
-  </details>;
+  return (
+    <section aria-labelledby="safety-sharing-title" className="rounded-2xl border border-[#e7e5ef] bg-white/90 p-4 text-sm text-[#53566a] shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="safety-sharing-title" className="font-semibold">Share safety alerts with my counselor</h2>
+          <p className="mt-1 text-xs font-medium text-[#686b7b]" role="status">
+            {loading ? "Checking your setting…" : enabled ? "Sharing is on" : "Sharing is off"}
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={loading || saving}
+          aria-pressed={enabled}
+          onClick={() => void update(!enabled)}
+          className={`min-h-10 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${enabled ? "border border-[#d9e2f2] bg-white text-[#3454a1] hover:bg-[#f4f7ff]" : "bg-[#504acb] text-white hover:bg-[#4039b5]"}`}
+        >
+          {saving ? "Saving…" : enabled ? "Turn sharing off" : "I agree, turn sharing on"}
+        </button>
+      </div>
+      <p className="mt-3 text-xs leading-5 text-[#686b7b]">
+        If you turn this on, an urgent safety signal or 3 safety signals within 7 days may alert your currently assigned counselor. Alerts show only a category and date/count—never your chat, message text, or matched words. You can turn sharing off anytime.
+      </p>
+      {error && <p role="alert" className="mt-2 text-xs text-rose-700">{error}</p>}
+    </section>
+  );
 }
