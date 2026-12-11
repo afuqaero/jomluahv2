@@ -38,7 +38,7 @@ test("student pages expose mobile logout that routes to login", () => {
   assert.match(sidebarSource, /export function MobileLogoutButton/);
   assert.match(sidebarSource, /router\.replace\("\/login"\)/);
   assert.match(chatSource, /const handleChatLogout = async/);
-  assert.match(journalSource, /<MobileLogoutButton \/>/);
+  assert.match(journalSource, /<MobileLogoutButton(?: tone="dark")? \/>/);
   assert.match(memoriesSource, /<MobileLogoutButton \/>/);
   assert.match(ideasSource, /<MobileLogoutButton \/>/);
   assert.doesNotMatch(moodAnalysisSource, /aria-label="User Profile"/);
@@ -49,6 +49,14 @@ test("mobile layouts omit desktop-only chat logout and explanatory headers", () 
   assert.doesNotMatch(chatSource, /<MobileLogoutButton \/>/);
   assert.match(journalSource, /<header className="hidden flex-col[\s\S]*lg:flex">/);
   assert.match(ideasSource, /<div className="hidden text-left max-w-xl lg:block">/);
+});
+
+test("journal mobile shell keeps the mood card content", () => {
+  assert.match(journalSource, /bg-gradient-to-br from-\[#6366F1\] to-\[#4F46E5\][\s\S]*lg:hidden/);
+  assert.match(journalSource, /Your private journal/);
+  assert.match(journalSource, /Start with how you feel/);
+  assert.match(journalSource, /What is on your mind today\?/);
+  assert.match(journalSource, /mt-\[-48px\][\s\S]*lg:mt-8/);
 });
 
 test("homepage Companion AI action stays in the card heading", () => {

@@ -88,6 +88,12 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Journal mobile shell
+
+* Reworked the mobile Journal page with the blue JomLuah header treatment used by the existing Mood Analysis layout.
+* Kept the Journal mood prompt from image 2 as the first elevated card: “Start with how you feel” and “What is on your mind today?”.
+* Kept Mood Analysis unchanged for its later UI/UX redesign.
+
 ### 11 December 2026 — Companion AI sidebar motion
 
 * Added a smooth eased transition for the desktop conversation-history sidebar when it expands and collapses.
