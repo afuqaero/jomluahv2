@@ -2,7 +2,7 @@
 
 > **Project Name:** JomLuah (AI Emotional Companion & Counseling Triage PWA)  
 > **Target Institution:** Universiti Tun Hussein Onn Malaysia (UTHM) — Pusat Kaunseling Universiti (PCU)  
-> **Document Status:** Active Technical Specification — reviewed 2 November 2026
+> **Document Status:** Active Technical Specification — reviewed 11 December 2026
 
 ---
 
@@ -10,7 +10,7 @@
 
 **JomLuah** (*Malay:* "Let's Express") is a Progressive Web Application (PWA) designed as an AI-powered emotional reflection companion for university students, with separate counselor and admin portals.
 
-### Current dashboard scope (2 November 2026)
+### Current dashboard scope (11 December 2026)
 * `/counselor` displays only student-entered morning/evening mood scores for students assigned to the signed-in counselor, and only after the student explicitly consents. It does not expose chat, journal entries, narrative notes, or AI-inferred topics.
 * `/admin` manages student/counselor roles and one active counselor assignment per student. Admin accounts are provisioned through a trusted database operation; admin pages and APIs do not expose student mood check-ins.
 * Bootstrap the first admin only through trusted Neon SQL after migration: `UPDATE public.profiles SET role = 'admin'::public.user_role WHERE email = '<verified-admin-email>';`. Never expose admin promotion through the app.
@@ -31,12 +31,13 @@
 ### 2.1 Core Framework & Libraries
 | Component | Technology | Version | Description & Rationale |
 | :--- | :--- | :--- | :--- |
-| **Framework** | **Next.js** | `16.4.2` | React Full-Stack Framework with App Router & SSR support |
+| **Framework** | **Next.js** | `16.5.1` | React Full-Stack Framework with App Router & SSR support |
 | **UI Library** | **React** | `19.2.4` | Modern component-based frontend framework |
 | **Language** | **TypeScript** | `^5` | Strict static typing across API routes, UI, and Neon schemas |
 | **Styling** | **Tailwind CSS** | `^4` | Utility-first CSS engine with PostCSS processing (`@tailwindcss/postcss`) |
 | **Icons** | **Lucide / Phosphor** | `^1.17` / `^2.1` | Icon libraries for UI elements, mood tags, and action buttons |
-| **Auth & Data** | **Neon Auth / Neon JS** | `^0.6` / `^0.8` | Managed Better Auth, signed Next.js sessions, and Neon Data API queries |
+| **Auth & Data** | **Neon Auth / Neon JS** | `^0.7` / `^0.9` | Managed Better Auth, signed Next.js sessions, and Neon Data API queries |
+| **Security dependencies** | **Better Auth / Zod** | `^1.7.30` / `^4.6.7` via npm overrides | Patched authentication and validation dependency chain |
 
 ---
 
@@ -140,7 +141,7 @@ Adaptive routing skips private retrieval for fresh conversation. For recall requ
 the **JomLuah Recall Agent** can choose a user-scoped, read-only memory or journal
 search, inspect the returned evidence, and make at most one additional search.
 Each search uses the existing embedding/keyword ranker rather than a new index.
-The configured FiqStore key powers planning and the final answer. The agent
+The configured DeepSeek-compatible provider powers planning and the final answer. The agent
 cannot access encrypted chat history, counselor/admin data, or write tools; source
 preferences and urgent-safety handling remain enforced outside the model.
 Development enables the agent by default, while production requires
@@ -171,8 +172,10 @@ frontend/PWA responsibilities for the UI phase.
 ## 6. Database Schema & Vector RAG Specification
 
 The database is built on Neon Postgres. Rolling conversation summaries
-are implemented in `chat_sessions`; pgvector-based retrieval remains a planned
-extension for semantic journal-memory search.
+are implemented in `chat_sessions`. The current implementation stores
+provider-neutral embeddings in JSONB and uses cosine ranking with a lexical
+fallback. A pgvector migration remains an optional future scale optimization,
+not a prerequisite for the current product.
 
 ### 6.1 Core Relational Tables
 1. **`public.profiles`**: Stores user attributes, role values (`user`, `counselor`, `admin`), onboarding questionnaire state, and profile fields. Its UUID references `neon_auth.user`; registration/onboarding performs the profile upsert.
@@ -232,7 +235,7 @@ Staff API routes:
 
 * ✅ **Next.js 16 App Router & React 19** architecture.
 * ✅ **Neon Auth route guarding** with signed session caching.
-* ✅ **FiqStore GLM-5.3-Flash Backend** locally with streaming and controlled tool calls; production rollout is pending.
+* ✅ **DeepSeek-compatible chat backend** with streaming, bounded context, controlled tool calls, and safety interception.
 * ✅ **Colloquial Manglish & BM Pasar System Prompt Tuning**.
 * ✅ **Malaysian Crisis Hotline Interception Logic**.
 * ✅ **Persisted rolling conversation summaries for lower token usage**.
@@ -240,3 +243,4 @@ Staff API routes:
 * ✅ **Embedding-ready memory and journal RAG**, with lexical fallback and journal citations.
 * ✅ **Separate urgent-risk classifier**, response feedback, evaluations, and LLM telemetry.
 * ✅ **Full Row-Level Security (RLS)** data privacy.
+* ✅ **UAT readiness checks** for the deployed student routes on desktop and mobile-sized layouts.

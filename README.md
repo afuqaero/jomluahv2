@@ -32,7 +32,7 @@ Saved-memory management is not a separate student page. It is available inside t
 
 ## 🛠️ Tech Stack
 
-*   **Frontend**: Next.js 16.4.2 (App Router), React 19, TypeScript, Tailwind CSS 4.
+*   **Frontend**: Next.js 16.5.1 (App Router), React 19.2.4, TypeScript, Tailwind CSS 4.
 *   **Backend & Database**: Neon Postgres, Neon Auth, and Neon Data API.
 *   **Retrieval**: Adaptive memory/journal routing searches private history only when a message refers to saved information, journal content, or earlier conversations. Provider-neutral embeddings are stored in PostgreSQL JSONB with cosine ranking and lexical fallback; a pgvector migration remains a future scale optimization.
 *   **LLM Integration**: Direct DeepSeek API using the configured Flash model, with token streaming, tool calling, saved memory, journal retrieval, and a separate safety layer.
@@ -93,9 +93,26 @@ The student product and counselor product share one Next.js repository and the s
 
 For simultaneous work by different ChatGPT accounts, use separate Git worktrees and branches. A counselor worktree may edit the counselor routes and related migrations while the main worktree continues student-facing changes. Do not edit the same checkout from both accounts. Changes touching shared auth, `proxy.ts`, package configuration, or shared migrations should be coordinated before merging.
 
+### Current UAT and release status — 11 December 2026
+
+* The deployed student workspace was walked through with the dummy UAT account on desktop and mobile-sized layouts.
+* Chat, Journal, Mood Analysis, Idea Board, and Memories loaded successfully without horizontal overflow or browser console errors during the walkthrough.
+* The production build, TypeScript check, targeted auth/chat/mobile tests, and production dependency audit passed. `npm audit --omit=dev` reports **0 vulnerabilities**.
+* UAT is a conditional pass: the app is suitable for controlled participant testing, while repository-wide lint cleanup, isolated backend-provider tests, counselor/admin authorization testing, and clinical review remain follow-up work.
+* The UAT feedback form was completed once using the tested flows. No new chat or journal data was submitted during the walkthrough.
+
 ---
 
 ## Development Change Log
+
+### 11 December 2026 — UAT readiness and authentication security
+
+* Completed an interactive UAT walkthrough of the deployed student workspace on desktop and mobile-sized layouts.
+* Verified the five student destinations: Companion AI, Journal, Memories, Mood Analysis, and Idea Board.
+* Upgraded Next.js to 16.5.1 and enabled the required security upgrade configuration.
+* Upgraded Neon Auth/Neon JS and pinned patched Better Auth and Zod dependency versions through npm overrides.
+* Confirmed `npm audit --omit=dev` reports 0 production vulnerabilities.
+* Confirmed the production build and 29 targeted auth/chat/mobile regression tests pass.
 
 ### 11 December 2026 — Companion doodles across student entry points
 

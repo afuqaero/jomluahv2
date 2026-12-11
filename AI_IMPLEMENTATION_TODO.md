@@ -1,10 +1,10 @@
 # JomLuah AI — Current Status and Next Steps
 
-Last reviewed: 2 November 2026
+Last reviewed: 11 December 2026
 
 ## In simple words
 
-JomLuah's local AI is now connected to FiqStore's GLM-5.3-Flash model. It can use Qwen embeddings, search fictional journal data in an isolated Neon project, and select the allowed journal-search tool. The local checks passed, but the production website has not yet been switched or verified with FiqStore.
+JomLuah's chat layer uses the configured DeepSeek-compatible provider with streaming, safety interception, bounded context, and optional recall tools. It can use Qwen embeddings, search user-scoped memories/journal data, and fall back to lexical retrieval. The deployed student workspace passed a controlled UAT walkthrough; provider quality, cost, and privacy evaluation with real production conversations remain separate review work.
 
 ## Current setup
 
@@ -17,12 +17,13 @@ JomLuah's local AI is now connected to FiqStore's GLM-5.3-Flash model. It can us
 
 ## Verified so far
 
-- [x] FiqStore/GLM returned a live text answer and a streamed answer with reasoning disabled.
-- [x] Isolated synthetic-data agent test passed 4/4, including Qwen retrieval and real FiqStore journal-tool selection.
+- [x] DeepSeek-compatible provider returned live text and streamed answers with reasoning disabled.
+- [x] Isolated synthetic-data agent test passed 4/4, including Qwen retrieval and journal-tool selection.
 - [x] Deterministic backend checks passed 36/36 after the provider switch.
 - [x] TypeScript check passed after the provider switch.
-- [ ] Authenticated production `/api/chat` test with FiqStore — not run yet.
-- [ ] Production provider settings, deployment, and post-deployment checks — not completed yet.
+- [x] Deployed student-route UAT walkthrough completed on desktop and mobile-sized layouts.
+- [ ] Authenticated production `/api/chat` provider-quality test with a controlled prompt — not run during UAT to avoid changing the dummy account's chat data.
+- [ ] Production provider cost, latency, retention, and crisis-response review — still requires deliberate evaluation.
 
 Evidence for the isolated agent run is in `test-results/jomluah-security/live-agent-trace-1793612242123.json`. The test used synthetic entries and the dedicated isolated Neon project; it did not use production counselling records.
 
@@ -50,7 +51,7 @@ Evidence for the isolated agent run is in `test-results/jomluah-security/live-ag
 
 ## Later product and engineering backlog
 
-- [ ] Add a student-facing memory manager so users can review, edit, delete, and switch saved memory off.
+- [x] Move saved-memory management into the Companion AI User personalisation modal; the old standalone manager route is removed.
 - [ ] Make journal citations open the cited journal entry.
 - [ ] Add cancel-generation and retry controls to chat.
 - [ ] Consider offline chat drafting/outbox after the online flow is stable.

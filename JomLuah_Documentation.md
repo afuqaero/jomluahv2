@@ -1,6 +1,6 @@
 # JomLuah — Technical Documentation
 
-> **Archive note:** This is the original project proposal, not the source of truth for current features. Some later sections describe ideas that were not built or were changed for privacy. See [`README.md`](./README.md), [`JomLuah_Technical_Architecture.md`](./JomLuah_Technical_Architecture.md), and [`AI_IMPLEMENTATION_TODO.md`](./AI_IMPLEMENTATION_TODO.md) for current implementation and next steps.
+> **Archive note:** This document preserves the original project proposal. It is not the source of truth for current features. Sections labelled proposed describe ideas that were not built or were changed for privacy. See [`README.md`](./README.md), [`JomLuah_Technical_Architecture.md`](./JomLuah_Technical_Architecture.md), and [`AI_IMPLEMENTATION_TODO.md`](./AI_IMPLEMENTATION_TODO.md) for the current implementation, UAT status, and next steps.
 
 ---
 
@@ -104,7 +104,9 @@ The student mood-analysis page is a grounding overview of where the student is e
 - The current implementation uses persisted rolling conversation summaries to control token usage. The full transcript remains available in Neon for the user interface, while the LLM receives the summary plus a bounded recent-message window. Chat history is client-side encrypted at rest in Neon.
 - When the unsummarised part of an active chat becomes large, `/api/chat` asks the configured LLM to create a compact summary and stores it in `chat_sessions.context_summary`.
 - `chat_sessions.summary_message_count` records how much of the transcript is represented by the summary, so the next request only sends newly unsummarised turns and recent context.
-- Semantic retrieval of journal entries is a planned RAG extension. It will later embed conversation turns and journal entries in pgvector and retrieve top-k relevant memories across sessions.
+- Semantic retrieval of permitted journal entries and saved memories is implemented with provider-neutral embeddings stored in JSONB, cosine ranking, and a lexical fallback. pgvector remains an optional future scale optimization.
+
+> **Proposal boundary:** The automated session reports, counselor sentiment dashboards, keyword alerts, and risk-alert workflows in Sections 4.6–4.9 are proposal concepts, not current student/counselor capabilities. The implemented counselor dashboard is consent-gated numeric mood sharing for assigned students, as described in Section 1.
 
 ### 4.6 Analytics & Report Generation
 - Sentiment scores extracted from each conversation turn using an NLP pipeline
@@ -139,7 +141,7 @@ The student mood-analysis page is a grounding overview of where the student is e
 - All alerts are logged for audit purposes
 
 ### 4.10 Additional Features
-- **Throwback Memories:** on the dashboard, the system surfaces a "On this day last year..." card showing a journal entry or conversation from the same date in a previous year — similar to Facebook memories
+- **Throwback Memories:** the `/memories` page provides the student's throwback and journal timeline experience; it is separate from saved-memory management in Companion AI personalisation.
 - **Daily Quotes:** a rotating inspirational or reflective quote displayed on the student dashboard
 - **Image Upload:** students can attach images to journal entries as personal mementos (kenangan). Photo data is AES-GCM encrypted in the browser before it is saved in Neon; journal text and metadata are not encrypted.
 - **Conversation Quoting:** from any past chat, a user can quote a specific message into a new journal entry or a new conversation
@@ -152,11 +154,11 @@ The student mood-analysis page is a grounding overview of where the student is e
 
 | Tool | Version | Purpose |
 |---|---|---|
-| Next.js | 14+ | Full-stack React framework, SSR + API routes |
-| React | 18+ | UI component library (Meta) |
-| TypeScript | 5+ | Type-safe JavaScript across the codebase |
-| Tailwind CSS | 3+ | Utility-first styling |
-| shadcn/ui | Latest | Pre-built accessible UI components |
+| Next.js | 16.5.1 | Full-stack React framework with App Router and route handlers |
+| React | 19.2.4 | UI component library |
+| TypeScript | ^5 | Type-safe JavaScript across the codebase |
+| Tailwind CSS | ^4 | Utility-first styling with PostCSS |
+| Lucide / Phosphor | ^1.17 / ^2.1 | Current icon libraries used by the application |
 
 **Why Next.js:** Supports server-side rendering for fast initial loads, has built-in API routing so a separate Express server is unnecessary, and is the recommended framework for Vercel deployment. The App Router (Next.js 14) makes it easy to separate student, counsellor, and admin views through folder-based routing.
 

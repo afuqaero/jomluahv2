@@ -1,6 +1,6 @@
 # JomLuah Project Checklist
 
-> Project memory and active checklist. Updated 8 December 2026 (MYT).
+> Project memory and active checklist. Updated 11 December 2026 (MYT).
 > Keep this document current when a task is completed, blocked, or reprioritised.
 
 ## Critical academic deadlines
@@ -46,16 +46,18 @@
 
 ## Known bugs to fix
 
-- [ ] Fix login timing: the first single press should complete login and reach the dashboard without requiring a refresh.
-- [ ] Verify login redirect into Companion AI after authentication.
+- [x] Fix login timing: the first single press completes login and reaches Companion AI without requiring a refresh.
+- [x] Verify login redirect into Companion AI after authentication.
 - [ ] Test login on a fresh browser session and on a returning session with chat encryption enabled.
-- [ ] Record the browser console/network error if the first-attempt login bug persists.
+- [x] Confirm no browser console errors during the deployed UAT walkthrough.
 
 ## Current project status reference
 
 - Completed: PSM2 Chapters 1–4.
 - Completed locally: core JomLuah app, Companion AI chat, journal, memories/RAG foundation, counselor/admin portals, and client-side chat encryption implementation.
-- Still requiring project verification: production FiqStore deployment, authenticated production chat, encryption migration, counselor/admin authorization tests, student mood-sharing UI, and isolated RAG/security checks.
+- UAT status: conditional pass for controlled student testing. Chat, Journal, Memories, Mood Analysis, and Idea Board were exercised on desktop and mobile-sized layouts; no horizontal overflow or console errors were observed.
+- Still requiring project verification: controlled provider-quality testing, encryption migration, counselor/admin authorization tests, student mood-sharing UI, clinical review, and isolated RAG/security checks.
+- Security status: Next.js 16.5.1 and patched Neon/Better Auth dependencies are pushed; `npm audit --omit=dev` reports 0 vulnerabilities.
 
 ## Working rule
 
