@@ -634,7 +634,7 @@ export default function IdeaBoardPage() {
             <>
               {/* Idea Board header */}
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 animate-fade-in-up">
-                <div className="text-left max-w-xl">
+                <div className="hidden text-left max-w-xl lg:block">
                   <div className={`flex items-center gap-2 text-xs sm:text-sm font-bold mb-1.5 ${theme.textMuted}`}>
                     <Notebook weight="duotone" className="w-4 h-4 sm:w-5 sm:h-5 text-[#6366F1]" />
                     <span>Your private notebook place</span>

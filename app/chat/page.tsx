@@ -36,7 +36,7 @@ import {
   ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
 import { upsertBotFallback } from "../lib/chatFallback";
-import AppSidebar, { MobileBottomNav, MobileLogoutButton } from "../components/AppSidebar";
+import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import PersonalizationModal from "../components/PersonalizationModal";
 
 type Message = {
@@ -1308,7 +1308,6 @@ export default function ChatPage() {
             >
               <SidebarSimple size={19} weight="duotone" />
             </button>
-            <MobileLogoutButton />
           </header>
           {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden animate-fade-in-up rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
           {messages.length > 0 && conversationTopics.length > 1 && (

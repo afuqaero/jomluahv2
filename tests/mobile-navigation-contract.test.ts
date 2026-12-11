@@ -16,7 +16,7 @@ test("mobile navigation has no obsolete new-entry plus action", () => {
 });
 
 test("companion AI mounts mobile navigation and exposes conversation history", () => {
-  assert.match(chatSource, /import AppSidebar, \{ MobileBottomNav, MobileLogoutButton \} from "\.\.\/components\/AppSidebar"/);
+  assert.match(chatSource, /import AppSidebar, \{ MobileBottomNav \} from "\.\.\/components\/AppSidebar"/);
   assert.match(chatSource, /aria-label="Open conversation history"/);
   assert.match(chatSource, /<MobileBottomNav hidden=\{isHistoryOpen \|\| isHistoryClosing\} \/>/);
   assert.match(chatSource, /<SidebarSimple/);
@@ -37,12 +37,18 @@ test("mobile navigation follows the requested workspace order", () => {
 test("student pages expose mobile logout that routes to login", () => {
   assert.match(sidebarSource, /export function MobileLogoutButton/);
   assert.match(sidebarSource, /router\.replace\("\/login"\)/);
-  assert.match(chatSource, /<MobileLogoutButton \/>/);
+  assert.match(chatSource, /const handleChatLogout = async/);
   assert.match(journalSource, /<MobileLogoutButton \/>/);
   assert.match(memoriesSource, /<MobileLogoutButton \/>/);
   assert.match(ideasSource, /<MobileLogoutButton \/>/);
   assert.doesNotMatch(moodAnalysisSource, /aria-label="User Profile"/);
   assert.doesNotMatch(moodAnalysisSource, /router\.push\("\/"\)/);
+});
+
+test("mobile layouts omit desktop-only chat logout and explanatory headers", () => {
+  assert.doesNotMatch(chatSource, /<MobileLogoutButton \/>/);
+  assert.match(journalSource, /<header className="hidden flex-col[\s\S]*lg:flex">/);
+  assert.match(ideasSource, /<div className="hidden text-left max-w-xl lg:block">/);
 });
 
 test("homepage Companion AI action stays in the card heading", () => {

@@ -88,6 +88,12 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Mobile content simplification
+
+* Removed the duplicate top logout shortcut from mobile Companion AI; logout remains available in its sidebar.
+* Kept the Journal hero heading, description, and new-entry presentation for desktop while simplifying the mobile layout.
+* Kept the Idea Board explanatory heading and description for desktop while leaving the mobile workspace focused on its controls and content.
+
 ### 11 December 2026 — Mobile conversation actions
 
 * Added long-press support to mobile conversation rows.
