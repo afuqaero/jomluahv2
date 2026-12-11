@@ -88,6 +88,13 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Mobile drawer polish and navigation order
+
+* Rounded the mobile Companion AI conversation drawer and removed its hard divider.
+* Added a slide/fade closing transition for the drawer backdrop and close control.
+* Added a bottom-pinned Logout action inside the mobile conversation drawer.
+* Reordered mobile navigation to Chat, Journal, Memory, Mood, and Ideas.
+
 ### 11 December 2026 — Mobile chat shell cleanup
 
 * Simplified the mobile Companion AI header to a single conversation-sidebar control.

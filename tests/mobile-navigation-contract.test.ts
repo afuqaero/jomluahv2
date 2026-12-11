@@ -15,7 +15,7 @@ test("mobile navigation has no obsolete new-entry plus action", () => {
 test("companion AI mounts mobile navigation and exposes conversation history", () => {
   assert.match(chatSource, /import AppSidebar, \{ MobileBottomNav \} from "\.\.\/components\/AppSidebar"/);
   assert.match(chatSource, /aria-label="Open conversation history"/);
-  assert.match(chatSource, /<MobileBottomNav hidden=\{isHistoryOpen\} \/>/);
+  assert.match(chatSource, /<MobileBottomNav hidden=\{isHistoryOpen \|\| isHistoryClosing\} \/>/);
   assert.match(chatSource, /<SidebarSimple/);
   assert.doesNotMatch(chatSource, /UserCircle/);
 });
@@ -24,6 +24,11 @@ test("mobile bottom navigation can hide behind an open sidebar", () => {
   assert.match(sidebarSource, /hidden = false/);
   assert.match(sidebarSource, /if \(hidden\) return null/);
   assert.match(moodAnalysisSource, /<MobileBottomNav hidden=\{isSidebarOpen\}/);
+});
+
+test("mobile navigation follows the requested workspace order", () => {
+  const labels = [...sidebarSource.matchAll(/href="(\/chat|\/journal|\/memories|\/moodanalysis|\/ideaboard)"/g)].map((match) => match[1]);
+  assert.deepEqual(labels.slice(-5), ["/chat", "/journal", "/memories", "/moodanalysis", "/ideaboard"]);
 });
 
 test("obsolete settings route is not linked from the app", () => {

@@ -434,18 +434,6 @@ export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (
       <div className="lg:hidden fixed bottom-3 left-0 right-0 z-40 px-4">
         <nav className="mx-auto flex max-w-md items-center justify-between gap-1 rounded-[24px] border border-[#e4e2e9] bg-white/95 px-2 py-2 shadow-[0_10px_28px_rgba(39,41,54,0.12)] backdrop-blur-xl" aria-label="Mobile navigation">
 
-          {/* Mood analysis — kept at the bottom of the mobile navigation */}
-          <Link
-            href="/moodanalysis"
-            aria-label="Mood analysis"
-            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
-              pathname === "/moodanalysis" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
-            }`}
-          >
-            <ChartLineUp weight="duotone" className="w-6 h-6" />
-            <span>Mood</span>
-          </Link>
-
           {/* Companion AI */}
           <Link
             href="/chat"
@@ -470,18 +458,6 @@ export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (
             <span>Journal</span>
           </Link>
 
-          {/* Idea Board */}
-          <Link
-            href="/ideaboard"
-            aria-label="Idea Board"
-            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
-              pathname === "/ideaboard" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
-            }`}
-          >
-            <Lightbulb weight="duotone" className="w-6 h-6" />
-            <span>Ideas</span>
-          </Link>
-
           {/* Memories */}
           <Link
             href="/memories"
@@ -492,6 +468,30 @@ export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (
           >
             <ClockCounterClockwise weight="duotone" className="w-6 h-6" />
             <span>Memory</span>
+          </Link>
+
+          {/* Mood analysis */}
+          <Link
+            href="/moodanalysis"
+            aria-label="Mood analysis"
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
+              pathname === "/moodanalysis" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+            }`}
+          >
+            <ChartLineUp weight="duotone" className="w-6 h-6" />
+            <span>Mood</span>
+          </Link>
+
+          {/* Idea Board */}
+          <Link
+            href="/ideaboard"
+            aria-label="Idea Board"
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
+              pathname === "/ideaboard" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+            }`}
+          >
+            <Lightbulb weight="duotone" className="w-6 h-6" />
+            <span>Ideas</span>
           </Link>
 
         </nav>
