@@ -84,9 +84,48 @@ This comprehensive documentation covers:
 
 The active checklist is the project-level source for unfinished work. As of 8 December 2026, PSM2 completion and submission work takes priority: finish the remaining chapters, review senior examples, submit the lecturer draft and Turnitin version this week, prepare the 9 December IT presentation, and submit the final documents on 15–16 December 2026.
 
+### Parallel development boundaries
+
+The student product and counselor product share one Next.js repository and the same authentication/database infrastructure, but their feature code is intentionally separated:
+
+* **Student workspace:** `/`, `/chat`, `/journal`, `/moodanalysis`, `/ideaboard`, and `/memories`.
+* **Counselor/admin workspace:** `/counselor`, `/admin`, `app/api/counselor`, and counselor-specific database migrations.
+
+For simultaneous work by different ChatGPT accounts, use separate Git worktrees and branches. A counselor worktree may edit the counselor routes and related migrations while the main worktree continues student-facing changes. Do not edit the same checkout from both accounts. Changes touching shared auth, `proxy.ts`, package configuration, or shared migrations should be coordinated before merging.
+
 ---
 
 ## Development Change Log
+
+### 11 December 2026 — Companion doodles across student entry points
+
+* Added the shared `app/components/CompanionDoodles.tsx` renderer for the transparent companion assets in `public/assets/companions/`.
+* Applied curated doodle companions to the Home hero, Sign-in screen, and Idea Board so the new character set is useful beyond Journal.
+* Kept the full set of 20 expressive doodles available to the Journal mood experience, including afraid, anxious, angry, explaining, teaching, running, celebrating, listening, thinking, and sharing states.
+
+### 11 December 2026 — Journal redesign variants
+
+* Added three isolated, sample-data-only Journal concept previews for comparison:
+  * `/journal-redesign/design-2` — pastel mood garden.
+  * `/journal-redesign/design-3` — sticker notebook.
+  * `/journal-redesign/design-4` — midnight cloud.
+* Kept the current `/journal` route untouched; each preview has responsive desktop/mobile layouts and interactive mood selection.
+
+### 11 December 2026 — Cartoon Journal concept
+
+* Added `/journal-redesign/design-5`, a separate illustrated concept that keeps the Design 1 blue shell while making the mood buddies the main visual moment.
+* Kept the concept sample-data-only with interactive mood selection, character cards, recent entries, and mobile navigation.
+
+### 11 December 2026 — Journal redesign preview
+
+* Added an isolated `/journal-redesign` preview route with a colorful blue Journal concept, playful mood buddies, sample entries, and responsive desktop/mobile layouts.
+* Kept the preview public and sample-data-only so it does not read or alter the real Journal account data.
+
+### 11 December 2026 — Responsive Mood Analysis
+
+* Aligned the mobile Mood Analysis experience with the desktop information architecture.
+* Reflowed the weekly mood context, reflection card, and yearly metrics into a mobile-safe single-column layout.
+* Added the mobile logout control and bottom navigation spacing without changing Mood Analysis data or interactions.
 
 ### 11 December 2026 — Journal mobile shell
 
