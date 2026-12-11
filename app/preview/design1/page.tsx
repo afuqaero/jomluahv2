@@ -155,11 +155,11 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
                 <div className="feature-heading">
                   <div className="feature-icon icon-indigo"><ChatsCircle weight="duotone" className="w-6 h-6" /></div>
                   <h3 className="feature-title">Companion AI</h3>
+                  <Link href="/chat" className="feature-open-link" aria-label="Open Companion AI">
+                    <ArrowRight weight="bold" className="w-4 h-4" />
+                  </Link>
                 </div>
                 <p className="feature-desc">Chat about your thoughts, feelings or whatever&apos;s on your mind — anytime.</p>
-                <Link href="/chat" className="feature-open-link" aria-label="Open Companion AI">
-                  <ArrowRight weight="bold" className="w-4 h-4" />
-                </Link>
               </div>
               <div className="feature-chat-preview" aria-label="Example conversation with Companion AI">
                 <div className="feature-chat-messages">
@@ -404,11 +404,11 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
         .feature-companion::before { content: ""; position: absolute; inset: 9% 0 1% 26%; background: #f2f1ff; border-radius: 20% 35% 0 25% / 33% 50% 0 35%; transform: rotate(-2deg); pointer-events: none; }
         .feature-companion-copy { z-index: 2; max-width: 205px; }
         .feature-heading { gap: .6rem; }
-        .feature-companion .feature-heading { display: block; }
+        .feature-companion .feature-heading { display: flex; align-items: center; justify-content: space-between; }
         .feature-companion .feature-icon { width: 40px; height: 40px; margin-bottom: .45rem; border-radius: 50%; background: #563bfa; color: #fff; }
         .feature-title { color: #181b43; font-size: 1.02rem; letter-spacing: -.025em; }
         .feature-desc { color: #5d647f; font-size: .8rem; line-height: 1.5; }
-        .feature-open-link { width: 42px; height: 32px; border-radius: 999px; margin-top: .35rem; }
+        .feature-open-link { width: 42px; height: 32px; flex: 0 0 auto; border-radius: 999px; margin-left: auto; }
         .feature-chat-preview { z-index: 2; align-self: center; gap: 0; padding: 0 .6rem; }
         .feature-chat-messages { gap: .9rem; }
         .feature-message { display: flex; align-items: flex-start; gap: .65rem; min-width: 0; }

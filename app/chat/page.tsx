@@ -36,7 +36,7 @@ import {
   ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
 import { upsertBotFallback } from "../lib/chatFallback";
-import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
+import AppSidebar, { MobileBottomNav, MobileLogoutButton } from "../components/AppSidebar";
 import PersonalizationModal from "../components/PersonalizationModal";
 
 type Message = {
@@ -1265,7 +1265,7 @@ export default function ChatPage() {
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chat Area Viewport */}
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-          <header className="pointer-events-auto absolute inset-x-0 top-0 z-30 flex items-center px-5 pt-4 lg:hidden">
+          <header className="pointer-events-auto absolute inset-x-0 top-0 z-30 flex items-center justify-between px-5 pt-4 lg:hidden">
             <button
               type="button"
               onClick={openHistory}
@@ -1275,6 +1275,7 @@ export default function ChatPage() {
             >
               <SidebarSimple size={19} weight="duotone" />
             </button>
+            <MobileLogoutButton />
           </header>
           {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden animate-fade-in-up rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
           {messages.length > 0 && conversationTopics.length > 1 && (
@@ -1482,7 +1483,7 @@ export default function ChatPage() {
           )}
 
           {/* Floating Pill Input Bar */}
-          <div className={`w-full shrink-0 pb-24 pt-4 sm:pt-5 lg:pb-8 mx-auto flex flex-col gap-2 ${isConversationSidebarCollapsed ? "max-w-[980px]" : "max-w-[900px]"}`}>
+          <div className={`w-full shrink-0 px-4 pb-24 pt-4 sm:px-5 sm:pt-5 lg:px-0 lg:pb-8 mx-auto flex flex-col gap-2 ${isConversationSidebarCollapsed ? "max-w-[980px]" : "max-w-[900px]"}`}>
             {/* Replying to Context Bar Preview */}
             {replyingTo && (
               <div className="w-full px-4 py-2.5 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md rounded-2xl border border-neutral-200/30 dark:border-white/5 flex items-center justify-between text-xs animate-fade-in-up">

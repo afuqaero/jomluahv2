@@ -88,6 +88,13 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Student logout and mobile spacing
+
+* Added a consistent mobile Logout action at the top of each student page and kept the chat drawer logout action at the bottom.
+* Corrected student logout routing so both mobile and desktop flows return to `/login` after sign-out.
+* Removed the unused Mood page profile icon.
+* Repositioned the homepage Companion AI action into the card heading and added mobile composer insets so it does not touch the viewport edges.
+
 ### 11 December 2026 — Mobile drawer polish and navigation order
 
 * Rounded the mobile Companion AI conversation drawer and removed its hard divider.

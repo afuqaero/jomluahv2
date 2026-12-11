@@ -30,14 +30,13 @@ import {
   CaretLineLeft,
   CaretLineRight,
   PencilSimple,
-  User,
   TrendUp,
   Files
 } from "@phosphor-icons/react";
 import JournalIllustration from "../dashboard/JournalIllustration";
 import MoodEntryModal, { type MoodEntryPayload, type ModalInitialEntry } from "../dashboard/MoodEntryModal";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
-import AppSidebar, { MobileBottomNav, BackgroundDecor } from "../components/AppSidebar";
+import AppSidebar, { MobileBottomNav, BackgroundDecor, MobileLogoutButton } from "../components/AppSidebar";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { useAppTheme } from "../components/useAppTheme";
 import { neon as neon } from "../lib/neonClient";
@@ -658,14 +657,20 @@ export default function StudentDashboard() {
           : <Moon weight="duotone" className="w-4 h-4 shrink-0 transition-transform duration-500 group-hover:-rotate-12" />}
         {!collapsed && (isDarkMode ? "Light mode" : "Dark mode")}
       </button>
-      <Link
-        href="/"
+      <button
+        type="button"
+        onClick={async () => {
+          document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+          clearChatEncryptionKeys();
+          await neon.auth.signOut();
+          router.replace("/login");
+        }}
         title={collapsed ? "Logout" : undefined}
         aria-label={collapsed ? "Logout" : undefined}
         className={`group flex items-center gap-3 rounded-lg text-rose-500 hover:text-rose-700 text-sm font-bold transition ${collapsed ? "justify-center px-0 py-2" : "px-3 py-2"}`}
       >
         <SignOut weight="duotone" className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" /> {!collapsed && "Logout"}
-      </Link>
+      </button>
     </div>
   );
 
@@ -698,27 +703,7 @@ export default function StudentDashboard() {
 
 
 
-            {/* Right side controls: Logout + Profile */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={async () => {
-                  document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-                  clearChatEncryptionKeys();
-                  await neon.auth.signOut();
-                  router.push("/");
-                }}
-                className="p-2.5 rounded-2xl bg-white/10 hover:bg-rose-500/25 hover:border-rose-500/35 hover:text-rose-200 text-white transition-all shrink-0 flex items-center justify-center border border-white/10"
-                aria-label="Logout"
-              >
-                <SignOut weight="duotone" className="w-5 h-5" />
-              </button>
-              <button
-                aria-label="User Profile"
-                className="p-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white transition-all shrink-0 flex items-center justify-center border border-white/10"
-              >
-                <User weight="bold" className="w-5 h-5" />
-              </button>
-            </div>
+            <MobileLogoutButton tone="dark" />
           </div>
 
           <div className="mt-12 text-left">

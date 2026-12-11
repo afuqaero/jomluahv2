@@ -21,7 +21,7 @@ import {
   CaretDown
 } from "@phosphor-icons/react";
 import { useAppTheme } from "../components/useAppTheme";
-import AppSidebar, { MobileBottomNav, BackgroundDecor } from "../components/AppSidebar";
+import AppSidebar, { MobileBottomNav, BackgroundDecor, MobileLogoutButton } from "../components/AppSidebar";
 import MoodEntryModal, { type MoodEntryPayload, type ModalInitialEntry } from "../dashboard/MoodEntryModal";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 import { neon as neon } from "../lib/neonClient";
@@ -343,6 +343,8 @@ export default function MemoriesPage() {
       {/* Page Content */}
       <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 flex flex-col justify-between relative overflow-hidden transition-colors duration-500">
         <BackgroundDecor isDarkMode={isDarkMode} />
+
+        <div className="flex justify-end lg:hidden"><MobileLogoutButton /></div>
 
         <MobileBottomNav />
 

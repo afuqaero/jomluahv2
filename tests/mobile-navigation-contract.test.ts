@@ -7,13 +7,16 @@ const chatSource = readFileSync(new URL("../app/chat/page.tsx", import.meta.url)
 const moodAnalysisSource = readFileSync(new URL("../app/moodanalysis/page.tsx", import.meta.url), "utf8");
 const memoriesSource = readFileSync(new URL("../app/memories/page.tsx", import.meta.url), "utf8");
 const preferencesSource = readFileSync(new URL("../app/api/ai/preferences/route.ts", import.meta.url), "utf8");
+const journalSource = readFileSync(new URL("../app/journal/page.tsx", import.meta.url), "utf8");
+const ideasSource = readFileSync(new URL("../app/ideaboard/page.tsx", import.meta.url), "utf8");
+const homeSource = readFileSync(new URL("../app/preview/design1/page.tsx", import.meta.url), "utf8");
 
 test("mobile navigation has no obsolete new-entry plus action", () => {
   assert.doesNotMatch(sidebarSource, /aria-label="New entry menu"/);
 });
 
 test("companion AI mounts mobile navigation and exposes conversation history", () => {
-  assert.match(chatSource, /import AppSidebar, \{ MobileBottomNav \} from "\.\.\/components\/AppSidebar"/);
+  assert.match(chatSource, /import AppSidebar, \{ MobileBottomNav, MobileLogoutButton \} from "\.\.\/components\/AppSidebar"/);
   assert.match(chatSource, /aria-label="Open conversation history"/);
   assert.match(chatSource, /<MobileBottomNav hidden=\{isHistoryOpen \|\| isHistoryClosing\} \/>/);
   assert.match(chatSource, /<SidebarSimple/);
@@ -29,6 +32,26 @@ test("mobile bottom navigation can hide behind an open sidebar", () => {
 test("mobile navigation follows the requested workspace order", () => {
   const labels = [...sidebarSource.matchAll(/href="(\/chat|\/journal|\/memories|\/moodanalysis|\/ideaboard)"/g)].map((match) => match[1]);
   assert.deepEqual(labels.slice(-5), ["/chat", "/journal", "/memories", "/moodanalysis", "/ideaboard"]);
+});
+
+test("student pages expose mobile logout that routes to login", () => {
+  assert.match(sidebarSource, /export function MobileLogoutButton/);
+  assert.match(sidebarSource, /router\.replace\("\/login"\)/);
+  assert.match(chatSource, /<MobileLogoutButton \/>/);
+  assert.match(journalSource, /<MobileLogoutButton \/>/);
+  assert.match(memoriesSource, /<MobileLogoutButton \/>/);
+  assert.match(ideasSource, /<MobileLogoutButton \/>/);
+  assert.doesNotMatch(moodAnalysisSource, /aria-label="User Profile"/);
+  assert.doesNotMatch(moodAnalysisSource, /router\.push\("\/"\)/);
+});
+
+test("homepage Companion AI action stays in the card heading", () => {
+  assert.match(homeSource, /<h3 className="feature-title">Companion AI<\/h3>[\s\S]*<Link href="\/chat" className="feature-open-link"/);
+  assert.doesNotMatch(homeSource, /<p className="feature-desc">[\s\S]*<Link href="\/chat" className="feature-open-link"/);
+});
+
+test("mobile chat composer has a safe viewport inset", () => {
+  assert.match(chatSource, /w-full shrink-0 px-4 pb-24 pt-4 sm:px-5 sm:pt-5 lg:px-0/);
 });
 
 test("obsolete settings route is not linked from the app", () => {

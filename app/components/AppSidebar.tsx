@@ -186,6 +186,35 @@ export default function AppSidebar({
   );
 }
 
+export function MobileLogoutButton({ tone = "light" }: { tone?: "light" | "dark" }) {
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+    clearChatEncryptionKeys();
+    try {
+      await neon.auth.signOut();
+    } finally {
+      router.replace("/login");
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleLogout}
+      aria-label="Logout"
+      title="Logout"
+      className={`grid h-10 w-10 place-items-center rounded-2xl border shadow-sm transition-all hover:-translate-y-0.5 ${tone === "dark"
+        ? "border-white/10 bg-white/10 text-white hover:border-rose-300/40 hover:bg-rose-500/25 hover:text-rose-100"
+        : "border-neutral-200 bg-white text-rose-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+      }`}
+    >
+      <SignOut weight="duotone" className="h-5 w-5" />
+    </button>
+  );
+}
+
 /** Floating bottom navigation bar for mobile — replaces the hamburger menu. */
 export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (moodName?: string) => void; hidden?: boolean }) {
   const pathname = usePathname();

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarBlank, Clock, MagnifyingGlass, Notebook, PencilSimple, Plus, Sparkle } from "@phosphor-icons/react";
 import { neon } from "../lib/neonClient";
 import { decryptJournalImages, encryptJournalImages, restoreChatEncryptionKey } from "../lib/chatEncryption";
-import AppSidebar, { BackgroundDecor, MobileBottomNav } from "../components/AppSidebar";
+import AppSidebar, { BackgroundDecor, MobileBottomNav, MobileLogoutButton } from "../components/AppSidebar";
 import { useAppTheme } from "../components/useAppTheme";
 import MoodEntryModal, { type ModalInitialEntry, type MoodEntryPayload, type ModalMood } from "../dashboard/MoodEntryModal";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
@@ -95,7 +95,7 @@ export default function JournalPage() {
 
   return <div className={`min-h-screen ${theme.bg} font-sans antialiased flex transition-colors duration-500`}>
     <AppSidebar isDarkMode={isDarkMode} onToggleDarkMode={() => setIsDarkMode(!isDarkMode)} isSidebarCollapsed={isSidebarCollapsed} onToggleSidebarCollapsed={() => setIsSidebarCollapsed(!isSidebarCollapsed)} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} />
-    <div className="flex-1 min-w-0 relative overflow-hidden"><BackgroundDecor isDarkMode={isDarkMode} /><MobileBottomNav />
+    <div className="flex-1 min-w-0 relative overflow-hidden"><BackgroundDecor isDarkMode={isDarkMode} /><div className="flex justify-end px-5 pt-5 sm:px-8 lg:hidden"><MobileLogoutButton /></div><MobileBottomNav />
       <main className="relative z-10 mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:px-12 lg:py-12 pb-28 lg:pb-12">
         <header className="flex flex-col gap-6 border-b border-neutral-200/70 pb-8 dark:border-white/10 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl text-left"><div className={`mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] ${theme.textMuted}`}><Notebook weight="duotone" className="h-5 w-5 text-[#6366F1]" /> Your private journal</div><h1 className={`text-4xl font-light tracking-tight sm:text-5xl ${theme.textHeading}`}>Make room for <span className="font-extrabold text-[#6366F1]">your thoughts.</span></h1><p className={`mt-3 max-w-xl text-sm leading-6 ${theme.textMuted}`}>Write honestly, keep the small moments, and come back when you want to understand your patterns.</p></div>
