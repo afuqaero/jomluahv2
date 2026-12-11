@@ -197,7 +197,14 @@ export default function ChatPage() {
     .map((message, index) => ({ id: message.id, label: getTopicLabel(message.text), number: index + 1 }));
 
   const scrollToTopic = (messageId: string) => {
-    messageRefs.current[messageId]?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const messagePane = messagesScrollRef.current;
+    const message = messageRefs.current[messageId];
+    if (messagePane && message) {
+      const paneRect = messagePane.getBoundingClientRect();
+      const messageRect = message.getBoundingClientRect();
+      const targetTop = messagePane.scrollTop + (messageRect.top - paneRect.top) - (messagePane.clientHeight - messageRect.height) / 2;
+      messagePane.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+    }
     setActiveTopicId(messageId);
   };
 

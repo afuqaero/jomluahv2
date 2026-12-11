@@ -8,6 +8,10 @@ const moodAnalysisSource = readFileSync(new URL("../app/moodanalysis/page.tsx", 
 const memoriesSource = readFileSync(new URL("../app/memories/page.tsx", import.meta.url), "utf8");
 const preferencesSource = readFileSync(new URL("../app/api/ai/preferences/route.ts", import.meta.url), "utf8");
 const journalSource = readFileSync(new URL("../app/journal/page.tsx", import.meta.url), "utf8");
+const journalRedesignSource = readFileSync(new URL("../app/journal-redesign/page.tsx", import.meta.url), "utf8");
+const journalRedesignVariantsSource = readFileSync(new URL("../app/journal-redesign/variant-preview.tsx", import.meta.url), "utf8");
+const cartoonJournalSource = readFileSync(new URL("../app/journal-redesign/cartoon-preview.tsx", import.meta.url), "utf8");
+const proxySource = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8");
 const ideasSource = readFileSync(new URL("../app/ideaboard/page.tsx", import.meta.url), "utf8");
 const homeSource = readFileSync(new URL("../app/preview/design1/page.tsx", import.meta.url), "utf8");
 
@@ -45,18 +49,55 @@ test("student pages expose mobile logout that routes to login", () => {
   assert.doesNotMatch(moodAnalysisSource, /router\.push\("\/"\)/);
 });
 
-test("mobile layouts omit desktop-only chat logout and explanatory headers", () => {
+test("mobile layouts omit desktop-only chat logout and keep mobile-first journal content", () => {
   assert.doesNotMatch(chatSource, /<MobileLogoutButton \/>/);
-  assert.match(journalSource, /<header className="hidden flex-col[\s\S]*lg:flex">/);
+  assert.match(journalSource, /sm:hidden/);
+  assert.match(journalSource, /How are you feeling\?/);
   assert.match(ideasSource, /<div className="hidden text-left max-w-xl lg:block">/);
 });
 
+test("mood analysis mobile uses the responsive desktop information architecture", () => {
+  assert.match(moodAnalysisSource, /if \(isMobileDevice && false\)/);
+  assert.match(moodAnalysisSource, /<MobileLogoutButton \/>/);
+  assert.match(moodAnalysisSource, /How you&apos;ve been[\s\S]*feeling\./);
+  assert.match(moodAnalysisSource, /Your week/);
+  assert.match(moodAnalysisSource, /A small reflection/);
+  assert.match(moodAnalysisSource, /Journalled days/);
+});
+
 test("journal mobile shell keeps the mood card content", () => {
-  assert.match(journalSource, /bg-gradient-to-br from-\[#6366F1\] to-\[#4F46E5\][\s\S]*lg:hidden/);
+  assert.match(journalSource, /bg-\[#5f5de8\][\s\S]*sm:hidden/);
   assert.match(journalSource, /Your private journal/);
+  assert.match(journalSource, /How are you feeling\?/);
+  assert.match(journalSource, /onClick=\{\(\) => openNewEntry\(mood\.name\)\}/);
+  assert.match(journalSource, /aria-label=\{`Log mood \$\{mood\.name\}`\}/);
   assert.match(journalSource, /Start with how you feel/);
   assert.match(journalSource, /What is on your mind today\?/);
-  assert.match(journalSource, /mt-\[-48px\][\s\S]*lg:mt-8/);
+  assert.match(journalSource, /-mt-14[\s\S]*lg:pb-12/);
+});
+
+test("journal redesign stays isolated as a public preview", () => {
+  assert.match(journalRedesignSource, /Redesign preview/);
+  assert.match(journalRedesignSource, /What is on your mind today\?/);
+  assert.match(proxySource, /pathname === "\/journal-redesign"/);
+  assert.doesNotMatch(journalSource, /journal-redesign/);
+});
+
+test("journal redesign variants stay separate from the real Journal route", () => {
+  assert.match(journalRedesignVariantsSource, /pastel-garden/);
+  assert.match(journalRedesignVariantsSource, /sticker-notebook/);
+  assert.match(journalRedesignVariantsSource, /midnight-cloud/);
+  assert.match(proxySource, /pathname\.startsWith\("\/journal-redesign\/"\)/);
+  assert.doesNotMatch(journalSource, /journal-redesign/);
+});
+
+test("cartoon Journal preview keeps the blue shell and interactive mood buddies", () => {
+  assert.match(cartoonJournalSource, /Cartoon preview/);
+  assert.match(cartoonJournalSource, /Your feelings have a little company/);
+  assert.match(cartoonJournalSource, /Mood buddies/);
+  assert.match(cartoonJournalSource, /onClick=\{\(\) => setSelectedMood\(mood\.name\)\}/);
+  assert.match(proxySource, /pathname\.startsWith\("\/journal-redesign\/"\)/);
+  assert.doesNotMatch(journalSource, /cartoon-preview/);
 });
 
 test("homepage Companion AI action stays in the card heading", () => {
@@ -65,7 +106,7 @@ test("homepage Companion AI action stays in the card heading", () => {
 });
 
 test("mobile chat composer has a safe viewport inset", () => {
-  assert.match(chatSource, /w-full shrink-0 px-4 pb-24 pt-4 sm:px-5 sm:pt-5 lg:px-0/);
+  assert.match(chatSource, /w-full shrink-0 px-4 pb-6 pt-4 sm:px-5 sm:pt-5 lg:px-0/);
 });
 
 test("mobile conversation rows support long-press actions", () => {

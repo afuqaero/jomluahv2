@@ -677,7 +677,10 @@ export default function StudentDashboard() {
   // =================================================================================
   // MOBILE VIEW - Rendered only for mobile devices detected via User-Agent/Width
   // =================================================================================
-  if (isMobileDevice) {
+  // Mobile now uses the same responsive information architecture as desktop.
+  // Keep the previous experiment available behind an explicit false guard while
+  // the responsive render is validated across devices.
+  if (isMobileDevice && false) {
     return (
       <div className={`min-h-screen ${theme.bg} font-sans antialiased flex flex-col relative overflow-hidden pb-28`}>
         {/* Top Curved Gradient Panel (Original Indigo/Blue Theme) */}
@@ -1022,9 +1025,12 @@ export default function StudentDashboard() {
 
       <div className="relative min-h-screen min-w-0 flex-1 overflow-hidden">
         <BackgroundDecor isDarkMode={isDarkMode} />
+        <div className="flex justify-end px-5 pt-5 lg:hidden">
+          <MobileLogoutButton />
+        </div>
         <MobileBottomNav hidden={isSidebarOpen} onNewEntry={() => handleMoodSelect(activeMood)} />
 
-        <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-10 sm:py-12 lg:px-16 lg:py-16">
+        <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 pb-28 pt-5 sm:px-10 sm:py-12 lg:px-16 lg:pb-16 lg:pt-16">
           <header className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${isDarkMode ? "text-white/50" : "text-[#89839a]"}`}>

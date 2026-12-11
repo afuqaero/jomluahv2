@@ -13,6 +13,9 @@ const protectAdminWithNeonAuth = auth.middleware({ loginUrl: "/admin/login" });
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/journal-redesign" || pathname.startsWith("/journal-redesign/")) {
+    return NextResponse.next({ request });
+  }
   const isCounselorAuthRoute = pathname === "/counselor/login" || pathname === "/counselor/register";
   const isAdminAuthRoute = pathname === "/admin/login";
   const isProtectedRoute = !isCounselorAuthRoute && !isAdminAuthRoute && PROTECTED_ROUTES.some((route) => pathname.startsWith(route));
