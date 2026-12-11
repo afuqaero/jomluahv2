@@ -18,6 +18,7 @@ import {
   Sparkle,
   CaretLeft,
   CaretRight,
+  UserCircle,
 } from "@phosphor-icons/react";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -33,7 +34,7 @@ import {
   ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
 import { upsertBotFallback } from "../lib/chatFallback";
-import AppSidebar from "../components/AppSidebar";
+import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import PersonalizationModal from "../components/PersonalizationModal";
 
 type Message = {
@@ -1237,6 +1238,30 @@ export default function ChatPage() {
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chat Area Viewport */}
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+          <header className="pointer-events-auto absolute inset-x-0 top-0 z-30 flex items-center justify-between px-5 pt-4 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setIsHistoryOpen(true)}
+              aria-label="Open conversation history"
+              title="Open conversation history"
+              className="grid h-10 w-10 place-items-center rounded-full border border-[#e4e2e9] bg-white/90 text-[#777887] shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-[#635bdf]"
+            >
+              <BookOpen size={19} weight="duotone" />
+            </button>
+            <div className="flex items-center gap-2 text-sm font-semibold tracking-tight text-[#252635]">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4]"><Sparkle size={15} weight="fill" /></span>
+              JomLuah
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsPersonalizationOpen(true)}
+              aria-label="User personalisation"
+              title="User personalisation"
+              className="grid h-10 w-10 place-items-center rounded-full border border-[#e4e2e9] bg-white/90 text-[#777887] shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-[#635bdf]"
+            >
+              <UserCircle size={20} weight="duotone" />
+            </button>
+          </header>
           {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden animate-fade-in-up rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
           {messages.length > 0 && conversationTopics.length > 1 && (
             <aside className="pointer-events-auto absolute right-2 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-end opacity-50 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
@@ -1284,14 +1309,14 @@ export default function ChatPage() {
           
           {messages.length === 0 ? (
             /* --- LANDING PROMPT VIEW --- */
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-start px-6 pt-24 text-center sm:pt-28">
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-start px-5 pt-24 text-center sm:px-6 sm:pt-28">
               <InteractiveLiquidOrb size={84} />
               <p className="mt-6 text-sm text-[#777581]">Hi, there</p>
-              <h1 className="mt-3 text-[40px] font-semibold leading-tight tracking-[-0.06em] sm:text-[46px]" style={{ color: "#1d2030" }}>
+              <h1 className="mt-3 max-w-[330px] text-[30px] font-semibold leading-[1.12] tracking-[-0.04em] sm:max-w-none sm:text-[46px] sm:tracking-[-0.06em]" style={{ color: "#1d2030" }}>
                 Tell Proxima what you need,<br /><span style={{ color: "#635bdf" }}>and we’ll handle the rest.</span>
               </h1>
               <div className="mt-10 grid w-full max-w-[760px] gap-4 md:grid-cols-3">
-                <button type="button" onClick={() => setInputValue("I need a safe place to say what I have been holding in")} className="group min-h-[178px] rounded-[28px] border bg-[#272936] p-6 text-left text-white shadow-sm transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-y-1 hover:bg-[#303142] hover:shadow-[0_16px_32px_rgba(39,41,54,0.18)] active:translate-y-0" style={{ borderColor: "#272936" }}>
+                <button type="button" onClick={() => setInputValue("I need a safe place to say what I have been holding in")} className="group min-h-[142px] rounded-[24px] border bg-[#272936] p-5 text-left text-white shadow-sm transition-[background-color,border-color] duration-200 ease-out hover:bg-[#303142]" style={{ borderColor: "#272936" }}>
                   <p className="text-base font-medium">I need a safe place to say this</p>
                   <p className="mt-5 max-w-[240px] text-xs leading-5 text-[#d5d5df]">Start with the part you have not been able to say out loud.</p>
                 </button>
@@ -1299,7 +1324,7 @@ export default function ChatPage() {
                   ["Help me understand what I’m feeling", "Sort through the feeling without needing the perfect words."],
                   ["Help me choose a gentle next step", "Turn what is on your mind into one manageable next move."],
                 ].map(([title, description]) => (
-                  <button type="button" key={title} onClick={() => setInputValue(title)} className="group min-h-[178px] rounded-[28px] border bg-white p-6 text-left shadow-sm transition-[transform,box-shadow,border-color,background-color] duration-200 ease-out hover:-translate-y-1 hover:border-[#c7c1ff] hover:bg-[#fdfdff] hover:shadow-[0_16px_32px_rgba(99,91,223,0.12)] active:translate-y-0" style={{ borderColor: "#e8e7ee" }}>
+                  <button type="button" key={title} onClick={() => setInputValue(title)} className="group min-h-[142px] rounded-[24px] border bg-white p-5 text-left shadow-sm transition-[background-color,border-color] duration-200 ease-out hover:border-[#c7c1ff] hover:bg-[#fdfdff]" style={{ borderColor: "#e8e7ee" }}>
                     <p className="text-base font-medium leading-6" style={{ color: "#1d2030" }}>{title}</p>
                     <p className="mt-5 text-xs leading-5 text-[#9998a5]">{description}</p>
                   </button>
@@ -1309,7 +1334,7 @@ export default function ChatPage() {
           ) : (
             /* --- ACTIVE CHAT MESSAGE HISTORY --- */
             <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-4 sm:px-8">
-              <div ref={messagesScrollRef} className={`flex-1 overflow-y-auto px-1 pb-8 scrollbar-none ${isConversationSidebarCollapsed ? "space-y-10 pt-16" : "space-y-8 pt-10"}`}>
+              <div ref={messagesScrollRef} className={`flex-1 overflow-y-auto px-1 pb-8 scrollbar-none ${isConversationSidebarCollapsed ? "space-y-10 pt-20 sm:pt-16" : "space-y-8 pt-20 sm:pt-10"}`}>
               {messages.filter((msg) => !(isTyping && msg.sender === "bot" && !msg.text.trim())).map((msg) => (
                 <div
                   key={msg.id}
@@ -1328,7 +1353,7 @@ export default function ChatPage() {
                   {/* Message Bubble Container */}
                   <div className={`flex flex-col gap-1.5 text-left ${msg.sender === "user" ? (isConversationSidebarCollapsed ? "max-w-[92%] items-end sm:max-w-[760px]" : "max-w-[92%] items-end sm:max-w-[78%] lg:max-w-[68%]") : (isConversationSidebarCollapsed ? "max-w-[92%] items-start sm:max-w-[860px]" : "max-w-[92%] items-start sm:max-w-[82%] lg:max-w-[72%]")}`}>
                     <div
-                      className={`break-words px-5 py-3.5 rounded-3xl backdrop-blur-md ${isConversationSidebarCollapsed ? "text-[15px] leading-[1.7] sm:text-[17px]" : "text-sm leading-relaxed sm:text-base"} ${
+                      className={`break-words rounded-3xl px-4 py-3 sm:px-5 sm:py-3.5 ${isConversationSidebarCollapsed ? "text-[15px] leading-[1.7] sm:text-[17px]" : "text-[15px] leading-[1.65] sm:text-base"} ${
                         msg.sender === "user"
                           ? "bg-[#6366F1] text-white rounded-tr-none shadow-lg shadow-indigo-500/10 border border-indigo-400/20 dark:border-indigo-800/35"
                           : isDarkMode
@@ -1443,7 +1468,7 @@ export default function ChatPage() {
           )}
 
           {/* Floating Pill Input Bar */}
-          <div className={`w-full shrink-0 pb-8 pt-4 sm:pb-10 sm:pt-5 mx-auto flex flex-col gap-2 ${isConversationSidebarCollapsed ? "max-w-[980px]" : "max-w-[900px]"}`}>
+          <div className={`w-full shrink-0 pb-24 pt-4 sm:pt-5 lg:pb-8 mx-auto flex flex-col gap-2 ${isConversationSidebarCollapsed ? "max-w-[980px]" : "max-w-[900px]"}`}>
             {/* Replying to Context Bar Preview */}
             {replyingTo && (
               <div className="w-full px-4 py-2.5 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md rounded-2xl border border-neutral-200/30 dark:border-white/5 flex items-center justify-between text-xs animate-fade-in-up">
@@ -1515,6 +1540,7 @@ export default function ChatPage() {
         </div>
       </div>
       </div>
+      <MobileBottomNav />
       {isPersonalizationOpen && <PersonalizationModal onClose={() => setIsPersonalizationOpen(false)} />}
     </div>
   );

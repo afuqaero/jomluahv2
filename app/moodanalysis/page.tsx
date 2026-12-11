@@ -27,7 +27,6 @@ import {
   X,
   ChartLineUp,
   Lightbulb,
-  GearSix,
   CaretLineLeft,
   CaretLineRight,
   PencilSimple,
@@ -659,16 +658,6 @@ export default function StudentDashboard() {
           : <Moon weight="duotone" className="w-4 h-4 shrink-0 transition-transform duration-500 group-hover:-rotate-12" />}
         {!collapsed && (isDarkMode ? "Light mode" : "Dark mode")}
       </button>
-      <Link
-        href="/settings"
-        title={collapsed ? "Settings" : undefined}
-        aria-label={collapsed ? "Settings" : undefined}
-        className={`group flex items-center gap-3 rounded-lg text-sm font-medium transition ${collapsed ? "justify-center px-0 py-2" : "px-3 py-2"} ${
-          isDarkMode ? "text-neutral-400 hover:text-white" : "text-neutral-600 hover:text-neutral-900"
-        }`}
-      >
-        <GearSix weight="duotone" className="w-4 h-4 shrink-0 transition-transform duration-300 group-hover:rotate-90" /> {!collapsed && "Settings"}
-      </Link>
       <Link
         href="/"
         title={collapsed ? "Logout" : undefined}

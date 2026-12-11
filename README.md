@@ -74,6 +74,16 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ## Development Change Log
 
+### 11 December 2026 — Mobile Companion AI navigation and layout
+
+* Added a focused mobile Companion AI header with conversation history and User personalisation actions.
+* Added the shared mobile navigation to Companion AI so users can move between Mood, Chat, Journal, Ideas, and Memory pages.
+* Added a readable mobile conversation drawer for browsing pinned and recent conversations.
+* Reserved space above the fixed navigation so the message composer stays accessible while reading and replying.
+* Removed the obsolete Settings route/link, standalone memory-settings page, saved-memory manager button, and mobile new-entry plus action.
+* Added a compatibility fallback for older Data API preference schemas so Companion AI does not fail with a preferences 500 while the deployed schema catches up.
+* Added regression coverage for mobile navigation, conversation history access, obsolete route removal, and preferences fallback behavior.
+
 ### 11 December 2026 — Login private-key recovery
 
 * Restored a remembered device chat-encryption key before attempting password-based vault unlock, so a password change cannot turn a successful sign-in into a generic login failure.
@@ -154,7 +164,7 @@ The active checklist is the project-level source for unfinished work. As of 8 De
 
 ### 9 December 2026 — Personalization and saved-memory manager
 
-* Added a separate **Personalization** page at `/memory-settings` for managing saved AI memories.
+* Personalization is managed from the Companion AI user-personalisation modal; the obsolete standalone memory-settings page has been removed.
 * Applied `neon_migrations/011_personalization_profile.sql` to add the personalization profile fields in Neon; users can now save their name, occupation or study, personal context, and response preferences.
 * Users can review saved memories, add a new memory, edit an existing memory, or delete one.
 * Added a memory on/off switch so users can control whether Companion AI uses saved memories.

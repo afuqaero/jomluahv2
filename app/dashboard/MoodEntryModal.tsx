@@ -232,7 +232,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
       <div onClick={onClose} aria-hidden="true" className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-backdrop-fade" />
 
       {/* Wrapper, lets decorative tape spill over the panel edges */}
-      <div className="relative w-full max-w-xl max-h-[90vh] animate-modal-pop">
+      <div className="relative w-full max-w-3xl max-h-[90vh] animate-modal-pop">
         {/* Washi tape decorations */}
         <div
           aria-hidden="true"
@@ -248,7 +248,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
           role="dialog"
           aria-modal="true"
           aria-labelledby="mood-modal-title"
-          className={`relative w-full max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8 shadow-2xl ${
+            className={`relative w-full max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 sm:p-10 shadow-2xl ${
             isDarkMode ? "bg-stone-900 border border-white/10" : "bg-white border border-neutral-200"
           }`}
         >
@@ -303,15 +303,15 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
           )}
 
           {/* Header */}
-          <div className="flex items-center gap-3 pr-10 text-left">
-            <div className="w-12 h-12 flex items-center justify-center shrink-0">
-              {cloneElement(mood.icon, { className: "w-9 h-9" })}
+          <div className="flex items-center gap-4 pr-10 text-left">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-sky-100 shadow-inner dark:bg-sky-400/15">
+              {cloneElement(mood.icon, { className: "w-11 h-11" })}
             </div>
             <div>
-              <span className={`text-[10px] font-bold uppercase tracking-widest block ${isDarkMode ? "text-neutral-400" : "text-neutral-500"}`}>
+              <span className={`block text-xs font-bold uppercase tracking-[0.18em] ${isDarkMode ? "text-neutral-400" : "text-neutral-500"}`}>
                 {localReadOnly ? "Viewing entry" : isEditing ? "Editing entry" : "Logging mood"}
               </span>
-              <h2 id="mood-modal-title" className={`text-xl font-extrabold ${isDarkMode ? "text-white" : "text-neutral-900"}`}>
+              <h2 id="mood-modal-title" className={`mt-1 text-3xl font-black tracking-tight ${isDarkMode ? "text-white" : "text-neutral-900"}`}>
                 Feeling {mood.name}
               </h2>
             </div>
@@ -319,11 +319,11 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
 
           {/* Body */}
           {localReadOnly ? (
-            <div className="mt-6 space-y-6 text-left">
+            <div className="mt-8 space-y-7 text-left">
               {/* Title */}
               {title && (
                 <div className="space-y-1">
-                  <h3 className={`font-journal text-3xl font-extrabold leading-tight ${isDarkMode ? "text-white" : "text-neutral-900"}`}>
+                    <h3 className={`font-journal text-4xl font-extrabold leading-tight ${isDarkMode ? "text-white" : "text-neutral-900"}`}>
                     {title}
                   </h3>
                 </div>
@@ -362,10 +362,10 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
               {description && (
                 <div className="space-y-1.5">
                   <span className={labelClass}>Diary Entry</span>
-                  <div className={`relative rounded-xl border overflow-hidden ${isDarkMode ? "bg-white/5 border-white/10" : "bg-neutral-50 border-neutral-200"}`}>
+                    <div className={`relative overflow-hidden rounded-3xl border ${isDarkMode ? "bg-white/5 border-white/10" : "bg-[#fffdf8] border-[#ece8dd]"}`}>
                     <div aria-hidden="true" className={`absolute top-0 bottom-0 left-10 w-px ${isDarkMode ? "bg-rose-400/20" : "bg-rose-300/50"}`} />
                     <div
-                      className={`w-full px-5 pl-14 py-4 font-journal text-xl sm:text-2xl leading-7 ${
+                      className={`w-full px-6 py-6 pl-16 font-journal text-2xl sm:text-3xl leading-10 ${
                         isDarkMode ? "text-stone-200" : "text-neutral-800"
                       }`}
                       style={{
@@ -373,7 +373,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
                           isDarkMode ? "rgba(255,255,255,0.06)" : "rgba(99,102,241,0.10)"
                         } 28px)`,
                         backgroundAttachment: "local",
-                        minHeight: "150px"
+                        minHeight: "190px"
                       }}
                     >
                       {description.split("\n").map((line, idx) => (
@@ -407,17 +407,17 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
               )}
 
               {/* Chat with AI Button under viewing entry */}
-              <div className="mt-8 pt-4 border-t border-neutral-200/20 dark:border-white/5 flex justify-end">
+              <div className="mt-2 flex justify-end border-t border-neutral-200/20 pt-5 dark:border-white/5">
                 <button
                   type="button"
                   onClick={() => onSubmit(payload(), "continue")}
                   className={`flex items-center gap-2 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-full border transition duration-300 hover:scale-[1.02] cursor-pointer ${
                     isDarkMode 
-                      ? "border-white/10 bg-white/5 hover:bg-white/10 text-white" 
+                    ? "border-white/10 bg-white/5 hover:bg-white/10 text-white"
                       : "border-neutral-200 bg-neutral-50 hover:bg-neutral-100 text-neutral-700 shadow-sm"
                   }`}
                 >
-                  <ChatCircleDots weight="duotone" className="w-4 h-4 text-[#6366F1]" /> Chat with AI
+                  <ChatCircleDots weight="duotone" className="h-4 w-4 text-[#6366F1]" /> <span>Chat with AI</span>
                 </button>
               </div>
             </div>

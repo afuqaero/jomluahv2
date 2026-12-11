@@ -3,6 +3,18 @@ import { createRouteNeonClient } from "../../../lib/serverNeon";
 
 const noStoreHeaders = { "Cache-Control": "private, no-store" };
 const contextProfiles = new Set(["quick", "balanced", "deep"]);
+const extendedPreferenceColumns = "memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions, updated_at";
+const basePreferenceColumns = "memory_enabled, journal_rag_enabled";
+const defaultPreferences = {
+  memory_enabled: true,
+  journal_rag_enabled: true,
+  context_profile: "balanced",
+  display_name: "",
+  occupation: "",
+  about_user: "",
+  custom_instructions: "",
+  updated_at: null,
+};
 
 function normaliseContextProfile(value: unknown) {
   return typeof value === "string" && contextProfiles.has(value) ? value : undefined;
@@ -28,14 +40,22 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
 
   const { data, error } = await neon.from("ai_preferences")
-    .select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions, updated_at")
+    .select(extendedPreferenceColumns)
     .eq("user_id", user.id).maybeSingle();
   if (error) {
-    return NextResponse.json({ error: isSchemaMismatch(error) ? "The deployed Data API schema is missing the personalization columns. Refresh the Data API schema cache or verify the deployment branch." : error.message }, { status: 500, headers: noStoreHeaders });
+    if (isSchemaMismatch(error)) {
+      const fallback = await neon.from("ai_preferences")
+        .select(basePreferenceColumns)
+        .eq("user_id", user.id).maybeSingle();
+      if (!fallback.error) {
+        return NextResponse.json({ preferences: { ...defaultPreferences, ...(fallback.data ?? {}) } }, { headers: noStoreHeaders });
+      }
+    }
+    return NextResponse.json({ error: error.message || "Unable to load preferences" }, { status: 500, headers: noStoreHeaders });
   }
 
   return NextResponse.json({
-    preferences: data || { memory_enabled: true, journal_rag_enabled: true, context_profile: "balanced", display_name: "", occupation: "", about_user: "", custom_instructions: "", updated_at: null },
+    preferences: data || defaultPreferences,
   }, { headers: noStoreHeaders });
 }
 
@@ -55,9 +75,32 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "No valid preference supplied" }, { status: 400, headers: noStoreHeaders });
   }
 
-  const { data: current } = await neon.from("ai_preferences")
-    .select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions")
+  const { data: current, error: currentError } = await neon.from("ai_preferences")
+    .select(extendedPreferenceColumns)
     .eq("user_id", user.id).maybeSingle();
+  if (currentError && !isSchemaMismatch(currentError)) {
+    return NextResponse.json({ error: currentError.message || "Unable to load preferences" }, { status: 500, headers: noStoreHeaders });
+  }
+
+  if (currentError && isSchemaMismatch(currentError)) {
+    const { data: baseCurrent, error: baseCurrentError } = await neon.from("ai_preferences")
+      .select(basePreferenceColumns)
+      .eq("user_id", user.id).maybeSingle();
+    if (baseCurrentError) {
+      return NextResponse.json({ error: baseCurrentError.message || "Unable to load preferences" }, { status: 500, headers: noStoreHeaders });
+    }
+    const { data: baseData, error: baseError } = await neon.from("ai_preferences").upsert({
+      user_id: user.id,
+      memory_enabled: memoryEnabled ?? baseCurrent?.memory_enabled ?? true,
+      journal_rag_enabled: journalRagEnabled ?? baseCurrent?.journal_rag_enabled ?? true,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" }).select(basePreferenceColumns).single();
+    if (baseError) {
+      return NextResponse.json({ error: baseError.message || "Unable to save preferences" }, { status: 500, headers: noStoreHeaders });
+    }
+    return NextResponse.json({ preferences: { ...defaultPreferences, ...(baseData ?? {}) } }, { headers: noStoreHeaders });
+  }
+
   const { data, error } = await neon.from("ai_preferences").upsert({
     user_id: user.id,
     memory_enabled: memoryEnabled ?? current?.memory_enabled ?? true,
@@ -68,10 +111,10 @@ export async function PATCH(req: Request) {
     about_user: aboutUser ?? current?.about_user ?? "",
     custom_instructions: customInstructions ?? current?.custom_instructions ?? "",
     updated_at: new Date().toISOString(),
-  }, { onConflict: "user_id" }).select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions, updated_at").single();
+  }, { onConflict: "user_id" }).select(extendedPreferenceColumns).single();
 
   if (error) {
-    return NextResponse.json({ error: isSchemaMismatch(error) ? "The deployed Data API schema is missing the personalization columns. Refresh the Data API schema cache or verify the deployment branch." : error.message }, { status: 500, headers: noStoreHeaders });
+    return NextResponse.json({ error: error.message || "Unable to save preferences" }, { status: 500, headers: noStoreHeaders });
   }
   return NextResponse.json({ preferences: data }, { headers: noStoreHeaders });
 }

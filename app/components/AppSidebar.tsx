@@ -14,7 +14,6 @@ import {
   X,
   Lightbulb,
   CaretLeft,
-  Plus,
   Sparkle,
   ChartLineUp,
 } from "@phosphor-icons/react";
@@ -430,76 +429,70 @@ export function MobileBottomNav({ onNewEntry }: { onNewEntry?: (moodName?: strin
         </div>
       )}
 
-      <div className="lg:hidden fixed bottom-4 left-0 right-0 px-6 z-40">
-        <div className="bg-white/70 dark:bg-stone-900/75 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-full py-3 px-6 shadow-2xl flex items-center justify-between max-w-md mx-auto">
+      <div className="lg:hidden fixed bottom-3 left-0 right-0 z-40 px-4">
+        <nav className="mx-auto flex max-w-md items-center justify-between gap-1 rounded-[24px] border border-[#e4e2e9] bg-white/95 px-2 py-2 shadow-[0_10px_28px_rgba(39,41,54,0.12)] backdrop-blur-xl" aria-label="Mobile navigation">
 
           {/* Mood analysis — kept at the bottom of the mobile navigation */}
           <Link
             href="/moodanalysis"
             aria-label="Mood analysis"
-            className={`p-2 transition duration-200 ${
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
               pathname === "/moodanalysis" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
           >
             <ChartLineUp weight="duotone" className="w-6 h-6" />
+            <span>Mood</span>
           </Link>
 
           {/* Companion AI */}
           <Link
             href="/chat"
             aria-label="Companion AI"
-            className={`p-2 transition duration-200 ${
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
               pathname === "/chat" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
           >
             <ChatCircleDots weight="duotone" className="w-6 h-6" />
+            <span>Chat</span>
           </Link>
-
-          {/* Floating Plus CTA */}
-          <button
-            onClick={() => setShowPopup(!showPopup)}
-            aria-label="New entry menu"
-            className={`w-12 h-12 bg-[#6366F1] hover:bg-[#4F46E5] text-white rounded-full flex items-center justify-center shadow-lg shadow-[#6366F1]/30 transition duration-300 transform hover:scale-105 -mt-6 ${
-              showPopup ? "rotate-45" : ""
-            }`}
-          >
-            <Plus weight="bold" className="w-5 h-5" />
-          </button>
 
           {/* Journal */}
           <Link
             href="/journal"
             aria-label="Journal"
-            className={`p-2 transition duration-200 ${
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
               pathname === "/journal" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
           >
             <Notebook weight="duotone" className="w-6 h-6" />
+            <span>Journal</span>
           </Link>
 
           {/* Idea Board */}
           <Link
             href="/ideaboard"
             aria-label="Idea Board"
-            className={`p-2 transition duration-200 ${
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
               pathname === "/ideaboard" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
           >
             <Lightbulb weight="duotone" className="w-6 h-6" />
+            <span>Ideas</span>
           </Link>
 
           {/* Memories */}
           <Link
             href="/memories"
             aria-label="Memories"
-            className={`p-2 transition duration-200 ${
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
               pathname === "/memories" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
           >
             <ClockCounterClockwise weight="duotone" className="w-6 h-6" />
+            <span>Memory</span>
           </Link>
 
-        </div>
+        </nav>
       </div>
     </>
   );
