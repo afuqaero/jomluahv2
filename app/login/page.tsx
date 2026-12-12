@@ -243,10 +243,16 @@ function LoginPageContent() {
         document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
       }
       if (profile.role !== "admin" && profile.role !== "counselor") {
-        // The account login is the only password gate. Do not redirect to a
-        // protected page until its key is ready, otherwise that page can show
-        // a second "Unlock diary" form after an apparently successful login.
-        await unlockChatForLogin(userId, password, rememberChatOnDevice);
+        // This setting only controls whether this browser keeps a local key
+        // for private history. It must never turn a valid account login into
+        // a forced sign-out.
+        try {
+          await unlockChatForLogin(userId, password, rememberChatOnDevice);
+        } catch (privateHistoryError) {
+          console.warn("Account sign-in succeeded but private history could not be unlocked:", privateHistoryError);
+          setErrorMsg("You are signed in, but your private chats and diary could not be unlocked on this device. Try the password used when they were first protected, or use a device that remembers them.");
+          return;
+        }
       }
       const destination = profile.role === "admin" ? "/admin"
         : profile.role === "counselor" ? "/counselor"
@@ -398,7 +404,7 @@ function LoginPageContent() {
                 onChange={(event) => setRememberChatOnDevice(event.target.checked)}
                 className="mt-0.5 h-4 w-4 accent-white"
               />
-              <span>Remember this device for private chats <span className="block text-xs text-white/65">Turn off on shared devices.</span></span>
+              <span>Remember this device for private chats <span className="block text-xs text-white/65">Turn off on shared devices. This does not change your sign-in session.</span></span>
             </label>
 
             <button type="submit" disabled={loading} aria-busy={loading} className="flex w-full items-center justify-center gap-3 py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer mt-4 disabled:cursor-wait disabled:opacity-70">

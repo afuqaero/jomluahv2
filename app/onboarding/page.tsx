@@ -247,8 +247,8 @@ export default function OnboardingPage() {
 
   const handleSetPassword = async () => {
     setErrorMsg("");
-    if (newPassword.length < 6) {
-      setErrorMsg("Password must be at least 6 characters");
+    if (newPassword.length < 8) {
+      setErrorMsg("Password must be at least 8 characters");
       return;
     }
     if (newPassword !== confirmNewPassword) {
@@ -413,7 +413,7 @@ export default function OnboardingPage() {
               <div className="space-y-4">
                 {needsPassword && (
                   <div className="space-y-3 text-left">
-                    <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (6+ characters)" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" />
+                    <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (8+ characters)" autoComplete="new-password" minLength={8} className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" />
                     <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" />
                   </div>
                 )}
@@ -428,7 +428,7 @@ export default function OnboardingPage() {
 
             {step === 7 && (
               <div className="space-y-3 text-left">
-                <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (6+ characters)" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" autoFocus />
+                <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (8+ characters)" autoComplete="new-password" minLength={8} className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" autoFocus />
                 <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40" />
                 <p className="pt-2 text-center text-sm leading-6 text-white/75">This adds a password to the same JomLuah user ID. Your chats, journal, profile, and memories remain unchanged.</p>
               </div>

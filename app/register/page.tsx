@@ -14,6 +14,7 @@ import {
 } from "../lib/authMethodPolicy";
 
 export default function RegisterPage() {
+  const minimumPasswordLength = 8;
   const router = useRouter();
 
   // Navigation states: "welcome" | "onboarding" | "login"
@@ -69,8 +70,8 @@ export default function RegisterPage() {
       }
       setStep(4);
     } else if (step === 4) {
-      if (!password || password.length < 6) {
-        setErrorMsg("Password must be at least 6 characters");
+      if (!password || password.length < minimumPasswordLength) {
+        setErrorMsg(`Password must be at least ${minimumPasswordLength} characters`);
         return;
       }
       setStep(5);
@@ -93,8 +94,8 @@ export default function RegisterPage() {
       setErrorMsg("Please enter a valid email address (e.g. name@domain.com)");
       return;
     }
-    if (!password || password.length < 6) {
-      setErrorMsg("Password must be at least 6 characters");
+    if (!password || password.length < minimumPasswordLength) {
+      setErrorMsg(`Password must be at least ${minimumPasswordLength} characters`);
       return;
     }
     if (password !== confirmPassword) {
@@ -360,10 +361,14 @@ export default function RegisterPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Choose a password..."
+                    minLength={minimumPasswordLength}
                     className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-center outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner pr-12 hover:border-white/30"
                     autoFocus
                     autoComplete="new-password"
                   />
+                  <p className="mt-2 px-3 text-left text-xs font-medium text-white/65">
+                    Use at least {minimumPasswordLength} characters.
+                  </p>
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}

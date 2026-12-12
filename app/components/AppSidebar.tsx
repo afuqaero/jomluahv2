@@ -468,8 +468,9 @@ export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (
             href="/chat"
             aria-label="Companion AI"
             className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
-              pathname === "/chat" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+              pathname === "/chat" ? "bg-[#6366F1]/10 text-[#5146dc] font-bold shadow-sm" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
+            aria-current={pathname === "/chat" ? "page" : undefined}
           >
             <ChatCircleDots weight="duotone" className="w-6 h-6" />
             <span>Chat</span>
@@ -480,8 +481,9 @@ export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (
             href="/journal"
             aria-label="Journal"
             className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
-              pathname === "/journal" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+              pathname === "/journal" ? "bg-[#6366F1]/10 text-[#5146dc] font-bold shadow-sm" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
+            aria-current={pathname === "/journal" ? "page" : undefined}
           >
             <Notebook weight="duotone" className="w-6 h-6" />
             <span>Journal</span>
@@ -492,8 +494,9 @@ export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (
             href="/memories"
             aria-label="Memories"
             className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
-              pathname === "/memories" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+              pathname === "/memories" ? "bg-[#6366F1]/10 text-[#5146dc] font-bold shadow-sm" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
+            aria-current={pathname === "/memories" ? "page" : undefined}
           >
             <ClockCounterClockwise weight="duotone" className="w-6 h-6" />
             <span>Memory</span>
@@ -504,8 +507,9 @@ export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (
             href="/moodanalysis"
             aria-label="Mood analysis"
             className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
-              pathname === "/moodanalysis" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+              pathname === "/moodanalysis" ? "bg-[#6366F1]/10 text-[#5146dc] font-bold shadow-sm" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
+            aria-current={pathname === "/moodanalysis" ? "page" : undefined}
           >
             <ChartLineUp weight="duotone" className="w-6 h-6" />
             <span>Mood</span>
@@ -516,8 +520,9 @@ export function MobileBottomNav({ onNewEntry, hidden = false }: { onNewEntry?: (
             href="/ideaboard"
             aria-label="Idea Board"
             className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium transition-colors ${
-              pathname === "/ideaboard" ? "text-[#6366F1]" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
+              pathname === "/ideaboard" ? "bg-[#6366F1]/10 text-[#5146dc] font-bold shadow-sm" : "text-neutral-500 dark:text-stone-400 hover:text-[#6366F1]"
             }`}
+            aria-current={pathname === "/ideaboard" ? "page" : undefined}
           >
             <Lightbulb weight="duotone" className="w-6 h-6" />
             <span>Ideas</span>

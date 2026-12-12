@@ -109,6 +109,8 @@ export default function MemoriesPage() {
   const [selectedMoodFilter, setSelectedMoodFilter] = useState<string>("All");
   const [isMonthDropdownOpen, setIsMonthDropdownOpen] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState("");
+  const [isLoadingEntries, setIsLoadingEntries] = useState(true);
+  const [entriesLoadError, setEntriesLoadError] = useState("");
   
   // Mood entry modal states
   const [moodModalOpen, setMoodModalOpen] = useState(false);
@@ -156,7 +158,15 @@ export default function MemoriesPage() {
         router.replace(`/login?reason=private-history&redirectTo=${encodeURIComponent(returnPath)}`);
         return;
       }
-      await loadEntries(session.user.id);
+      try {
+        setEntriesLoadError("");
+        await loadEntries(session.user.id);
+      } catch (error) {
+        console.error("Could not load memories:", error);
+        setEntriesLoadError("Your memories could not be loaded right now. Please try again.");
+      } finally {
+        setIsLoadingEntries(false);
+      }
     };
     fetchEntries();
   }, [router]);
@@ -540,13 +550,26 @@ export default function MemoriesPage() {
                   </div>
                 </div>
               )}
-              {monthsList.length === 0 ? (
+              {isLoadingEntries ? (
+                <div className={`flex flex-col items-center justify-center gap-3 p-12 text-center rounded-3xl border ${isDarkMode ? "border-white/10 bg-white/[0.01]" : "border-neutral-200 bg-white"}`} role="status">
+                  <ClockCounterClockwise className="w-9 h-9 animate-spin text-[#6366F1]" />
+                  <p className={`text-sm font-semibold ${theme.textMuted}`}>Loading your reflections…</p>
+                </div>
+              ) : entriesLoadError ? (
+                <div className={`flex flex-col items-center justify-center gap-3 p-12 text-center rounded-3xl border ${isDarkMode ? "border-rose-400/25 bg-rose-500/5" : "border-rose-200 bg-rose-50/50"}`} role="alert">
+                  <p className={`text-sm font-semibold ${theme.textHeading}`}>{entriesLoadError}</p>
+                  <button type="button" onClick={() => window.location.reload()} className="rounded-full bg-[#6366F1] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#5146dc]">Try again</button>
+                </div>
+              ) : monthsList.length === 0 ? (
                 <div className={`flex flex-col items-center justify-center p-12 text-center rounded-3xl border-2 border-dashed ${isDarkMode ? "border-white/10 bg-white/[0.01]" : "border-neutral-250 bg-neutral-50/50"}`}>
                   <BookOpen className="w-12 h-12 text-[#6366F1] mb-3 opacity-60" />
                   <h4 className={`text-lg font-bold ${theme.textHeading}`}>No Memories Logged</h4>
                   <p className={`text-xs max-w-xs mt-1 ${theme.textMuted}`}>
-                    Log your daily emotions and details on the dashboard to populate your memories canvas.
+                    Memories are created from your saved mood and journal entries. Start a reflection to see it here.
                   </p>
+                  <button type="button" onClick={() => router.push("/moodanalysis?newJournal=true")} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#6366F1] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5146dc]">
+                    Create a journal entry <ArrowRight weight="bold" className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               ) : (
                 monthsList.map((monthKey) => (
