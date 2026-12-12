@@ -59,6 +59,7 @@ Research shows that over 43.8% of university students in Malaysia experience dep
 
 ### 4.1 User Registration & Authentication
 - Sign up / login with email and password via Neon Auth
+- Forgot-password recovery through a Neon Auth email reset link at `/forgot-password` and `/reset-password`
 - Role-based access: Student, Counsellor, Admin
 - Onboarding questionnaire on first login — captures user background (ADHD, depression, anxiety, stress history, academic year, faculty)
 - Profile management
@@ -584,6 +585,12 @@ Routes:
   /                  → public landing page
   /auth/*            → login / signup / onboarding
 ```
+
+### 12.1 Password recovery
+
+The login pages provide a **Forgot password?** link for students and counsellors. The user enters their account email at `/forgot-password`; Neon Auth sends a secure reset link to the configured email service. The link opens `/reset-password`, where the user enters and confirms a new password. JomLuah does not currently use an in-app reset code or OTP for this flow. Google-only users who have never added a JomLuah password should continue with Google sign-in.
+
+The UC-01 Login and Account Recovery activity diagram is maintained at [`docs/diagrams/UC01-login-account-recovery.png`](./docs/diagrams/UC01-login-account-recovery.png).
 
 ---
 

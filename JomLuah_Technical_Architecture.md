@@ -82,6 +82,19 @@ The application uses Next.js route protection in [`proxy.ts`](./proxy.ts).
 * **Same-Origin Auth Proxy**: `/api/auth/[...path]` keeps browser and server sessions on the application origin.
 * **Onboarding Guard**: Checks a lightweight client cookie (`jl_ob=1`) set upon onboarding completion to direct users between `/onboarding` and `/moodanalysis`.
 
+### 4.1 Authentication and password recovery
+
+The active authentication entry points are `/login` for students and general users and `/counselor/login` for counsellors. Both use the shared Neon Auth client wrapper in [`app/lib/neonClient.ts`](./app/lib/neonClient.ts). Google sign-in remains available where the account has a linked Google identity.
+
+Password recovery is implemented through two public client routes:
+
+1. `/forgot-password` accepts an email address and calls Neon Auth `requestPasswordReset` with the application reset URL.
+2. `/reset-password` receives the emailed token and calls Neon Auth `resetPassword` after validating the new password and confirmation field.
+
+The recovery UI uses a generic response so it does not disclose whether an email is registered. The reset flow sends a link rather than an OTP code. Google-only accounts that have never set a JomLuah password must continue with Google sign-in. Email delivery is provided by the configured Neon Auth deployment and must be enabled in the environment used for UAT or production.
+
+The corresponding activity diagram is available at [`docs/diagrams/UC01-login-account-recovery.png`](./docs/diagrams/UC01-login-account-recovery.png).
+
 ```typescript
 // proxy.ts (Core Excerpt)
 const authResponse = await auth.middleware({ loginUrl: "/login" })(request);

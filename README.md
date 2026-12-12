@@ -32,6 +32,21 @@ The authenticated student workspace has five primary destinations. The short mob
 
 Saved-memory management is not a separate student page. It is available inside the Companion AI **User personalisation** modal. The old standalone settings and saved-memory manager routes are removed.
 
+### Current authentication and account recovery
+
+JomLuah uses Neon Auth through the same-origin `/api/auth/[...path]` proxy. Students and counsellors can sign in with email and password, or use Google where that method is linked to the account. The login screens now include **Forgot password?** links:
+
+| Route | Purpose |
+|---|---|
+| `/login` | Student and general user sign-in |
+| `/counselor/login` | Counsellor sign-in |
+| `/forgot-password` | Request a password-reset email |
+| `/reset-password` | Set a new password from the emailed reset link |
+
+Password recovery uses a secure email link rather than an in-app code. The request is handled by Neon Auth through `requestPasswordReset`, and the reset page completes the flow with `resetPassword`. The UI deliberately shows a generic success message so it does not reveal whether an email belongs to an account. Google-only accounts that have never added a JomLuah password should continue using Google sign-in. Neon Auth email delivery must be enabled for the deployment.
+
+The account-recovery activity diagram is stored at [`docs/diagrams/UC01-login-account-recovery.png`](./docs/diagrams/UC01-login-account-recovery.png).
+
 ---
 
 ## 🛠️ Tech Stack
@@ -109,6 +124,14 @@ For simultaneous work by different ChatGPT accounts, use separate Git worktrees 
 ---
 
 ## Development Change Log
+
+### 12 December 2026 — Password recovery and UC-01 documentation
+
+* Added the student and counsellor **Forgot password?** entry points while keeping the existing login visual themes.
+* Added `/forgot-password` and `/reset-password` pages using Neon Auth password-reset links.
+* Added shared client wrappers for requesting a reset email and applying a new password.
+* Documented the Google-only account limitation: a JomLuah password must be added before password recovery can be used.
+* Added the updated UC-01 Login and Account Recovery activity diagram at `docs/diagrams/UC01-login-account-recovery.png`.
 
 ### 12 December 2026 — Counsellor scope reduced to analytics and reports
 
