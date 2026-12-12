@@ -1522,7 +1522,7 @@ export default function ChatPage() {
           )}
 
           {/* Floating Pill Input Bar */}
-          <div className={`w-full shrink-0 px-4 pb-6 pt-4 sm:px-5 sm:pt-5 lg:px-0 lg:pb-8 mx-auto flex flex-col gap-2 ${isConversationSidebarCollapsed ? "max-w-[980px]" : "max-w-[900px]"}`}>
+          <div className={`w-full shrink-0 px-4 pb-6 pt-4 sm:px-5 sm:pt-5 lg:px-8 lg:pb-8 mx-auto flex flex-col gap-2 ${isConversationSidebarCollapsed ? "max-w-[980px]" : "max-w-[900px]"}`}>
             {/* Replying to Context Bar Preview */}
             {replyingTo && (
               <div className="w-full px-4 py-2.5 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md rounded-2xl border border-neutral-200/30 dark:border-white/5 flex items-center justify-between text-xs animate-fade-in-up">
