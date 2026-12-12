@@ -22,8 +22,9 @@ export async function GET(request: Request) {
     db.rpc("admin_list_assignments", {}),
   ]);
   if (directory.error || assignments.error) {
-    const error = directory.error ?? assignments.error;
-    const message = error.message || "Administrator access could not be verified.";
+    const message = directory.error?.message
+      || assignments.error?.message
+      || "Administrator access could not be verified.";
     const status = statusForError(message);
     return NextResponse.json({ error: message, code: status === 403 ? "ADMIN_ROLE_REQUIRED" : undefined }, { status, headers });
   }
