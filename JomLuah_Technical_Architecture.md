@@ -93,7 +93,7 @@ Password recovery is implemented through two public client routes:
 
 The recovery UI uses a generic response so it does not disclose whether an email is registered. The reset flow sends a link rather than an OTP code. Google-only accounts that have never set a JomLuah password must continue with Google sign-in. Email delivery is provided by the configured Neon Auth deployment and must be enabled in the environment used for UAT or production.
 
-The corresponding UC-01 Login and Registration activity diagram is available at [`docs/diagrams/UC01-login-account-recovery.png`](./docs/diagrams/UC01-login-account-recovery.png).
+The corresponding UC-01 Login and Registration activity diagram is available at [`docs/diagrams/UC01-login-registration.png`](./docs/diagrams/UC01-login-registration.png). The editable SVG source is stored beside it at [`docs/diagrams/UC01-login-registration.svg`](./docs/diagrams/UC01-login-registration.svg).
 
 ```typescript
 // proxy.ts (Core Excerpt)

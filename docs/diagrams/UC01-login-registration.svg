@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1460" viewBox="0 0 1600 1460" role="img" aria-labelledby="title desc">
+  <title id="title">UC-01 Login and Registration</title>
+  <desc id="desc">An activity diagram showing sign-in, sign-up, and password-recovery flows. Only successful sign-in reaches the authorised workspace and final node; sign-up and recovery return to sign-in.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#18324e"/></marker>
+    <style>
+      .outer { fill: #fff; stroke: #18324e; stroke-width: 4; }
+      .header { fill: #dceafb; stroke: #18324e; stroke-width: 3; }
+      .lane { stroke: #18324e; stroke-width: 3; }
+      .node { fill: #e8f1ff; stroke: #18324e; stroke-width: 3; }
+      .decision { fill: #fff; stroke: #18324e; stroke-width: 3; }
+      .flow { fill: none; stroke: #18324e; stroke-width: 3.5; marker-end: url(#arrow); stroke-linecap: square; stroke-linejoin: round; }
+      .title { font-family: Georgia, 'Times New Roman', serif; font-size: 38px; font-weight: 700; fill: #0e1726; text-anchor: middle; }
+      .lane-title { font-family: Georgia, 'Times New Roman', serif; font-size: 28px; font-weight: 700; fill: #0e1726; text-anchor: middle; }
+      .label { font-family: Georgia, 'Times New Roman', serif; font-size: 21px; fill: #0e1726; text-anchor: middle; dominant-baseline: middle; }
+      .branch { font-family: Georgia, 'Times New Roman', serif; font-size: 21px; font-weight: 700; fill: #0e1726; }
+      .yn { font-family: Georgia, 'Times New Roman', serif; font-size: 19px; font-weight: 700; fill: #0e1726; }
+    </style>
+  </defs>
+
+  <rect class="outer" x="12" y="12" width="1576" height="1436" rx="28"/>
+  <rect class="header" x="12" y="12" width="1576" height="78" rx="28"/>
+  <path class="header" d="M12 90 H1588 V142 H12 Z"/>
+  <path class="lane" d="M390 90 V1448 M790 90 V1448 M1188 90 V1448"/>
+
+  <text class="title" x="800" y="62">UC-01 Login and Registration</text>
+  <text class="lane-title" x="201" y="124">User</text>
+  <text class="lane-title" x="590" y="124">JomLuah System</text>
+  <text class="lane-title" x="989" y="124">Database</text>
+  <text class="lane-title" x="1388" y="124">Email Service</text>
+
+  <!-- Start and decision -->
+  <circle cx="205" cy="170" r="14" fill="#18324e"/>
+  <path class="flow" d="M205 184 V205"/>
+  <rect class="node" x="70" y="205" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="229">Open login page</text>
+  <path class="flow" d="M205 253 V276"/>
+  <path class="decision" d="M205 276 L290 322 L205 368 L120 322 Z"/>
+  <text class="label" x="205" y="312">Choose</text><text class="label" x="205" y="337">action?</text>
+
+  <!-- Branch selections -->
+  <path class="flow" d="M205 368 V395"/>
+  <text class="branch" x="224" y="389">Sign in</text>
+  <path class="flow" d="M120 322 H45 V860 H70"/>
+  <text class="branch" x="62" y="815">Sign up</text>
+  <path class="flow" d="M120 322 H25 V1140 H70"/>
+  <text class="branch" x="42" y="1060">Forgot password</text>
+
+  <!-- Sign-in -->
+  <rect class="node" x="70" y="395" width="270" height="54" rx="14"/>
+  <text class="label" x="205" y="416">Enter email and</text><text class="label" x="205" y="438">password</text>
+  <path class="flow" d="M340 422 H450"/>
+  <rect class="node" x="450" y="395" width="280" height="54" rx="14"/>
+  <text class="label" x="590" y="416">Validate login</text><text class="label" x="590" y="438">details</text>
+  <path class="flow" d="M730 422 H850"/>
+  <rect class="node" x="850" y="395" width="280" height="54" rx="14"/>
+  <text class="label" x="990" y="416">Retrieve account</text><text class="label" x="990" y="438">credentials</text>
+  <path class="flow" d="M990 449 V476"/>
+  <path class="decision" d="M990 476 L1080 528 L990 580 L900 528 Z"/>
+  <text class="label" x="990" y="518">Credentials</text><text class="label" x="990" y="541">valid?</text>
+  <path class="flow" d="M900 528 H730"/>
+  <text class="yn" x="790" y="515">No</text>
+  <rect class="node" x="450" y="504" width="280" height="48" rx="14"/>
+  <text class="label" x="590" y="528">Display login error</text>
+  <path class="flow" d="M450 528 H340"/>
+  <rect class="node" x="70" y="504" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="528">Correct login details</text>
+  <path class="flow" d="M205 504 V476 H315 V422 H340"/>
+  <path class="flow" d="M990 580 V622 H730"/>
+  <text class="yn" x="1040" y="579">Yes</text>
+  <rect class="node" x="450" y="598" width="280" height="48" rx="14"/>
+  <text class="label" x="590" y="622">Create secure session</text>
+  <path class="flow" d="M730 622 H850"/>
+  <rect class="node" x="850" y="598" width="280" height="48" rx="14"/>
+  <text class="label" x="990" y="622">Retrieve user role</text>
+  <path class="flow" d="M850 622 H730 V692"/>
+  <rect class="node" x="450" y="668" width="280" height="48" rx="14"/>
+  <text class="label" x="590" y="692">Route user by role</text>
+  <path class="flow" d="M450 692 H340"/>
+  <rect class="node" x="70" y="668" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="692">Open authorised workspace</text>
+  <path class="flow" d="M205 716 V742"/>
+  <circle cx="205" cy="765" r="22" fill="#fff" stroke="#18324e" stroke-width="4"/><circle cx="205" cy="765" r="13" fill="#18324e"/>
+
+  <!-- Sign-up: returns to sign-in only -->
+  <rect class="node" x="70" y="836" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="860">Open registration form</text>
+  <path class="flow" d="M205 884 V906"/>
+  <rect class="node" x="70" y="906" width="270" height="54" rx="14"/>
+  <text class="label" x="205" y="927">Enter registration</text><text class="label" x="205" y="949">details</text>
+  <path class="flow" d="M340 933 H450"/>
+  <rect class="node" x="450" y="906" width="280" height="54" rx="14"/>
+  <text class="label" x="590" y="927">Validate registration</text><text class="label" x="590" y="949">details</text>
+  <path class="flow" d="M730 933 H850"/>
+  <rect class="node" x="850" y="906" width="280" height="54" rx="14"/>
+  <text class="label" x="990" y="933">Create user account</text>
+  <path class="flow" d="M850 933 H790 V1000 H730"/>
+  <rect class="node" x="450" y="976" width="280" height="48" rx="14"/>
+  <text class="label" x="590" y="1000">Display registration success</text>
+  <path class="flow" d="M450 1000 H340"/>
+  <rect class="node" x="70" y="976" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="1000">Return to sign-in page</text>
+  <path class="flow" d="M70 1000 H50 V422 H70"/>
+
+  <!-- Password recovery: returns to sign-in only -->
+  <rect class="node" x="70" y="1116" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="1140">Enter account email</text>
+  <path class="flow" d="M340 1140 H450"/>
+  <rect class="node" x="450" y="1116" width="280" height="48" rx="14"/>
+  <text class="label" x="590" y="1140">Request password reset</text>
+  <path class="flow" d="M730 1140 H850"/>
+  <rect class="node" x="850" y="1116" width="280" height="48" rx="14"/>
+  <text class="label" x="990" y="1140">Check account email</text>
+  <path class="flow" d="M1130 1140 H1260"/>
+  <rect class="node" x="1260" y="1116" width="270" height="48" rx="14"/>
+  <text class="label" x="1395" y="1140">Send password reset link</text>
+  <path class="flow" d="M1395 1164 V1198 H340"/>
+  <rect class="node" x="70" y="1174" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="1198">Open reset link</text>
+  <path class="flow" d="M340 1198 H450"/>
+  <rect class="node" x="450" y="1174" width="280" height="48" rx="14"/>
+  <text class="label" x="590" y="1198">Display reset password form</text>
+  <path class="flow" d="M450 1198 H380 V1268 H340"/>
+  <rect class="node" x="70" y="1244" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="1268">Enter new password</text>
+  <path class="flow" d="M340 1268 H450"/>
+  <rect class="node" x="450" y="1244" width="280" height="48" rx="14"/>
+  <text class="label" x="590" y="1268">Validate new password</text>
+  <path class="flow" d="M730 1268 H850"/>
+  <rect class="node" x="850" y="1244" width="280" height="48" rx="14"/>
+  <text class="label" x="990" y="1268">Update password</text>
+  <path class="flow" d="M850 1268 H790 V1338 H730"/>
+  <rect class="node" x="450" y="1314" width="280" height="48" rx="14"/>
+  <text class="label" x="590" y="1338">Display reset success</text>
+  <path class="flow" d="M450 1338 H340"/>
+  <rect class="node" x="70" y="1314" width="270" height="48" rx="14"/>
+  <text class="label" x="205" y="1338">Return to sign-in page</text>
+  <path class="flow" d="M70 1338 H30 V422 H70"/>
+</svg>

@@ -590,7 +590,7 @@ Routes:
 
 The login pages provide a **Forgot password?** link for students and counsellors. The user enters their account email at `/forgot-password`; Neon Auth sends a secure reset link to the configured email service. The link opens `/reset-password`, where the user enters and confirms a new password. JomLuah does not currently use an in-app reset code or OTP for this flow. Google-only users who have never added a JomLuah password should continue with Google sign-in.
 
-The UC-01 Login and Registration activity diagram, including the forgot-password recovery branch, is maintained at [`docs/diagrams/UC01-login-account-recovery.png`](./docs/diagrams/UC01-login-account-recovery.png).
+The UC-01 Login and Registration activity diagram, including the forgot-password recovery branch, is maintained at [`docs/diagrams/UC01-login-registration.png`](./docs/diagrams/UC01-login-registration.png), with the editable source at [`docs/diagrams/UC01-login-registration.svg`](./docs/diagrams/UC01-login-registration.svg). Only successful sign-in reaches the final activity; registration and password recovery return the user to sign in.
 
 ---
 
