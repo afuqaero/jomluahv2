@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "./app/lib/auth/server";
+import { issue, sessionName, staffCookie, valid } from "./app/lib/staffSession";
 
 const PROTECTED_ROUTES = ["/moodanalysis", "/journal", "/ideaboard", "/chat", "/memories", "/onboarding", "/counselor", "/admin"];
 const protectWithNeonAuth = auth.middleware({ loginUrl: "/login" });
@@ -13,6 +14,22 @@ const protectAdminWithNeonAuth = auth.middleware({ loginUrl: "/admin/login" });
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const api = pathname.match(/^\/api\/(admin|counselor)(?:\/|$)/);
+  if (api && !valid(request, api[1] === "admin" ? "admin" : "counselor", "active")) {
+    return NextResponse.json({ error: "Sign in again to continue." }, { status: 401 });
+  }
+  if (/^\/(admin|counselor)\/?$/.test(pathname)) {
+    const role = pathname.startsWith("/admin") ? "admin" : "counselor";
+    if (!valid(request, role, "enter")) {
+      const redirect = NextResponse.redirect(new URL("/" + role + "/login", request.url));
+      redirect.cookies.delete(staffCookie);
+      return redirect;
+    }
+    const response = NextResponse.next();
+    issue(response, request.cookies.get(sessionName)!.value, role, "active");
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
   if (pathname === "/journal-redesign" || pathname.startsWith("/journal-redesign/")) {
     return NextResponse.next({ request });
   }

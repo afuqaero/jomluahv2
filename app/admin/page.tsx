@@ -5,8 +5,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowClockwise, Check, MagnifyingGlass, ShieldCheck, SignOut, UsersThree } from "@phosphor-icons/react";
-import { neon } from "../lib/neonClient";
-import { INACTIVITY_TIMEOUT_MS, useInactivityLogout } from "../lib/useInactivityLogout";
+import { useStaffSession } from "../lib/useStaffSession";
 
 type DirectoryPerson = {
   user_id: string;
@@ -40,7 +39,7 @@ const inputClass = "min-h-10 w-full rounded-xl border border-[#d5daeb] bg-white 
 
 export default function AdminPage() {
   const router = useRouter();
-  useInactivityLogout(INACTIVITY_TIMEOUT_MS, "/admin/login?reason=timeout");
+  const signOut = useStaffSession("admin");
   const [directory, setDirectory] = useState<DirectoryPerson[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [search, setSearch] = useState("");
@@ -181,7 +180,6 @@ export default function AdminPage() {
     });
   };
 
-  const signOut = async () => { await neon.auth.signOut(); router.replace("/admin/login"); };
 
   return (
     <main className="min-h-screen bg-[linear-gradient(145deg,#f7f8ff_0%,#edf2ff_52%,#f7f8ff_100%)] font-sans text-[#1c1a48]">

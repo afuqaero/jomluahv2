@@ -1,70 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { counselorButtonClass, CounselorAuthShell, counselorInputClass } from "../auth-shell";
-import { CounselorAuthNotice } from "../auth-notice";
-import { neon } from "../../lib/neonClient";
+import { staffLogin } from "../../lib/useStaffSession";
 
 export default function CounselorLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState("");
-  const [pendingApproval, setPendingApproval] = useState(false);
 
   useEffect(() => {
-    void neon.auth.getSession().then(async ({ data }) => {
-      const userId = data.session?.user.id;
-      if (!userId) return;
-      const { data: profile } = await neon.from("profiles").select("role").eq("id", userId).maybeSingle();
-      if (profile?.role === "counselor") router.replace("/counselor");
-      else if (profile?.role === "admin") {
-        await neon.auth.signOut();
-        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-        setError("This is an admin account. Please sign in through the admin login page.");
-      }
-    }).catch(() => undefined).finally(() => setCheckingSession(false));
-  }, [router]);
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    const notice = window.setTimeout(() => {
+      if (reason === "timeout") setError("Signed out after one minute of inactivity.");
+      if (reason === "unconfirmed") setError("Unable to confirm sign-out. Close this browser before leaving the device.");
+    }, 0);
+    return () => {
+      window.clearTimeout(notice);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError("");
 
     try {
-      const { data, error: signInError } = await neon.auth.signInWithPassword({ email: email.trim(), password });
-      if (signInError) throw new Error(signInError.message || "Sign-in failed. Check your email and password.");
-      const userId = data.session?.user.id;
-      if (!userId) throw new Error("Your account session could not be started. Please try again.");
-
-      const { data: profile, error: profileError } = await neon.from("profiles").select("role").eq("id", userId).maybeSingle();
-      if (profileError) {
-        await neon.auth.signOut();
-        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-        throw new Error("We couldn’t verify your staff access. Try again or contact your administrator.");
-      }
-      if (profile?.role === "admin") {
-        await neon.auth.signOut();
-        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-        setError("This is an admin account. Please sign in through the admin login page.");
-        return;
-      }
-      if (profile?.role !== "counselor") {
-        await neon.auth.signOut();
-        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-        setPendingApproval(true);
-        return;
-      }
-
-      document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-      router.replace("/counselor");
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Sign-in failed. Please try again.");
-    } finally {
+      await staffLogin("counselor", email, password);
+    } catch (cause) {
+      setPassword("");
+      setError(cause instanceof Error ? cause.message : "Sign-in failed. Please try again.");
       setLoading(false);
     }
   };
@@ -74,7 +47,7 @@ export default function CounselorLoginPage() {
       title="Counselor sign in"
       description="Welcome back. Please sign in with your work email to continue to the counselor portal."
     >
-      <form onSubmit={handleSubmit} className="space-y-5" aria-busy={loading || checkingSession}>
+      <form onSubmit={handleSubmit} className="space-y-5" aria-busy={loading}>
         {error && <p role="alert" className="rounded-xl border border-[#e5b9ae] bg-[#fff2ee] px-4 py-3 text-sm leading-6 text-[#813b30]">{error}</p>}
         <div>
           <label htmlFor="counselor-email" className="text-sm font-semibold text-[#151b3b]">Work email</label>
@@ -89,8 +62,8 @@ export default function CounselorLoginPage() {
             </Link>
           </div>
         </div>
-        <button type="submit" disabled={loading || checkingSession} className={counselorButtonClass}>
-          {checkingSession ? "Checking session…" : loading ? "Signing in…" : "Sign in"}
+        <button type="submit" disabled={loading} className={counselorButtonClass}>
+          {loading ? "Signing in…" : "Sign in"}
         </button>
       </form>
       <div className="my-7 flex items-center gap-4 text-sm text-[#68708b]">
@@ -102,7 +75,6 @@ export default function CounselorLoginPage() {
         Register as a counselor
       </Link>
       <p className="mt-5 text-center text-xs leading-5 text-[#68708b]">You can view numeric mood analytics and generate reports for student accounts. Private chats and journals remain private.</p>
-      {pendingApproval && <CounselorAuthNotice onClose={() => setPendingApproval(false)} />}
     </CounselorAuthShell>
   );
 }

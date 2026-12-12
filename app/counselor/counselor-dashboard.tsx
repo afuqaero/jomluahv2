@@ -2,11 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ChartSpline, UserRoundCheck } from "lucide-react";
 import { SignOut, House, UsersThree, ArrowRight } from "@phosphor-icons/react";
-import { neon } from "../lib/neonClient";
-import { INACTIVITY_TIMEOUT_MS, useInactivityLogout } from "../lib/useInactivityLogout";
+import { useStaffSession } from "../lib/useStaffSession";
 import { CounselorTrends } from "./counselor-trends";
 import { CounselorClients } from "./counselor-clients";
 import { CounselorAlerts } from "./counselor-alerts";
@@ -30,8 +28,7 @@ const initialTo = dayStamp(today);
 const initialFrom = dayStamp(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29));
 
 export default function CounselorPage() {
-  const router = useRouter();
-  useInactivityLogout(INACTIVITY_TIMEOUT_MS, "/counselor/login?reason=timeout");
+  const signOut = useStaffSession("counselor");
   const [students, setStudents] = useState<Student[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [checkins, setCheckins] = useState<Checkin[]>([]);
@@ -101,14 +98,13 @@ export default function CounselorPage() {
 
   const visibleCheckins = checkinsKey === `${selectedId}:${from}:${to}` ? checkins : [];
   const average = visibleCheckins.length ? visibleCheckins.reduce((total, row) => total + row.mood_score, 0) / visibleCheckins.length : null;
-  const signOut = async () => { await neon.auth.signOut(); router.replace("/counselor/login"); };
 
   return (
     <main className="min-h-screen bg-[#fafdff] font-sans text-[#101936]">
       <div className="min-h-screen w-full bg-[#fafdff]">
         <header className="sticky top-0 z-20 border-b border-[#e6eef9] bg-[#fafdff]/95 backdrop-blur-sm">
           <div className="flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-3 sm:px-8 lg:px-10">
-            <Link href="/counselor" className="shrink-0 text-[24px] font-extrabold tracking-[-0.06em] text-[#101936]"><span className="mr-2 text-[#5068f7]">◇</span>JomLuah</Link>
+            <Link prefetch={false} href="/counselor" className="shrink-0 text-[24px] font-extrabold tracking-[-0.06em] text-[#101936]"><span className="mr-2 text-[#5068f7]">◇</span>JomLuah</Link>
             <nav aria-label="Counsellor pages" className="order-3 flex w-full items-center gap-1 overflow-x-auto sm:order-none sm:w-auto sm:overflow-visible">
               {([[House, "Dashboard", "dashboard"], [UsersThree, "Students", "students"]] as const).map(([Icon, label, target]) => (
                 <button key={label} type="button" aria-pressed={target === view} onClick={() => setView(target)} className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#4269ff] sm:flex-none sm:px-4 sm:text-sm ${target === view ? "bg-[#eaf1ff] text-[#295cf2]" : "text-[#526184] hover:bg-[#f4f7ff]"}`}><Icon size={19} weight={target === view ? "fill" : "regular"} />{label}</button>
