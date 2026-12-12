@@ -17,18 +17,19 @@ The application has two sides:
 
 The primary student destinations are `/moodanalysis` (Mood), `/chat` (Chat / Companion AI), `/journal` (Journal), `/ideaboard` (Ideas / Idea Board), and `/memories` (Memory / throwback timeline). Journal writing, mood analysis, Idea Board, and the throwback timeline are intentionally separate pages. Saved-memory management is part of the Companion AI User personalisation modal, not a separate destination.
 
-### Current student mood-analysis implementation and privacy boundary (12 December 2026)
+### Current student mood-analysis implementation and privacy boundary (13 December 2026)
 
 The counselor and admin dashboards are separate from the student-facing mood-analysis page. The student mood-analysis route is `/moodanalysis`; `/dashboard` is no longer the student route name.
 
-- Counsellors can view only date, check-in period, and numeric mood score for student accounts selected in the counsellor workspace. They can download the same numeric data as a report.
+- Counsellors can view only date, check-in period, mood label, and score for student accounts in the counsellor workspace. They can download an individual PDF of those mood metrics.
 - Admins grant or revoke counsellor roles. Admin access does not include mood check-ins, journals, or conversations. Role changes are recorded in an audit table.
-- Mood sharing is not a separate user setting in the current product. Existing journal mood fields remain private and are not copied into the mood check-in table.
+- Each newly saved journal mood is mirrored to the mood-only check-in table; the migration backfills only the latest mood per student/date/period from existing journal metadata. Journal titles, notes, tags, and images are never copied or returned to counsellors.
+- The chat route detects only the exact whole word `suicide` in the current user message, without regard to case. It creates an alert only when the student has an active counselor assignment; only that assigned counselor can view or acknowledge it. Unassigned students create no alert. Terms such as `stress` do not trigger alerts. Chat messages and diary content are never included. Students see an in-chat notice describing this rule.
 - Chat content, journal text/photos, free-text check-in notes, and AI-inferred topics are not exposed in these dashboards. There is no free-text field in the shared check-in schema.
-- The current counsellor and admin screens are implemented at `/counselor` and `/admin`. Migration `neon_migrations/013_counselor_analytics_only.sql` is the active scope migration; it revokes obsolete consent, assignment, appointment, and safety-alert RPC access while retaining earlier migrations as history.
-- The counsellor report contains only numeric mood analytics. Chat content, journal text/photos, free-text check-in notes, and AI-inferred topics are not exposed.
+- The current counsellor and admin screens are implemented at `/counselor` and `/admin`. Migration `neon_migrations/014_suicide_keyword_alerts.sql` restores only the fixed-keyword alert list and acknowledgement functions, plus mood-only check-in labels and scores. Apply it to the target Neon database before deployment.
+- The counsellor report contains only mood labels, dates, periods, scores, and an average. Chat content, journal text/photos, free-text check-in notes, and AI-inferred topics are not exposed.
 
-Earlier sections describing AI session reports, keyword alerts, consent controls, appointments, assignments, or sharing existing journal moods are proposed or retired product concepts, not current capabilities. Counsellor access to private chat and journal content remains out of scope.
+Earlier sections describing AI session reports, broad distress-pattern alerts, consent controls, appointments, and assignments are proposed or retired product concepts, not current capabilities. The implemented keyword alert is limited to the exact word `suicide`; counsellor access to private chat and journal content remains out of scope.
 
 ---
 
@@ -107,7 +108,7 @@ The student mood-analysis page is a grounding overview of where the student is e
 - `chat_sessions.summary_message_count` records how much of the transcript is represented by the summary, so the next request only sends newly unsummarised turns and recent context.
 - Semantic retrieval of permitted journal entries and saved memories is implemented with provider-neutral embeddings stored in JSONB, cosine ranking, and a lexical fallback. pgvector remains an optional future scale optimization.
 
-> **Proposal boundary:** The automated session reports, counselor sentiment dashboards, keyword alerts, and risk-alert workflows in Sections 4.6–4.9 are proposal concepts, not current student/counselor capabilities. The implemented counselor dashboard is consent-gated numeric mood sharing for assigned students, as described in Section 1.
+> **Proposal boundary:** The broad automated session reports, counselor sentiment dashboards, and distress-pattern workflows in Sections 4.6–4.9 are proposal concepts. The implemented counselor dashboard shows mood-only data and the exact `suicide` keyword alert described in Section 1.
 
 ### 4.6 Analytics & Report Generation
 - Sentiment scores extracted from each conversation turn using an NLP pipeline

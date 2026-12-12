@@ -10,18 +10,19 @@
 
 **JomLuah** (*Malay:* "Let's Express") is a Progressive Web Application (PWA) designed as an AI-powered emotional reflection companion for university students, with separate counselor and admin portals.
 
-### Current dashboard scope (12 December 2026)
-* `/counselor` displays numeric morning/evening mood scores for student accounts, with date-filtered trends and a downloadable mood-only report. It does not expose chat, journal entries, narrative notes, or AI-inferred topics.
+### Current dashboard scope (13 December 2026)
+* `/counselor` displays logged mood labels, scores, and Malaysia-local morning/evening periods for student accounts, with date-filtered trends and an individual downloadable PDF report. It does not expose chat, journal entries, narrative notes, or AI-inferred topics.
+* The chat route alerts only the student's active assigned counselor when the current user message contains the exact whole word `suicide`, case-insensitively. Unassigned students create no alert. The dashboard shows only the student's identity, the fixed keyword label, time, and count; no chat or diary content is stored in the alert.
 * `/admin` manages student/counsellor roles only. Admin accounts are provisioned through a trusted database operation; admin pages and APIs do not expose student mood check-ins.
 * Bootstrap the first admin only through trusted Neon SQL after migration: `UPDATE public.profiles SET role = 'admin'::public.user_role WHERE email = '<verified-admin-email>';`. Never expose admin promotion through the app.
-* `mood_checkins` and `admin_audit_log` remain part of the implemented data boundary. Earlier consent, assignment, appointment, and safety-alert tables are retained as migration history, while `neon_migrations/013_counselor_analytics_only.sql` revokes their active RPC access and defines the analytics-only counsellor functions.
-* The counsellor report contains only numeric mood analytics. Existing journal moods are not backfilled or shared, and private chat/journal content remains unavailable to staff.
+* `mood_checkins` and `admin_audit_log` remain part of the implemented data boundary. Migration `neon_migrations/014_suicide_keyword_alerts.sql` restores only the fixed-keyword alert operations and extends counselor mood analytics with mood labels. Apply it to the target Neon branch before deployment.
+* Journal mood labels are copied into mood-only check-ins (latest mood per student/date/period); diary titles, notes, tags, and images are not copied or exposed. Reports contain only mood labels, scores, dates, periods, and averages.
 
 ### Key Objectives
-* **Student-Facing**: Provides conversational reflection, private journaling, saved-memory recall, journal retrieval (RAG), and localized crisis guidance. The separate mood-sharing check-in UI is still pending.
-* **Counsellor-Facing**: Shows numeric morning/evening mood scores, trends, and downloadable reports for student accounts. It does not show chats, journals, AI-generated session summaries, appointments, assignments, consent controls, or safety-alert dashboards.
+* **Student-Facing**: Provides conversational reflection, private journaling, saved-memory recall, journal retrieval (RAG), localized crisis guidance, and clear disclosure of the exact-word counselor alert.
+* **Counsellor-Facing**: Shows mood labels/scores, morning/evening mood trends, an individual PDF report, and exact `suicide` keyword alerts. It does not show chats, journals, AI-generated session summaries, appointments, assignments, or consent controls.
 * **Admin-Facing**: Manages counsellor and student roles only; it does not show student mood check-ins or private content.
-* **Retired scope**: Mood-sharing consent, counsellor appointments, student/counsellor assignments, and counsellor safety alerts are not part of the current product.
+* **Retired scope**: Counsellor appointments, student/counsellor assignments, broad distress-pattern alerts, and counselor access to chat or journals are not part of the current product.
 * **Domain Adaptation**: Custom-tailored to the Malaysian academic context (UTHM), featuring colloquial Malaysian Malay (*Bahasa Melayu Pasar*) and *Manglish* language capabilities.
 
 ---

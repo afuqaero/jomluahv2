@@ -398,6 +398,19 @@ export async function POST(req: Request) {
     const safety = assessSafety(latestUserText);
     const retrievalPlan = planRetrieval(latestUserText);
 
+    // Only this exact word match creates a counselor alert. Never include the
+    // chat text in the alert payload; the database records only the fixed type.
+    const finalMessage = messages.at(-1);
+    const currentUserText = finalMessage?.sender === "user" ? finalMessage.text : "";
+    if (/\bsuicide\b/i.test(currentUserText)) {
+      try {
+        const { error } = await neon.rpc("record_suicide_keyword_alert", {});
+        if (error) console.error("Could not record suicide keyword alert");
+      } catch {
+        console.error("Could not record suicide keyword alert");
+      }
+    }
+
     let memories: MemoryRecord[] = [];
     let availableMemories: MemoryRecord[] = [];
     let journals: JournalRecord[] = [];

@@ -9,6 +9,7 @@ import { neon } from "../lib/neonClient";
 import { INACTIVITY_TIMEOUT_MS, useInactivityLogout } from "../lib/useInactivityLogout";
 import { CounselorTrends } from "./counselor-trends";
 import { CounselorClients } from "./counselor-clients";
+import { CounselorAlerts } from "./counselor-alerts";
 
 type Student = {
   student_id: string;
@@ -16,7 +17,7 @@ type Student = {
   student_number: string | null;
 };
 
-export type Checkin = { checkin_date: string; period: "morning" | "evening"; mood_score: number; submitted_at: string };
+export type Checkin = { checkin_date: string; period: "morning" | "evening"; mood_score: number; mood_label: string | null; submitted_at: string };
 
 const dayStamp = (date: Date) => {
   const year = date.getFullYear();
@@ -117,6 +118,7 @@ export default function CounselorPage() {
           </div>
         </header>
         <div className="min-w-0 px-4 py-6 sm:px-8 lg:px-10">
+          <CounselorAlerts />
           {view === "dashboard" ? <>
             {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
             <div className="mb-7 flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-3xl font-extrabold tracking-[-0.045em] sm:text-4xl">Counsellor overview</h1><p className="mt-2 text-[#667498]">Review student mood analytics and generate a report. Private conversations remain private.</p></div><time className="pt-2 text-sm text-[#667498]">{new Date().toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</time></div>
@@ -142,7 +144,7 @@ function MoodChart({ checkins }: { checkins: Checkin[] }) {
   return <div className="rounded-xl bg-[#fafbff] p-3"><svg role="img" aria-label="Mood scores over time, from one to five" viewBox={`0 0 ${width} ${height}`} className="h-48 w-full">
     {[1, 2, 3, 4, 5].map((score) => <g key={score}><line x1={paddingX} x2={width - paddingX} y1={y(score)} y2={y(score)} stroke="#e5e8f3" strokeDasharray="4 5" /><text x="4" y={y(score) + 4} fill="#747b95" fontSize="12">{score}</text></g>)}
     <path d={path} fill="none" stroke="#b6b6f8" strokeWidth="2" />
-    {rows.map((row, index) => <circle key={`${row.checkin_date}-${row.period}`} cx={x(index)} cy={y(row.mood_score)} r="6" fill={row.period === "morning" ? "#6366F1" : "#53a9c4"}><title>{row.checkin_date} {row.period}: {row.mood_score} out of 5</title></circle>)}
+    {rows.map((row, index) => <circle key={`${row.checkin_date}-${row.period}`} cx={x(index)} cy={y(row.mood_score)} r="6" fill={row.period === "morning" ? "#6366F1" : "#53a9c4"}><title>{row.checkin_date} {row.period}: {row.mood_label || row.mood_score} ({row.mood_score} out of 5)</title></circle>)}
     <text x={paddingX} y={height - 4} fill="#747b95" fontSize="11">{rows[0]?.checkin_date}</text><text x={width - paddingX} y={height - 4} textAnchor="end" fill="#747b95" fontSize="11">{rows[rows.length - 1]?.checkin_date}</text>
   </svg></div>;
 }

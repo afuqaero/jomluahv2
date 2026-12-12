@@ -11,12 +11,12 @@ JomLuah acts as a digital complement to human counselling, giving students a saf
 *   **Mood analysis**: A grounding view of the user's emotional state, journal streak, and recent logs.
 *   **AI Conversational Reflection**: Real-time chat interface with an LLM that remembers past conversations and surfaces insights using a RAG (Retrieval-Augmented Generation) pipeline.
 *   **Private Journaling**: A seamless journal module that allows users to reflect on their thoughts, which can also be transitioned into an AI reflection session.
-*   **Counsellor Dashboard**: Numeric mood analytics for student accounts and downloadable mood-only reports. Private chats and journals are never shown.
+*   **Counsellor Dashboard**: Mood trends and individual PDF reports containing mood-only data, plus exact `suicide` keyword alerts. Private chats and journals are never shown.
 *   **Admin Dashboard**: Manage student and counsellor roles, with role checks and an audit trail. Admin accounts are bootstrapped through a trusted database operation.
 
 ### Current counsellor scope
 
-The counsellor product is intentionally small: counsellors can view student mood analytics and generate a CSV report for a selected student. It does not include mood-sharing consent controls, counsellor/student assignments, appointments, safety-alert dashboards, counsellor chat access, or journal access. The admin portal manages roles only. Earlier migrations that created retired tables remain in the repository as database history; `neon_migrations/013_counselor_analytics_only.sql` revokes their active RPC access.
+Counsellors can monitor each student's logged mood by date and morning/evening period, review trends, and download an individual PDF containing mood data only. When an assigned student's latest chat message contains the exact word `suicide` (case-insensitive), only that student's currently assigned counsellor sees a keyword alert with the student's identity and time; an unassigned student creates no alert. The alert contains no chat text, diary content, or other detected terms. Words such as `stress` do not trigger an alert. Students see this rule in chat. Migration `neon_migrations/014_suicide_keyword_alerts.sql` re-enables only these narrowly scoped alert operations and adds mood-only reporting; apply it to the target Neon branch before deployment.
 
 ### Current student navigation
 
@@ -74,7 +74,7 @@ The agent runs by default in local development. Production uses the existing ada
 * Database operators can still see ownership, message sender, timestamps, and ciphertext size. Photos are encrypted before they reach Neon; the app does not use object storage for journal photos.
 * Chat plaintext is decrypted in the browser and sent to the application and configured LLM provider when generating replies. This protects persisted chat from database-only access, not from a compromised browser/application or the model provider. Do not describe JomLuah as fully end-to-end encrypted or zero-knowledge.
 * Applied `neon_migrations/003_client_side_chat_encryption.sql` to the JomLuah Neon production branch and verified owner-only RLS. The photo-encryption code in this change still needs deployment; existing chat and photo rows are migrated during user unlock.
-* Counsellor access is limited to numeric mood analytics. The former mood-consent, assignment, appointment, and safety-alert paths are retired from the active application and revoked by `neon_migrations/013_counselor_analytics_only.sql`; migrations `004`, `005`, `007`, `010`, and `012` remain only as historical schema records.
+* Counsellor APIs return mood check-in dates, periods, labels, and scores only. Journal mood metadata is mirrored into a separate mood-only table; journal titles, notes, tags, and images are not returned to counsellors. Migration `neon_migrations/014_suicide_keyword_alerts.sql` adds the `suicide_keyword` alert and counselor-only listing and acknowledgement functions. Earlier alert categories are not displayed by the current counselor dashboard.
 
 ---
 
@@ -124,6 +124,14 @@ For simultaneous work by different ChatGPT accounts, use separate Git worktrees 
 ---
 
 ## Development Change Log
+
+### 13 December 2026 — Suicide keyword alerts and individual mood PDFs
+
+* Added a case-insensitive whole-word `suicide` check for the current user chat message. Alerts store only a fixed keyword category, student identity, timestamps, and match count; they never store or expose message content. Other terms, including `stress`, do not create alerts.
+* Added a counsellor dashboard alert feed with 30-second refresh and acknowledgement.
+* Mood saves sync only the mood label, score, Malaysia-local date, and time-of-day period into mood analytics. Migration `014` backfills the latest existing journal mood for each student/date/period without copying diary content.
+* Replaced the per-student CSV download with an individual PDF report containing mood labels, scores, dates, period, and an average.
+* Apply `neon_migrations/014_suicide_keyword_alerts.sql` to the target Neon database before deploying these app changes.
 
 ### 12 December 2026 — Login, registration, and password recovery flow
 
