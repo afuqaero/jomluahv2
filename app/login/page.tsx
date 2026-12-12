@@ -385,6 +385,12 @@ function LoginPageContent() {
               </button>
             </div>
 
+            <div className="-mt-3 mb-4 flex justify-end px-2">
+              <Link href={`/forgot-password?email=${encodeURIComponent(email)}${redirectTo !== "/chat" ? `&redirectTo=${encodeURIComponent(redirectTo)}` : ""}`} className="text-sm font-semibold text-white/80 underline decoration-white/35 underline-offset-4 transition hover:text-white hover:decoration-white">
+                Forgot password?
+              </Link>
+            </div>
+
             <label className="mb-2 flex items-start gap-3 px-2 text-sm text-white/90">
               <input
                 type="checkbox"

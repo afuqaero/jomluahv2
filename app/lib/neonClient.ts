@@ -216,6 +216,26 @@ export const neon = {
       return setPassword({ newPassword });
     },
 
+    async requestPasswordReset({ email, redirectTo }: { email: string; redirectTo: string }) {
+      const requestPasswordReset = (authClient as unknown as {
+        requestPasswordReset: (input: { email: string; redirectTo: string }) => Promise<{
+          data: unknown;
+          error: { message?: string } | null;
+        }>;
+      }).requestPasswordReset;
+      return requestPasswordReset({ email, redirectTo });
+    },
+
+    async resetPassword({ newPassword, token }: { newPassword: string; token: string }) {
+      const resetPassword = (authClient as unknown as {
+        resetPassword: (input: { newPassword: string; token: string }) => Promise<{
+          data: unknown;
+          error: { message?: string } | null;
+        }>;
+      }).resetPassword;
+      return resetPassword({ newPassword, token });
+    },
+
     getSession: getCompatibleSession,
 
     async getUser() {

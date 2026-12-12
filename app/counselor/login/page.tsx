@@ -78,6 +78,11 @@ export default function CounselorLoginPage() {
         <div>
           <label htmlFor="counselor-password" className="text-sm font-semibold text-[#151b3b]">Password</label>
           <input id="counselor-password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className={counselorInputClass} placeholder="Enter your password" />
+          <div className="mt-2 flex justify-end">
+            <Link href={`/forgot-password?role=counselor&email=${encodeURIComponent(email)}`} className="text-sm font-semibold text-[#5146dc] underline decoration-[#c8c8f2] underline-offset-4 transition hover:text-[#3e35b8] hover:decoration-[#5146dc]">
+              Forgot password?
+            </Link>
+          </div>
         </div>
         <button type="submit" disabled={loading || checkingSession} className={counselorButtonClass}>
           {checkingSession ? "Checking session…" : loading ? "Signing in…" : "Sign in"}
