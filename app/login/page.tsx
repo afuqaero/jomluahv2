@@ -146,7 +146,9 @@ function LoginPageContent() {
 
         if (profile?.role === "admin" || profile?.role === "counselor") {
           document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-          redirectAfterAuthentication(profile.role === "admin" ? "/admin" : "/counselor");
+          clearChatEncryptionKeys();
+          await neon.auth.signOut();
+          setErrorMsg(`This is a ${profile.role} account. Please sign in through the ${profile.role} login page.`);
           return;
         }
 
@@ -236,8 +238,11 @@ function LoginPageContent() {
       }
 
       if (profile.role === "admin" || profile.role === "counselor") {
-        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-      } else if (profile.onboarding_completed) {
+        const roleLogin = profile.role === "admin" ? "/admin/login" : "/counselor/login";
+        throw new Error(`This is a ${profile.role} account. Please sign in through the ${profile.role} login page: ${roleLogin}`);
+      }
+
+      if (profile.onboarding_completed) {
         document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
       } else {
         document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
@@ -254,9 +259,7 @@ function LoginPageContent() {
           return;
         }
       }
-      const destination = profile.role === "admin" ? "/admin"
-        : profile.role === "counselor" ? "/counselor"
-        : profile.onboarding_completed ? redirectTo : "/onboarding";
+      const destination = profile.onboarding_completed ? redirectTo : "/onboarding";
 
       setSuccessMsg("Signed in! Redirecting...");
       redirectAfterAuthentication(destination);

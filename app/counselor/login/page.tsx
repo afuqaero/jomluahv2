@@ -22,7 +22,11 @@ export default function CounselorLoginPage() {
       if (!userId) return;
       const { data: profile } = await neon.from("profiles").select("role").eq("id", userId).maybeSingle();
       if (profile?.role === "counselor") router.replace("/counselor");
-      else if (profile?.role === "admin") router.replace("/admin");
+      else if (profile?.role === "admin") {
+        await neon.auth.signOut();
+        document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+        setError("This is an admin account. Please sign in through the admin login page.");
+      }
     }).catch(() => undefined).finally(() => setCheckingSession(false));
   }, [router]);
 
@@ -44,8 +48,9 @@ export default function CounselorLoginPage() {
         throw new Error("We couldn’t verify your staff access. Try again or contact your administrator.");
       }
       if (profile?.role === "admin") {
+        await neon.auth.signOut();
         document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-        router.replace("/admin");
+        setError("This is an admin account. Please sign in through the admin login page.");
         return;
       }
       if (profile?.role !== "counselor") {
