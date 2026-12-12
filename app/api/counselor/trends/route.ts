@@ -14,7 +14,19 @@ export async function GET(request: Request) {
   if (![3, 6, 12].includes(requested)) return NextResponse.json({ error: "Invalid date range." }, { status: 400, headers });
 
   const { data: roster, error: rosterError } = await db.rpc("counselor_list_students", {});
-  if (rosterError) return NextResponse.json({ error: "Counsellor access could not be verified." }, { status: 403, headers });
+  if (rosterError?.code === "PGRST202") {
+    return NextResponse.json(
+      { error: "Counsellor roster is missing from the Neon Data API. Apply migration 015_counselor_list_students_rpc.sql to this app's Neon branch, then retry." },
+      { status: 503, headers }
+    );
+  }
+  if (rosterError) {
+    const forbidden = /counselor access required/i.test(rosterError.message || "");
+    return NextResponse.json(
+      { error: forbidden ? "Counsellor access is required." : "Counsellor mood trends could not be loaded." },
+      { status: forbidden ? 403 : 500, headers }
+    );
+  }
 
   const now = new Date();
   const months = Array.from({ length: requested }, (_, index) => {

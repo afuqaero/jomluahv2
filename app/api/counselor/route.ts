@@ -10,6 +10,12 @@ export async function GET() {
 
   const { data, error } = await db.rpc("counselor_list_students", {});
   if (error) {
+    if (error.code === "PGRST202") {
+      return NextResponse.json(
+        { error: "Counsellor roster is missing from the Neon Data API. Apply migration 015_counselor_list_students_rpc.sql to this app's Neon branch, then retry." },
+        { status: 503, headers }
+      );
+    }
     const forbidden = /counselor access required/i.test(error.message || "");
     return NextResponse.json(
       { error: error.message || "Counsellor access could not be verified." },
