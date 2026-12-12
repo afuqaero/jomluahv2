@@ -1558,7 +1558,7 @@ export default function ChatPage() {
                 {isTyping ? <Stop size={16} weight="fill" className="animate-pulse" /> : <PaperPlaneRight size={17} weight="fill" className="transition-transform duration-200" />}
               </button>
             </div>
-            <p className="px-3 text-[10px] leading-relaxed text-[#858393]">If a message includes the word “suicide”, your counsellor may receive a keyword alert only. The alert does not include your message or diary.</p>
+            <p className="px-3 text-[10px] leading-relaxed text-[#858393]">AI reviews possible signs of suicide risk in your chat. If it identifies current risk to you, your assigned counsellor may receive an alert without your message or diary. Alerts can be missed or delayed.</p>
             {stoppedNotice && (
               <div role="status" className="flex items-center justify-between gap-3 rounded-2xl border border-[#e7e5ef] bg-white/80 px-4 py-2.5 text-xs text-[#777887] shadow-sm animate-fade-in-up">
                 <span>{stoppedNotice}</span>

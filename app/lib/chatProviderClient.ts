@@ -5,7 +5,7 @@ type ChatMessage = {
 };
 
 type ChatCompletionOptions = {
-  purpose: "summary" | "tools" | "recall";
+  purpose: "summary" | "tools" | "recall" | "risk";
   toolset?: readonly unknown[];
   toolChoice?: "auto" | "required";
   maxTokens?: number;
@@ -55,7 +55,8 @@ export async function callChatProvider(
         messages,
         stream: false,
         max_tokens: options.maxTokens ?? (options.purpose === "summary" ? 450 : 700),
-        temperature: options.purpose === "summary" ? 0.1 : 0.4,
+        temperature: options.purpose === "risk" ? 0 : options.purpose === "summary" ? 0.1 : 0.4,
+        ...(options.purpose === "risk" ? { thinking: { type: "disabled" } } : {}),
         ...(options.toolset ? {
           tools: options.toolset,
           tool_choice: options.toolChoice ?? "auto",

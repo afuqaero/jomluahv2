@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { hasRiskCue, reviewRisk } from "../../lib/counselorRisk";
 import { createEmbedding, createEmbeddings, rankRecords } from "../../lib/aiRetrieval";
 import { planRetrieval, shouldUseRecallAgent } from "../../lib/aiRetrievalPlan";
 import {
@@ -398,16 +399,26 @@ export async function POST(req: Request) {
     const safety = assessSafety(latestUserText);
     const retrievalPlan = planRetrieval(latestUserText);
 
-    // Only this exact word match creates a counselor alert. Never include the
-    // chat text in the alert payload; the database records only the fixed type.
     const finalMessage = messages.at(-1);
     const currentUserText = finalMessage?.sender === "user" ? finalMessage.text : "";
-    if (/\bsuicide\b/i.test(currentUserText)) {
-      try {
+    const previous = messages.slice(-5, -1);
+    const followUp = previous.slice(-2).some(turn => hasRiskCue(turn.text));
+    if (currentUserText && (safety.level === "urgent" || hasRiskCue(currentUserText) || followUp)) {
+      const review = reviewRisk(currentUserText, previous).catch(() => {
+        console.error("Risk review unavailable");
+        return "UNCLEAR" as const;
+      });
+      // Start immediately. Keep the task alive without delaying an urgent reply.
+      const notify = review.then(async label => {
+        if (label !== "SELF_CURRENT") return;
         const { error } = await neon.rpc("record_suicide_keyword_alert", {});
-        if (error) console.error("Could not record suicide keyword alert");
-      } catch {
-        console.error("Could not record suicide keyword alert");
+        if (error) throw new Error("Alert unavailable");
+      }).catch(() => console.error("Could not record risk alert"));
+      after(() => notify);
+      if (safety.level !== "urgent") {
+        const label = await review;
+        if (label === "SELF_CURRENT") safety.level = "urgent";
+        else if (label === "UNCLEAR") safety.level = "concern";
       }
     }
 
