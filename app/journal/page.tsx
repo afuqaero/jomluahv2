@@ -1,5 +1,6 @@
 "use client";
 
+import { syncMoodOnlyCheckin } from "../lib/syncMoodOnlyCheckin";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -136,6 +137,20 @@ export default function JournalPage() {
   const activeMoodOption = moods.find((mood) => mood.name === activeMood) ?? moods[1];
   const openNewEntry = (mood: MoodName = activeMood) => { setActiveMood(mood); setEditingId(null); setModalOpen(true); };
 
+  const moodQueue = useRef(Promise.resolve());
+  const logMood = (mood: MoodName) => {
+    const timestamp = Date.now();
+    openNewEntry(mood);
+    // Keep rapid selections in order so the most recent mood wins.
+    moodQueue.current = moodQueue.current.then(async () => {
+      const saved = await syncMoodOnlyCheckin(mood, timestamp);
+      if (!saved) {
+        setSavedMessage("Could not log your mood. Please select it again.");
+        window.setTimeout(() => setSavedMessage(null), 5000);
+      }
+    });
+  };
+
   const handleSubmit = async (payload: MoodEntryPayload) => {
     if (!user || submitInFlightRef.current) return;
     submitInFlightRef.current = true;
@@ -202,7 +217,7 @@ export default function JournalPage() {
                   <button
                     key={mood.name}
                     type="button"
-                    onClick={() => openNewEntry(mood.name)}
+                    onClick={() => logMood(mood.name)}
                     aria-label={`Log mood ${mood.name}`}
                     className="flex min-w-0 flex-col items-center gap-2 rounded-[18px] border border-[#e7e9f1] bg-[#fafbfe] px-1.5 py-3 text-center transition-[transform,border-color,box-shadow] duration-200 active:scale-[0.98] hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8]"
                   >
@@ -215,7 +230,7 @@ export default function JournalPage() {
               <div className="mt-7 hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4">
                 {moods.map((mood) => {
                   const isActive = activeMood === mood.name;
-                  return <button key={mood.name} type="button" onClick={() => setActiveMood(mood.name)} aria-pressed={isActive} className={`relative rounded-[20px] border p-4 text-left transition-[transform,background-color,border-color] duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8] ${isActive ? "border-[#5f5de8] bg-[#f0efff]" : isDarkMode ? "border-white/10 bg-white/5" : "border-[#e7e9f1] bg-[#fafbfe]"}`}><div className="flex items-center justify-between gap-2">{mood.icon}{isActive && <span className="grid h-5 w-5 place-items-center rounded-full bg-[#5f5de8] text-white"><Check size={12} weight="bold" /></span>}</div><p className={`mt-4 text-sm font-semibold ${isActive || !isDarkMode ? "text-[#2b3155]" : "text-white"}`}>{mood.name}</p><p className="mt-1 text-[11px] leading-4 text-[#8b91a8]">{mood.note}</p></button>;
+                  return <button key={mood.name} type="button" onClick={() => logMood(mood.name)} aria-label={`Log mood ${mood.name}`} aria-pressed={isActive} className={`relative rounded-[20px] border p-4 text-left transition-[transform,background-color,border-color] duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8] ${isActive ? "border-[#5f5de8] bg-[#f0efff]" : isDarkMode ? "border-white/10 bg-white/5" : "border-[#e7e9f1] bg-[#fafbfe]"}`}><div className="flex items-center justify-between gap-2">{mood.icon}{isActive && <span className="grid h-5 w-5 place-items-center rounded-full bg-[#5f5de8] text-white"><Check size={12} weight="bold" /></span>}</div><p className={`mt-4 text-sm font-semibold ${isActive || !isDarkMode ? "text-[#2b3155]" : "text-white"}`}>{mood.name}</p><p className="mt-1 text-[11px] leading-4 text-[#8b91a8]">{mood.note}</p></button>;
                 })}
               </div>
 
@@ -237,7 +252,7 @@ export default function JournalPage() {
           <section className="grid gap-4 pb-6 lg:grid-cols-[1.3fr_0.7fr]"><div className="rounded-[24px] bg-[#dce8fb] p-6 text-left sm:p-7"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#6f7eaa]">Your writing rhythm</p><h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#26345b]">Small notes add up</h2></div><CalendarDots size={28} weight="duotone" className="text-[#5f5de8]" /></div><div className="mt-7 flex h-20 items-end gap-2">{[24, 38, 30, 52, 42, 62, 34].map((height, index) => <span key={index} className={`flex-1 rounded-t-[10px] ${index === 5 ? "bg-[#5f5de8]" : "bg-[#aabce6]"}`} style={{ height }} />)}</div><div className="mt-3 flex justify-between text-[11px] font-medium text-[#7b87ad]"><span>Mon</span><span>Today</span><span>Sun</span></div></div><div className="rounded-[24px] bg-[#2d3260] p-6 text-left text-white sm:p-7"><Sparkle size={23} weight="duotone" className="text-[#ffd76a]" /><p className="mt-6 text-2xl font-semibold leading-tight tracking-[-0.03em]">One page at a time is still progress</p><p className="mt-4 text-sm leading-6 text-white/65">Come back whenever you need a quieter place to sort through the day.</p><div className="mt-6 overflow-x-auto pb-1"><CompanionShelf mood={activeMood} /></div></div></section>
         </main>
       </div>
-      {savedMessage && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#2d3260] px-5 py-3 text-sm font-semibold text-white shadow-xl">{savedMessage}</div>}
+      {savedMessage && <div role="status" className="fixed bottom-6 left-1/2 z-[9999] -translate-x-1/2 rounded-full bg-[#2d3260] px-5 py-3 text-sm font-semibold text-white shadow-xl">{savedMessage}</div>}
       <MoodEntryModal isOpen={modalOpen} mood={activeMoodOption} isDarkMode={isDarkMode} initialEntry={initialEntry} isSubmitting={isSubmitting} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
     </div>
   );
