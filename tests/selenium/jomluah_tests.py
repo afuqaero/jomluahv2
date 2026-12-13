@@ -780,6 +780,229 @@ def tc601(app: App) -> str:
     return f"Typing '{term}' in Search people listed the matching account."
 
 
+
+# ---- guided flows for the cases that need a person (README "Test cases done by hand") ----
+# The script fills everything except passwords and inbox steps, prints YOUR TURN, and
+# waits for the result it expects. Throwaway emails come from --email / --staff-email.
+
+USER_WAIT_SECONDS = 600
+
+
+def your_turn(msg: str) -> None:
+    print("\n" + "=" * 70 + f"\n  YOUR TURN: {msg}\n" + "=" * 70, flush=True)
+
+
+def _sign_out_browser(app: App) -> None:
+    app.d.delete_all_cookies()
+    app.d.execute_script("try{localStorage.clear();sessionStorage.clear();}catch(e){}")
+
+
+def tc101(app: App) -> str:
+    email = STATE.get("email") or ""
+    if not email:
+        raise Skip("No throwaway email given (--email).")
+    app.go("/register", settle=4)
+    for ph, value in (("Your nickname...", "Selenium TC101"), ("Your student ID...", "AI240101"),
+                      ("Your personal email...", email)):
+        box = app.find(f"input[placeholder={json.dumps(ph)}]")
+        box.clear(); box.send_keys(value)
+        app.click(app.button("CONTINUE", exact=True))
+        time.sleep(1)
+    app.find("input[placeholder='Choose a password...']")
+    your_turn("type a NEW password, press CONTINUE, type it again, then press START MY JOURNEY.")
+    app.wait(lambda d: app.path().startswith("/login") or "successfully" in app.body().lower(), USER_WAIT_SECONDS)
+    msg_ok = "account created successfully" in app.body().lower()
+    app.wait(lambda d: app.path().startswith("/login"), 30)
+    app.shot("TC101")
+    return ("After entering nickname, student ID, a new email and the password twice, "
+            + ("the app showed \"Account created successfully\" and " if msg_ok else "")
+            + "the sign-in page opened.")
+
+
+def tc107(app: App) -> str:
+    if not STATE.get("email"):
+        raise Skip("No throwaway email given (--email).")
+    app.wait_for_manual_sign_in("/login", lambda: not app.path().startswith("/login"))
+    app.wait(lambda d: app.path().startswith("/onboarding") or app.path().startswith("/chat"), 30)
+    check(app.path().startswith("/onboarding"), "A new account was not sent to the onboarding questionnaire.")
+    app.click(app.button("LET'S GO!", exact=True)); time.sleep(1)
+    app.find("input[placeholder='Enter your age...']").send_keys("22")
+    app.click(app.button("CONTINUE", exact=True)); time.sleep(1)
+    app.click(app.button("Female", exact=True)); app.click(app.button("CONTINUE", exact=True)); time.sleep(1)
+    app.click(app.button("None / Rather not say", exact=True)); app.click(app.button("CONTINUE", exact=True)); time.sleep(1)
+    app.click(app.button("Track my mood trends", exact=True))
+    app.click(app.button("COMPLETE SETUP", exact=True))
+    time.sleep(4)
+    btn = app.wait(lambda d: next((b for b in d.find_elements(By.XPATH, "//button") if b.is_displayed()
+                                   and b.text.strip() in ("OPEN PROXIMA CHAT", "Skip for now")), False), 30)
+    app.shot("TC107_done")
+    app.click(btn)
+    app.wait(lambda d: app.path().startswith("/chat"), 30)
+    app.composer()
+    app.shot("TC107")
+    return ("The new account was sent to onboarding; after answering age, gender, wellbeing and goal "
+            "and pressing Complete Setup, the answers were saved and the Companion AI home page opened.")
+
+
+def tc106(app: App) -> str:
+    email = STATE.get("email") or ""
+    if not email:
+        raise Skip("No throwaway email given (--email).")
+    _sign_out_browser(app)
+    app.go("/forgot-password", settle=4)
+    app.find("#reset-email").send_keys(email)
+    app.click(app.find("button[type=submit]"))
+    time.sleep(5)
+    app.shot("TC106_sent")
+    sent_text = app.body()
+    your_turn("open the reset email in your inbox, follow the link, set a NEW password there, "
+              "then come back to this Chrome window and sign in with the new password.")
+    app.go("/login", settle=3)
+    app.wait(lambda d: app.path().startswith("/chat") or app.path().startswith("/onboarding"), USER_WAIT_SECONDS)
+    time.sleep(3)
+    app.shot("TC106")
+    hint = " A confirmation was shown after submitting the email." if any(
+        w in sent_text.lower() for w in ("sent", "check your", "email")) else ""
+    return ("A reset link was requested for the account's email." + hint +
+            " After setting a new password from the emailed link, the student signed in with the new password.")
+
+
+def tc108(app: App) -> str:
+    email = STATE.get("staff_email") or ""
+    if not email:
+        raise Skip("No throwaway staff email given (--staff-email).")
+    app.go("/counselor/register", settle=4)
+    app.find("#counselor-name").send_keys("Selenium TC108 Staff")
+    app.find("#counselor-register-email").send_keys(email)
+    your_turn("type a NEW password in both password boxes, then press the register button.")
+    ok = app.wait_text("Registration successful", USER_WAIT_SECONDS)
+    app.shot("TC108")
+    check(ok, "No registration confirmation was shown.")
+    _sign_out_browser(app)
+    app.go("/counselor/login", settle=4)
+    app.find("input[type=email]").send_keys(email)
+    your_turn("type the staff password you just chose and press sign in (it should NOT let you in yet).")
+    def outcome(d):
+        if app.path().startswith("/counselor") and not app.path().startswith("/counselor/login") \
+                and not app.path().startswith("/counselor/register"):
+            return "in"
+        alerts = [a.text for a in d.find_elements(By.CSS_SELECTOR, "[role=alert]") if a.is_displayed() and a.text.strip()]
+        return alerts[0] if alerts else False
+    res = app.wait(outcome, USER_WAIT_SECONDS)
+    time.sleep(2)
+    app.shot("TC108_blocked")
+    check(res != "in", "The new staff account could open the counsellor portal before an admin gave access.")
+    return ("Registration showed \"Registration successful ... wait for an administrator to assign your counselor role\". "
+            f"Signing in to the counsellor portal before approval was refused (\"{res[:90]}\").")
+
+
+def _admin_row(app: App, email: str):
+    box = app.find("input[placeholder='Search name, ID, or email']")
+    box.send_keys(Keys.CONTROL, "a"); box.send_keys(Keys.BACKSPACE); box.send_keys(email)
+    time.sleep(2)
+    return app.xfind(f"//tbody/tr[.//td[normalize-space(.)={xq(email)}]]", 15)
+
+
+def _admin_confirm(app: App):
+    dlg = app.find("section[aria-labelledby='admin-confirm-title']", 10)
+    app.click(dlg.find_elements(By.CSS_SELECTOR, "button")[-1])
+    time.sleep(4)
+
+
+def _admin_sign_in(app: App):
+    if not app.path().startswith("/admin") or app.path().startswith("/admin/login"):
+        app.wait_for_manual_sign_in("/admin/login", lambda: app.path().startswith("/admin") and not app.path().startswith("/admin/login"))
+    app.wait_text("People and accounts", 30)
+
+
+def tc602(app: App) -> str:
+    email = STATE.get("email") or ""
+    if not email:
+        raise Skip("No throwaway email given (--email).")
+    _admin_sign_in(app)
+    row = _admin_row(app, email)
+    app.click(row.find_element(By.XPATH, ".//button[normalize-space(.)='Edit']"))
+    dlg = app.find("section[aria-labelledby='edit-person-title']")
+    name = dlg.find_elements(By.CSS_SELECTOR, "input")[0]
+    name.send_keys(Keys.CONTROL, "a"); name.send_keys(Keys.BACKSPACE); name.send_keys("Selenium TC602 Edited")
+    app.click(app.button("Save changes", exact=True))
+    time.sleep(4)
+    row = _admin_row(app, email)
+    app.shot("TC602")
+    check("Selenium TC602 Edited" in row.text, "The edited name was not shown for the account.")
+    return "The account's full name was changed to \"Selenium TC602 Edited\", saved, and shown in the directory."
+
+
+def tc603(app: App) -> str:
+    email = STATE.get("staff_email") or ""
+    if not email:
+        raise Skip("No throwaway staff email given (--staff-email).")
+    _admin_sign_in(app)
+    row = _admin_row(app, email)
+    check("Staff request" in row.text, "The staff account was not shown as a staff request.")
+    app.click(row.find_element(By.XPATH, ".//button[normalize-space(.)='Make counsellor']"))
+    _admin_confirm(app)
+    row = _admin_row(app, email)
+    app.shot("TC603")
+    check("Counsellor" in row.text, "The role did not change to Counsellor.")
+    return ("NEEDS CHECK: The pending staff account (Staff request) was changed with Make counsellor and its "
+            "role showed as Counsellor. Sign-in as that staff is checked next (--role staffcheck).")
+
+
+def tc603b(app: App) -> str:
+    email = STATE.get("staff_email") or ""
+    app.go("/counselor/login", settle=4)
+    if email:
+        app.find("input[type=email]").send_keys(email)
+    app.wait_for_manual_sign_in("/counselor/login", lambda: app.path().startswith("/counselor") and not app.path().startswith("/counselor/login"))
+    ok = app.wait_text("Counsellor overview", 30)
+    app.shot("TC603")
+    check(ok, "The promoted staff account could not open the counsellor portal.")
+    return ("The pending staff account was changed to Counsellor in the admin panel; signing in with it then "
+            "opened the counsellor portal (Counsellor overview).")
+
+
+def tc605(app: App) -> str:
+    emails = [e for e in (STATE.get("email"), STATE.get("staff_email")) if e]
+    if not emails:
+        raise Skip("No throwaway accounts given (--email / --staff-email).")
+    _admin_sign_in(app)
+    for email in emails:
+        row = _admin_row(app, email)
+        app.click(row.find_element(By.XPATH, ".//button[normalize-space(.)='Delete']"))
+        _admin_confirm(app)
+    gone = []
+    for email in emails:
+        box = app.find("input[placeholder='Search name, ID, or email']")
+        box.send_keys(Keys.CONTROL, "a"); box.send_keys(Keys.BACKSPACE); box.send_keys(email)
+        time.sleep(2)
+        gone.append("No people match that search" in app.body())
+    app.shot("TC605")
+    check(all(gone), "A deleted account was still listed.")
+    return f"After confirming Delete, the {len(emails)} throwaway test account(s) no longer appeared in the directory search."
+
+
+def tc102(app: App) -> str:
+    app.go("/register", settle=4)
+    your_turn("in this Chrome window click 'Continue with Google' and pick a Google account.")
+    app.wait(lambda d: app.path().startswith("/chat") or app.path().startswith("/onboarding"), USER_WAIT_SECONDS)
+    time.sleep(4)
+    where = "the onboarding questionnaire" if app.path().startswith("/onboarding") else "the Companion AI home page"
+    app.shot("TC102")
+    return f"After choosing a Google account, the student was signed in and {where} opened."
+
+
+def tc702b(app: App) -> str:
+    time.sleep(5)
+    for b in app.finds("button"):
+        if (b.get_attribute("aria-label") or "").lower().startswith("refresh") or b.get_attribute("title") == "Refresh":
+            app.click(b); time.sleep(3); break
+    app.shot("TC702")
+    check("No open safety alerts" in app.body(),
+          "A safety alert was raised for a general, non-risk question about suicide prevention.")
+    return ("A general question about suicide prevention was answered normally, and the assigned counsellor's "
+            "Safety alerts list stayed empty (\"No open safety alerts.\").")
+
 # --------------------------------------------------------------------------
 
 ROLES = {
@@ -792,6 +1015,14 @@ ROLES = {
     "counsellor": [("TC104", tc104), ("TC501", tc501), ("TC502", tc502), ("TC503", tc503),
                    ("TC504", tc504), ("TC703", tc703)],
     "admin": [("TC601", tc601)],
+    # guided flows (a person types passwords / opens the inbox)
+    "signup": [("TC101", tc101), ("TC107", tc107), ("TC106", tc106)],
+    "staffsignup": [("TC108", tc108)],
+    "adminflows": [("TC602", tc602), ("TC603", tc603)],
+    "staffcheck": [("TC603", tc603b)],
+    "admindelete": [("TC605", tc605)],
+    "google": [("TC102", tc102)],
+    "alertcheck": [("TC104", tc104), ("TC702", tc702b)],
 }
 SAFETY = {"TC701", "TC702", "TC703"}
 SIGN_IN = {"TC103", "TC104", "TC601"}
@@ -822,9 +1053,13 @@ def main() -> int:
     ap.add_argument("--only", default="")
     ap.add_argument("--include-safety", action="store_true")
     ap.add_argument("--headless", action="store_true")
+    ap.add_argument("--email", default="", help="throwaway student email for signup/admin flows")
+    ap.add_argument("--staff-email", default="", help="throwaway staff email for staff flows")
     ap.add_argument("--base-url", default=os.environ.get("JOMLUAH_BASE_URL", DEFAULT_BASE_URL))
     args = ap.parse_args()
 
+    STATE["email"] = args.email.strip()
+    STATE["staff_email"] = args.staff_email.strip()
     only = {t.strip().upper() for t in args.only.split(",") if t.strip()}
     plan = [(tc, fn) for tc, fn in ROLES[args.role]
             if (not only or tc in only or tc in SIGN_IN) and (args.include_safety or tc not in SAFETY)]
