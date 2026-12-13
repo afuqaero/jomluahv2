@@ -1,5 +1,5 @@
-import { Design1LandingPage } from "./preview/design1/page";
+import { LandingPage } from "./components/LandingPage";
 
 export default function HomePage() {
-  return <Design1LandingPage />;
+  return <LandingPage />;
 }

@@ -30,9 +30,6 @@ export async function proxy(request: NextRequest) {
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
-  if (pathname === "/journal-redesign" || pathname.startsWith("/journal-redesign/")) {
-    return NextResponse.next({ request });
-  }
   const isCounselorAuthRoute = pathname === "/counselor/login" || pathname === "/counselor/register";
   const isAdminAuthRoute = pathname === "/admin/login";
   const isProtectedRoute = !isCounselorAuthRoute && !isAdminAuthRoute && PROTECTED_ROUTES.some((route) => pathname.startsWith(route));

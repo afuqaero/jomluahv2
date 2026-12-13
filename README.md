@@ -125,6 +125,13 @@ For simultaneous work by different ChatGPT accounts, use separate Git worktrees 
 
 ## Development Change Log
 
+### 13 December 2026 — Removed unused design previews and dead code
+
+* Removed the `/preview/*` and `/journal-redesign/*` design concept routes; they were never linked from the app and are no longer built or deployed.
+* Moved the live Home page from `app/preview/design1/page.tsx` to `app/components/LandingPage.tsx` and dropped its preview-only controls and styles.
+* Removed the old, never-rendered chat history sidebar, including the "Conversation memory" dropdown. Companion AI keeps the Balanced context budget by default; the `ai_preferences.context_profile` column stays (migration `002`).
+* Deleted unused `IdeaBoardIllustration`, `illustrations/Decor` and `useScrollReveal` files.
+
 ### 13 December 2026 — Suicide keyword alerts and individual mood PDFs
 
 * Added a case-insensitive whole-word `suicide` check for the current user chat message. Alerts store only a fixed keyword category, student identity, timestamps, and match count; they never store or expose message content. Other terms, including `stress`, do not create alerts.

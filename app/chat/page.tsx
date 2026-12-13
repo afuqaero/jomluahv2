@@ -64,10 +64,10 @@ type ContextProfile = "quick" | "balanced" | "deep";
 
 // Recent messages are sent verbatim; older messages are compacted into the
 // session summary. The server applies the actual token budget to every request.
-const CONTEXT_PROFILES: Record<ContextProfile, { recentMessages: number; compactAt: number; label: string }> = {
-  quick: { recentMessages: 8, compactAt: 12, label: "Quick · 8K budget" },
-  balanced: { recentMessages: 24, compactAt: 36, label: "Balanced · 16K budget" },
-  deep: { recentMessages: 48, compactAt: 64, label: "Deep · 32K budget" },
+const CONTEXT_PROFILES: Record<ContextProfile, { recentMessages: number; compactAt: number }> = {
+  quick: { recentMessages: 8, compactAt: 12 },
+  balanced: { recentMessages: 24, compactAt: 36 },
+  deep: { recentMessages: 48, compactAt: 64 },
 };
 const DEFAULT_CONTEXT_PROFILE: ContextProfile = "balanced";
 const MAX_MESSAGES_PER_SUMMARY = 50;
@@ -161,7 +161,7 @@ export default function ChatPage() {
 
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
   const [pinnedChatIds, setPinnedChatIds] = useState<string[]>([]);
-  const [pinningChatId, setPinningChatId] = useState<string | null>(null);
+  const [, setPinningChatId] = useState<string | null>(null);
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editingChatTitle, setEditingChatTitle] = useState("");
   const manuallyRenamedChatIds = useRef(new Set<string>());
@@ -169,7 +169,6 @@ export default function ChatPage() {
   const [contextSummary, setContextSummary] = useState("");
   const [summaryMessageCount, setSummaryMessageCount] = useState(0);
   const [contextProfile, setContextProfile] = useState<ContextProfile>(DEFAULT_CONTEXT_PROFILE);
-  const [isContextProfileSaving, setIsContextProfileSaving] = useState(false);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [chatHistoryError, setChatHistoryError] = useState("");
@@ -242,25 +241,6 @@ export default function ChatPage() {
       }
     } catch (error) {
       console.warn("Could not load conversation context preference:", error);
-    }
-  };
-
-  const saveContextProfile = async (profile: ContextProfile) => {
-    const previousProfile = contextProfile;
-    setContextProfile(profile);
-    setIsContextProfileSaving(true);
-    try {
-      const response = await fetch("/api/ai/preferences", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ context_profile: profile }),
-      });
-      if (!response.ok) throw new Error("Could not save conversation context preference");
-    } catch (error) {
-      console.error("Could not save conversation context preference:", error);
-      setContextProfile(previousProfile);
-    } finally {
-      setIsContextProfileSaving(false);
     }
   };
 
@@ -1032,134 +1012,6 @@ export default function ChatPage() {
     }
   };
 
-  const conversationHistoryContent = (
-    <>
-      <button
-        onClick={startNewChat}
-        className="w-full flex items-center justify-center gap-2 py-3 px-4 mb-4 rounded-2xl bg-[#6366F1]/90 hover:bg-[#4F46E5] text-white font-bold text-sm shadow-lg shadow-[#6366F1]/20 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-      >
-        <Plus size={16} weight="bold" />
-        New check-in
-      </button>
-
-      <details className={`mb-4 rounded-2xl border p-3 ${isDarkMode ? "border-white/10 bg-white/5" : "border-indigo-100 bg-indigo-50/60"}`}>
-        <summary className={`cursor-pointer list-none text-xs font-extrabold ${theme.textHeading}`}>
-          <span className="flex items-center justify-between gap-3">
-            Conversation memory
-            <span className={`text-[10px] font-semibold ${isDarkMode ? "text-stone-400" : "text-neutral-500"}`}>Settings</span>
-          </span>
-        </summary>
-        <div className="pt-3">
-          <select
-            aria-label="Conversation memory setting"
-            value={contextProfile}
-            onChange={(event) => {
-              if (isContextProfile(event.target.value)) saveContextProfile(event.target.value);
-            }}
-            disabled={isContextProfileSaving}
-            className={`w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none transition focus:ring-2 focus:ring-indigo-400 disabled:opacity-60 ${isDarkMode ? "border-white/10 bg-stone-900 text-stone-100" : "border-indigo-100 bg-white text-neutral-700"}`}
-          >
-            {(Object.keys(CONTEXT_PROFILES) as ContextProfile[]).map((profile) => (
-              <option key={profile} value={profile}>{CONTEXT_PROFILES[profile].label}</option>
-            ))}
-          </select>
-          <p className={`mt-2 text-[10px] leading-relaxed ${isDarkMode ? "text-stone-400" : "text-neutral-500"}`}>
-            {isContextProfileSaving ? "Saving your choice…" : "Older turns stay in a compact private summary."}
-          </p>
-        </div>
-      </details>
-
-      <div className="flex items-baseline justify-between gap-3 mb-3 px-1">
-        <div>
-          <h2 className={`text-sm font-extrabold ${theme.textHeading}`}>Recent conversations</h2>
-          <p className={`mt-0.5 text-[10px] ${isDarkMode ? "text-stone-400" : "text-neutral-500"}`}>
-            {recentChats.length > 10 ? "Showing 10 at a time · scroll for older chats" : `${recentChats.length} ${recentChats.length === 1 ? "conversation" : "conversations"}`}
-          </p>
-        </div>
-        <span className={`inline-flex min-w-7 h-7 items-center justify-center rounded-full text-xs font-extrabold ${isDarkMode ? "bg-indigo-400/15 text-indigo-200" : "bg-indigo-100 text-indigo-600"}`} aria-label={`${recentChats.length} conversations`}>
-          {recentChats.length}
-        </span>
-      </div>
-
-      {pinnedChatIds.length > 0 && <p className={`mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.14em] ${isDarkMode ? "text-indigo-200" : "text-indigo-500"}`}>Pinned chats</p>}
-      <div className="max-h-[min(640px,calc(100dvh-290px))] overflow-y-auto space-y-2 pr-1 overscroll-contain scrollbar-thin" aria-label="Conversation history">
-        {chatHistoryError ? (
-          <p role="alert" className={`rounded-2xl border p-4 text-center text-xs leading-relaxed ${isDarkMode ? "border-rose-400/30 bg-rose-400/10 text-rose-200" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
-            {chatHistoryError}
-          </p>
-        ) : recentChats.length === 0 ? (
-          <p className={`rounded-2xl border border-dashed p-4 text-center text-xs leading-relaxed ${isDarkMode ? "border-white/10 text-stone-400" : "border-indigo-100 text-neutral-500"}`}>
-            Your check-ins will appear here.
-          </p>
-        ) : recentChats.map((chat, index) => (
-          <div key={chat.id} className={`w-full relative group ${pinningChatId === chat.id ? "animate-pin-conversation" : "animate-slide-in-item"}`} style={{ animationDelay: `${Math.min(index, 9) * 45}ms` }}>
-            {editingChatId === chat.id ? (
-              <div className={`min-h-15 p-3 rounded-2xl border flex items-center gap-2 ${isDarkMode ? "border-indigo-400/50 bg-indigo-500/10" : "border-indigo-300 bg-indigo-50"}`}>
-                <input
-                  autoFocus
-                  value={editingChatTitle}
-                  onChange={(event) => setEditingChatTitle(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") void saveRenameChat(chat.id);
-                    if (event.key === "Escape") cancelRenameChat();
-                  }}
-                  maxLength={80}
-                  aria-label="Conversation title"
-                  className={`min-w-0 flex-1 rounded-lg border px-2 py-1 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-400 ${isDarkMode ? "border-white/10 bg-stone-900 text-white" : "border-indigo-100 bg-white text-neutral-800"}`}
-                />
-                <button onClick={() => void saveRenameChat(chat.id)} aria-label="Save conversation title" className="rounded-full p-1.5 text-emerald-600 hover:bg-emerald-500/10"><Check size={16} weight="bold" /></button>
-                <button onClick={cancelRenameChat} aria-label="Cancel renaming conversation" className="rounded-full p-1.5 text-neutral-500 hover:bg-black/5"><XCircle size={16} weight="bold" /></button>
-              </div>
-            ) : <button
-              onClick={() => handleChatRowClick(chat)}
-              onPointerDown={() => startChatLongPress(chat)}
-              onPointerUp={clearChatLongPress}
-              onPointerCancel={clearChatLongPress}
-              onContextMenu={(event) => event.preventDefault()}
-              aria-current={currentSessionId === chat.id ? "page" : undefined}
-              className={`w-full min-h-15 text-left p-3 pr-10 rounded-2xl border transition duration-300 flex flex-col gap-1 shadow-sm ${
-                currentSessionId === chat.id
-                  ? "border-indigo-400/50 bg-indigo-500/10"
-                  : "border-white/10 dark:border-white/5 bg-white/20 dark:bg-white/5 hover:bg-white/40 dark:hover:bg-white/10 hover:translate-x-0.5"
-              }`}
-            >
-              <div className="flex items-center justify-between w-full gap-2">
-                <span className={`min-w-0 flex-1 line-clamp-2 text-sm font-extrabold leading-5 ${theme.textHeading}`}>{chat.title}</span>
-                <button type="button" onClick={(event) => { event.stopPropagation(); togglePinChat(chat.id); }} aria-label={`${pinnedChatIds.includes(chat.id) ? "Unpin" : "Pin"} ${chat.title}`} className={`shrink-0 rounded-full p-1 transition-colors ${pinnedChatIds.includes(chat.id) ? "text-indigo-500 bg-indigo-500/10" : "text-neutral-300 hover:text-indigo-500 hover:bg-indigo-500/10"}`} title={pinnedChatIds.includes(chat.id) ? "Unpin chat" : "Pin chat"}>
-                  <PushPin size={13} weight={pinnedChatIds.includes(chat.id) ? "fill" : "regular"} />
-                </button>
-                <span className="text-[10px] uppercase font-bold text-neutral-400 dark:text-neutral-500 shrink-0">{chat.date}</span>
-              </div>
-              <span className="text-xs text-neutral-500 dark:text-stone-400 line-clamp-1 truncate block max-w-full">{chat.preview}</span>
-            </button>}
-            {editingChatId !== chat.id && <button
-              onClick={(event) => {
-                event.stopPropagation();
-                startRenameChat(chat);
-              }}
-              className="absolute right-10 top-1/2 -translate-y-1/2 p-2 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-500 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-200"
-              title="Rename conversation"
-              aria-label={`Rename ${chat.title}`}
-            >
-              <PencilSimple size={14} weight="bold" />
-            </button>}
-            <button
-              onClick={async (event) => {
-                event.stopPropagation();
-                if (window.confirm(`Delete chat "${chat.title}"?`)) await handleDeleteChat(chat.id);
-              }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-200"
-              title="Delete chat session"
-              aria-label={`Delete ${chat.title}`}
-            >
-              <Trash size={14} weight="bold" />
-            </button>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-
   const promptDockHistory = (
     <>
       <div className="relative flex items-center justify-between">
@@ -1274,7 +1126,6 @@ export default function ChatPage() {
       </div>
     </>
   );
-  void conversationHistoryContent;
 
   if (!isAuthReady) {
     return (

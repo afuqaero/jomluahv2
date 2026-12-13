@@ -8,14 +8,12 @@ import {
   ChatsCircle,
   Smiley,
 } from "@phosphor-icons/react";
-import { CompanionCluster } from "../../components/CompanionDoodles";
+import { CompanionCluster } from "./CompanionDoodles";
 
-export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPreview?: boolean }) {
+export function LandingPage() {
   const [activeScenario, setActiveScenario] = useState(0);
   const [displayedAnswer, setDisplayedAnswer] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [motionPaused, setMotionPaused] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
 
   const chatScenarios = [
     {
@@ -36,26 +34,7 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
   ];
 
   useEffect(() => {
-    if (!antiSlopPreview || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setMotionPaused(true);
-    setDisplayedAnswer(chatScenarios[activeScenario].answer);
-  }, [activeScenario, antiSlopPreview]);
-
-  useEffect(() => {
-    if (!antiSlopPreview) return;
-    const updateScrollState = () => setIsScrolled(window.scrollY > 12);
-    updateScrollState();
-    window.addEventListener("scroll", updateScrollState, { passive: true });
-    return () => window.removeEventListener("scroll", updateScrollState);
-  }, [antiSlopPreview]);
-
-  useEffect(() => {
     const answer = chatScenarios[activeScenario].answer;
-    if (antiSlopPreview && motionPaused) {
-      setDisplayedAnswer(answer);
-      setIsTyping(false);
-      return;
-    }
     let characterIndex = 0;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -79,19 +58,18 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
       clearTimeout(timer);
       clearInterval(timer as unknown as ReturnType<typeof setInterval>);
     });
-  }, [activeScenario, antiSlopPreview, motionPaused]);
+  }, [activeScenario]);
 
   return (
-    <div className={`page1-root${antiSlopPreview ? " antislop-preview" : ""}`}>
+    <div className="page1-root">
       {/* ── Main Nav ── */}
       <div className="pill-nav-wrap">
-        <nav className={`pill-nav${antiSlopPreview && isScrolled ? " is-scrolled" : ""}`}>
+        <nav className="pill-nav">
           <Link href="/" className="pill-logo">
             <span className="logo-text">JomLuah</span>
           </Link>
           <div className="pill-right-group">
             <a href="#features" className="pill-link">Features</a>
-            {antiSlopPreview && <span className="preview-label">Design preview</span>}
             <Link href="/register" className="pill-cta">
               Get Started
               <ArrowRight weight="bold" className="w-3.5 h-3.5" />
@@ -137,11 +115,6 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
             </div>}
           </div>
           <Link href="/chat" className="hero-chat-entry">Share what&apos;s on your mind... <span><ArrowRight weight="bold" /></span></Link>
-          {antiSlopPreview && <div className="hero-chat-controls">
-            <button type="button" onClick={() => setMotionPaused((paused) => !paused)} aria-pressed={motionPaused}>
-              {motionPaused ? "Play conversation" : "Pause conversation"}
-            </button>
-          </div>}
         </div>
         </div>
       </main>
@@ -361,43 +334,6 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
         .landing-footer { text-align: center; padding: 2rem; font-size: 0.75rem; color: #9ca3af; border-top: 1px solid rgba(99,102,241,0.1); }
         @media (max-width: 850px) { .hero1 { grid-template-columns: 1fr; gap: 1.5rem; padding: 3rem 1.5rem 1rem; } .hero1-copy { text-align: center; } .hero1-subtext { margin-inline: auto; } .hero1-cta-group { justify-content: center; } .hero1-trust { flex-direction: row; flex-wrap: wrap; justify-content: center; } .feature-companion { grid-template-columns: minmax(130px, .72fr) minmax(240px, 1.28fr); } .feature-companion-art { position: absolute; right: 0; bottom: 0; width: 28%; height: 56%; opacity: .72; } .feature-chat-preview { padding-right: 1.5rem; } }
         @media (max-width: 600px) { .hero1 { padding: 2.5rem 1rem 1rem; } .hero1-headline { font-size: clamp(2.4rem, 11vw, 3.4rem); } .features-section { padding: 3rem 1rem; } .section-subtitle { margin-bottom: 1.35rem; font-size: .9rem; } .feature-companion { min-height: auto; grid-template-columns: 1fr; gap: .6rem; padding: 1.2rem; } .feature-companion-copy { max-width: none; padding-right: 4rem; } .feature-companion-art { width: 36%; height: 42%; opacity: .38; } .feature-chat-preview { padding: 0; } .feature-chat-bubble { max-width: 94%; font-size: .73rem; } .feature-support-grid { grid-template-columns: 1fr; } .feature-support { min-height: 155px; padding: .9rem; } }
-        .antislop-preview.page1-root { background: linear-gradient(112deg, #f1f4ff 0%, #e8edff 52%, #dce6ff 100%); }
-        .antislop-preview .pill-nav { background: rgba(255,255,255,.82); backdrop-filter: blur(10px); border: 0; box-shadow: none; transition: background-color .2s ease; }
-        .antislop-preview .pill-nav.is-scrolled { background: rgba(255,255,255,.62); }
-        .antislop-preview .pill-cta,.antislop-preview .btn-primary-lg { background: #563bfa; box-shadow: none; }
-        .antislop-preview .pill-cta { border-radius: 8px; }
-        .antislop-preview .hero1-gradient { background: none; -webkit-text-fill-color: #563bfa; }
-        .antislop-preview .hero-chat-demo { background: #fff; border-color: #e6e5ed; border-radius: 18px; box-shadow: 0 8px 24px rgba(34,30,65,.08); }
-        .antislop-preview .hero-chat-robot,.antislop-preview .hero-chat-question span { background: #563bfa; box-shadow: none; }
-        .antislop-preview .hero-chat-question b { background: #f0f2ff; color: #563bfa; }
-        .antislop-preview .hero-chat-caret { animation: none; }
-        .antislop-preview .hero-chat-controls { display: flex; justify-content: flex-end; padding: 0 0 12px; }
-        .antislop-preview .hero-chat-controls button { min-height: 44px; padding: 0 12px; border: 1px solid #d8d6e5; border-radius: 8px; background: #fff; color: #393456; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-        .antislop-preview .hero-chat-controls button:hover { background: #f0eff6; }
-        .antislop-preview .hero-chat-controls button:focus-visible,.antislop-preview a:focus-visible,.antislop-preview button:focus-visible,.antislop-preview input:focus-visible { outline: 3px solid #563bfa; outline-offset: 3px; }
-        .antislop-preview .preview-label { color: #625f72; font-size: 12px; }
-        .antislop-preview .features-section { background: #fff; backdrop-filter: none; border-color: #e7e6ef; }
-        .antislop-preview .section-eyebrow { color: #563bfa; }
-        .antislop-preview .eyebrow-line { background: #d7d4e7; }
-        .antislop-preview .feature-companion,.antislop-preview .feature-support { border-color: #e7eaf4; box-shadow: none; }
-        .antislop-preview .feature-support { border-radius: 15px; }
-        .antislop-preview .feature-companion-art { opacity: 1; }
-        .antislop-preview .feature-icon { background: #e8e4ff; color: #563bfa; }
-        .antislop-preview .icon-violet,.antislop-preview .icon-pink { background: #f0f3ff; color: #563bfa; }
-        .antislop-preview .bg-indigo-600 { background-color: #563bfa; }
-        .antislop-preview .border-indigo-600 { border-color: #563bfa; }
-        .antislop-preview .hover\\:border-indigo-300:hover { border-color: #a99cff; }
-        .antislop-preview .text-indigo-600 { color: #563bfa; }
-        .antislop-preview .bg-indigo-950 { background-color: #21146f; }
-        .antislop-preview .text-indigo-300 { color: #cfc7ff; }
-        .antislop-preview .text-indigo-100 { color: #f2f0ff; }
-        .antislop-preview .bg-indigo-100 { background-color: #e8e4ff; }
-        .antislop-preview .text-indigo-800 { color: #21146f; }
-        .antislop-preview input[type="range"] { accent-color: #563bfa; }
-        .antislop-preview .feature-title { color: #242137; }
-        .antislop-preview .feature-desc { color: #555365; }
-        .antislop-preview .landing-footer { border-color: #e2e1eb; color: #625f72; }
-        @media (max-width: 850px) { .antislop-preview .feature-chat-preview { padding-right: 1.5rem; } }
         .features-section { position: relative; overflow: hidden; background: #f8faff; backdrop-filter: none; border-color: #e9eeff; }
         .features-section::before { content: ""; position: absolute; top: 4rem; left: -7%; width: 43%; height: 9rem; background: #f0f1ff; border-radius: 45% 55% 56% 44%; transform: rotate(9deg); opacity: .6; pointer-events: none; }
         .features-inner { position: relative; }
@@ -437,13 +373,13 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
         .feature-mood .feature-text-link { position: absolute; right: .85rem; bottom: .45rem; }
         .feature-open-link:hover { background: #4330d6; }
         .feature-text-link:hover { color: #3525c2; }
-        @media (max-width: 850px) { .feature-companion { grid-template-columns: 30% 70%; } .feature-companion-art { width: 23%; height: 70%; opacity: .55; } .feature-chat-preview,.antislop-preview .feature-chat-preview { padding-right: 12%; } .feature-support { grid-template-columns: 1fr 30%; } }
-        @media (max-width: 600px) { .features-section { padding: 3rem 1rem; } .section-title { font-size: clamp(1.75rem, 7vw, 2.25rem); } .section-subtitle { font-size: .82rem; } .feature-companion { min-height: auto; grid-template-columns: 1fr; gap: 1.2rem; padding: 1.2rem; } .feature-companion::before { inset: 37% -10% 0 5%; } .feature-companion-copy { max-width: 100%; } .feature-companion .feature-heading { display: flex; align-items: center; } .feature-companion .feature-icon { margin-bottom: 0; } .feature-companion-copy .feature-desc { max-width: 280px; } .feature-chat-preview,.antislop-preview .feature-chat-preview { padding: 0 18% 0 0; } .feature-companion-art { width: 30%; height: 39%; opacity: .78; } .antislop-preview .feature-companion-art { opacity: .78; } .feature-avatar { flex-basis: 34px; width: 34px; height: 34px; } .feature-chat-bubble { max-width: 100%; font-size: .78rem; } .feature-support { min-height: 145px; } .journal-illustration { width: 105px; } }
+        @media (max-width: 850px) { .feature-companion { grid-template-columns: 30% 70%; } .feature-companion-art { width: 23%; height: 70%; opacity: .55; } .feature-chat-preview { padding-right: 12%; } .feature-support { grid-template-columns: 1fr 30%; } }
+        @media (max-width: 600px) { .features-section { padding: 3rem 1rem; } .section-title { font-size: clamp(1.75rem, 7vw, 2.25rem); } .section-subtitle { font-size: .82rem; } .feature-companion { min-height: auto; grid-template-columns: 1fr; gap: 1.2rem; padding: 1.2rem; } .feature-companion::before { inset: 37% -10% 0 5%; } .feature-companion-copy { max-width: 100%; } .feature-companion .feature-heading { display: flex; align-items: center; } .feature-companion .feature-icon { margin-bottom: 0; } .feature-companion-copy .feature-desc { max-width: 280px; } .feature-chat-preview { padding: 0 18% 0 0; } .feature-companion-art { width: 30%; height: 39%; opacity: .78; } .feature-avatar { flex-basis: 34px; width: 34px; height: 34px; } .feature-chat-bubble { max-width: 100%; font-size: .78rem; } .feature-support { min-height: 145px; } .journal-illustration { width: 105px; } }
         .hero1 { position: relative; isolation: isolate; max-width: none; min-height: min(690px, calc(100svh - 65px)); padding: 5rem max(4%, calc((100vw - 1200px)/2)) 4rem; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 2.25rem; background: #e9edff url('/images/hero-room-illustration.png') left 58% / 107% auto no-repeat; }
         .hero1::before { content: ""; position: absolute; inset: 0 47% 0 0; z-index: -1; background: linear-gradient(90deg, rgba(249,250,255,.42), rgba(249,250,255,0)); pointer-events: none; }
         .hero1-copy { position: relative; z-index: 1; max-width: 545px; }
         .hero1-headline { font-size: clamp(3.1rem, 5vw, 4.6rem); line-height: 1.08; letter-spacing: -.055em; }
-        .hero1-gradient,.antislop-preview .hero1-gradient { background: none; -webkit-text-fill-color: #563bfa; color: #563bfa; }
+        .hero1-gradient { background: none; -webkit-text-fill-color: #563bfa; color: #563bfa; }
         .hero1-subtext { max-width: 480px; margin: 1.3rem 0 1.15rem; color: #424966; font-size: 1rem; line-height: 1.7; }
         .hero1-visual { position: relative; z-index: 2; display: flex; justify-content: flex-start; transform: translateX(-2.5rem); }
         .hero-chat-demo { width: min(100%, 510px); max-width: 510px; height: 430px; margin: 0; padding: 1.35rem 1.3rem 1.2rem; border: 1px solid rgba(230,234,250,.9); border-radius: 21px; background: #fff; box-shadow: 0 17px 42px rgba(68,67,132,.14); }
@@ -461,4 +397,4 @@ export function Design1LandingPage({ antiSlopPreview = false }: { antiSlopPrevie
   );
 }
 
-export default Design1LandingPage;
+export default LandingPage;
