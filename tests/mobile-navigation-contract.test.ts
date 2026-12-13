@@ -8,12 +8,9 @@ const moodAnalysisSource = readFileSync(new URL("../app/moodanalysis/page.tsx", 
 const memoriesSource = readFileSync(new URL("../app/memories/page.tsx", import.meta.url), "utf8");
 const preferencesSource = readFileSync(new URL("../app/api/ai/preferences/route.ts", import.meta.url), "utf8");
 const journalSource = readFileSync(new URL("../app/journal/page.tsx", import.meta.url), "utf8");
-const journalRedesignSource = readFileSync(new URL("../app/journal-redesign/page.tsx", import.meta.url), "utf8");
-const journalRedesignVariantsSource = readFileSync(new URL("../app/journal-redesign/variant-preview.tsx", import.meta.url), "utf8");
-const cartoonJournalSource = readFileSync(new URL("../app/journal-redesign/cartoon-preview.tsx", import.meta.url), "utf8");
 const proxySource = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8");
 const ideasSource = readFileSync(new URL("../app/ideaboard/page.tsx", import.meta.url), "utf8");
-const homeSource = readFileSync(new URL("../app/preview/design1/page.tsx", import.meta.url), "utf8");
+const homeSource = readFileSync(new URL("../app/components/LandingPage.tsx", import.meta.url), "utf8");
 
 test("mobile navigation has no obsolete new-entry plus action", () => {
   assert.doesNotMatch(sidebarSource, /aria-label="New entry menu"/);
@@ -76,28 +73,10 @@ test("journal mobile shell keeps the mood card content", () => {
   assert.match(journalSource, /-mt-14[\s\S]*lg:pb-12/);
 });
 
-test("journal redesign stays isolated as a public preview", () => {
-  assert.match(journalRedesignSource, /Redesign preview/);
-  assert.match(journalRedesignSource, /What is on your mind today\?/);
-  assert.match(proxySource, /pathname === "\/journal-redesign"/);
-  assert.doesNotMatch(journalSource, /journal-redesign/);
-});
-
-test("journal redesign variants stay separate from the real Journal route", () => {
-  assert.match(journalRedesignVariantsSource, /pastel-garden/);
-  assert.match(journalRedesignVariantsSource, /sticker-notebook/);
-  assert.match(journalRedesignVariantsSource, /midnight-cloud/);
-  assert.match(proxySource, /pathname\.startsWith\("\/journal-redesign\/"\)/);
-  assert.doesNotMatch(journalSource, /journal-redesign/);
-});
-
-test("cartoon Journal preview keeps the blue shell and interactive mood buddies", () => {
-  assert.match(cartoonJournalSource, /Cartoon preview/);
-  assert.match(cartoonJournalSource, /Your feelings have a little company/);
-  assert.match(cartoonJournalSource, /Mood buddies/);
-  assert.match(cartoonJournalSource, /onClick=\{\(\) => setSelectedMood\(mood\.name\)\}/);
-  assert.match(proxySource, /pathname\.startsWith\("\/journal-redesign\/"\)/);
-  assert.doesNotMatch(journalSource, /cartoon-preview/);
+test("design previews are not shipped with the app", () => {
+  assert.equal(existsSync(new URL("../app/journal-redesign", import.meta.url)), false);
+  assert.equal(existsSync(new URL("../app/preview", import.meta.url)), false);
+  assert.doesNotMatch(proxySource, /journal-redesign/);
 });
 
 test("homepage Companion AI action stays in the card heading", () => {
