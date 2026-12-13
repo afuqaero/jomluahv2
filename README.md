@@ -1,6 +1,6 @@
-# JomLuah — AI-Powered Emotional Management Assistant
+# JomLuah! An AI Companion for Student Emotional Well-Being
 
-JomLuah is a Progressive Web Application (PWA) developed as an AI-powered emotional management assistant for university students. It is specifically tailored to the context of Pusat Kaunseling Universiti (PCU) at Universiti Tun Hussein Onn Malaysia (UTHM).
+JomLuah is a Progressive Web Application (PWA) developed as an AI companion for student emotional well-being. It is specifically tailored to the context of Pusat Kaunseling Universiti (PCU) at Universiti Tun Hussein Onn Malaysia (UTHM).
 
 JomLuah acts as a digital complement to human counselling, giving students a safe, private, and intelligent space to express and reflect on their emotional state outside of PCU operating hours.
 

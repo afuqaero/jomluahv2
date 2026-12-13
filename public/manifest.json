@@ -1,7 +1,7 @@
 {
-  "name": "JomLuah",
+  "name": "JomLuah! An AI Companion for Student Emotional Well-Being",
   "short_name": "JomLuah",
-  "description": "AI-Powered Emotional Management Assistant for UTHM Students",
+  "description": "An AI Companion for Student Emotional Well-Being",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

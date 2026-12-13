@@ -6,7 +6,7 @@
 
 ## 1. Project Overview
 
-JomLuah is a Progressive Web Application (PWA) built to serve as an AI-powered emotional management assistant for university students, specifically tailored to the context of Pusat Kaunseling Universiti (PCU) at UTHM. The name "JomLuah" loosely translates to "let's express" in Malay — reflecting the core purpose of the app, which is to give students a safe, private, and intelligent space to express and reflect on their emotional state.
+JomLuah is a Progressive Web Application (PWA) built to serve as an AI companion for student emotional well-being, specifically tailored to the context of Pusat Kaunseling Universiti (PCU) at UTHM. The name "JomLuah" loosely translates to "let's express" in Malay — reflecting the core purpose of the app, which is to give students a safe, private, and intelligent space to express and reflect on their emotional state.
 
 The system is not a replacement for human counselling. It is a digital reflection companion that can recall a student's own saved memories and journal entries. Counsellors do not see private chats or journals; they see numeric mood analytics for student accounts and can generate a mood-only report.
 
@@ -604,7 +604,7 @@ JomLuah is built as a Progressive Web Application so it installs like a native a
 {
   "name": "JomLuah",
   "short_name": "JomLuah",
-  "description": "Your personal emotional management companion",
+  "description": "An AI companion for student emotional well-being",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

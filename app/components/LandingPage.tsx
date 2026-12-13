@@ -186,7 +186,7 @@ export function LandingPage() {
 
       {/* ── Footer ── */}
       <footer className="landing-footer">
-        <span>© 2026 JomLuah — Your Safe Space to Express &amp; Reflect</span>
+        <span>© 2026 JomLuah! An AI Companion for Student Emotional Well-Being</span>
       </footer>
 
       <style jsx global>{`

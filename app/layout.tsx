@@ -11,8 +11,8 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "JomLuah — Your Safe Space to Express & Reflect",
-  description: "AI-Powered Emotional Management Assistant for UTHM Students",
+  title: "JomLuah! An AI Companion for Student Emotional Well-Being",
+  description: "An AI companion for student emotional well-being at UTHM",
   manifest: "/manifest.json",
   icons: { icon: "/images/ai-companion-avatar.png", apple: "/images/ai-companion-avatar.png" },
 };
