@@ -13,6 +13,7 @@ import {
   normaliseMemoryContent,
 } from "../../lib/aiPolicy";
 import { assessSafety, getSafetyFallback, shouldRetrieveForSafety, urgentSafetyReply, type SafetyLevel } from "../../lib/chatSafety";
+import { formatRecentChatContext, normaliseRecentChats } from "../../lib/recentChatContext";
 import { runRecallAgent, type RecallHit, type RecallSearch, type RecallSource } from "../../lib/recallAgent";
 import { createRouteNeonClient } from "../../lib/serverNeon";
 import { callChatProvider, chatProviderConfig, chatProviderHeaders } from "../../lib/chatProviderClient";
@@ -395,6 +396,7 @@ export async function POST(req: Request) {
     const parsedSummaryCount = Number(body.summaryMessageCount);
     const priorSummaryCount = Number.isFinite(parsedSummaryCount) && parsedSummaryCount >= 0 ? Math.floor(parsedSummaryCount) : 0;
     const sessionId = typeof body.sessionId === "string" ? body.sessionId : null;
+    const recentChats = normaliseRecentChats(body.recentChats);
     const latestUserText = [...messages].reverse().find((message) => message.sender === "user")?.text || "";
     const safety = assessSafety(latestUserText);
     const retrievalPlan = planRetrieval(latestUserText);
@@ -576,8 +578,14 @@ export async function POST(req: Request) {
     }
 
     const retrievedContext = formatRetrievedContext(memories, journals, contextBudget.retrievalTokens);
+    // Other recent chats, decrypted and trimmed in the browser. Only used when
+    // saved memory is on and the message carries no safety concern.
+    const recentChatContext = user && memoryEnabled && shouldRetrieveForSafety(safety.level)
+      ? formatRecentChatContext(recentChats, Math.floor(contextBudget.retrievalTokens * 0.6))
+      : "";
     const contextParts = [
       contextSummary ? `Earlier conversation summary:\n${contextSummary}` : "",
+      recentChatContext,
       retrievedContext,
       agentContext ? clipToEstimatedTokens(agentContext, contextBudget.retrievalTokens) : "",
       safety.level === "concern" ? "Safety classifier detected possible distress. Respond supportively and ask whether the user is currently safe." : "",

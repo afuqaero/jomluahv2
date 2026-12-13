@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { IDLE_TIMEOUT_MS } from "./sessionTimeout";
 
 export type StaffRole = "admin" | "counselor";
 export const sessionName = "__Secure-neon-auth.session_token";
@@ -12,10 +13,10 @@ function sign(token: string, payload: string) {
 }
 
 export function issue(response: NextResponse, token: string, role: StaffRole, stage: Stage) {
-  const payload = [role, stage, Date.now() + 60000].join(".");
+  const payload = [role, stage, Date.now() + IDLE_TIMEOUT_MS].join(".");
   response.cookies.set(staffCookie, payload + "." + sign(token, payload), {
     httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production",
-    path: "/", maxAge: 60,
+    path: "/", maxAge: IDLE_TIMEOUT_MS / 1000,
   });
 }
 

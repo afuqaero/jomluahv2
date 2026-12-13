@@ -336,7 +336,7 @@ function LoginPageContent() {
 
           {timedOut && !errorMsg && (
             <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-200 text-sm font-semibold max-w-full text-center mb-4">
-              You were signed out due to inactivity. Please sign in again.
+              You were signed out after 5 minutes of inactivity. Please sign in again.
             </div>
           )}
           {privateHistoryLogin && !errorMsg && (
