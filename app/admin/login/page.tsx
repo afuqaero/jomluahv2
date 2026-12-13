@@ -16,7 +16,7 @@ export default function AdminLoginPage() {
     };
     window.addEventListener("pageshow", restore);
     const notice = window.setTimeout(() => {
-      if (reason === "timeout") setError("Signed out after one minute of inactivity.");
+      if (reason === "timeout") setError("Signed out after 5 minutes of inactivity.");
       if (reason === "unconfirmed") setError("Unable to confirm sign-out. Close this browser before leaving the device.");
     }, 0);
     return () => {

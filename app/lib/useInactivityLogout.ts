@@ -4,10 +4,11 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { neon as neon } from "./neonClient";
 import { clearChatEncryptionKeys } from "./chatEncryption";
+import { IDLE_TIMEOUT_MS } from "./sessionTimeout";
 
-// After 30 minutes with no user activity, sign the user out automatically.
+// After 5 minutes with no user activity, sign the user out automatically.
 // Protects private journal/chat data on devices left unattended.
-export const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+export const INACTIVITY_TIMEOUT_MS = IDLE_TIMEOUT_MS;
 
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "touchstart"] as const;
 

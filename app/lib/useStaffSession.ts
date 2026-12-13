@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { clearChatEncryptionKeys } from "./chatEncryption";
 import type { StaffRole } from "./staffSession";
+import { IDLE_TIMEOUT_MS } from "./sessionTimeout";
 
 function send(role: StaffRole, action: string, credentials?: { email: string; password: string }) {
   return fetch("/api/staff/session", {
@@ -46,21 +47,21 @@ export function useStaffSession(role: StaffRole) {
     let timer: ReturnType<typeof setTimeout>;
     let pending: ReturnType<typeof setTimeout>;
     const renew = () => {
-      if (locked.current || Date.now() - last >= 60000) return;
+      if (locked.current || Date.now() - last >= IDLE_TIMEOUT_MS) return;
       sent = Date.now();
       void send(role, "activity").then(response => {
         if (!response.ok) void logout(true);
       }).catch(() => void logout(true));
     };
     const check = () => {
-      if (Date.now() - last >= 60000) void logout(true);
+      if (Date.now() - last >= IDLE_TIMEOUT_MS) void logout(true);
     };
     const activity = (event: Event) => {
       check();
       if (!event.isTrusted || locked.current) return;
       last = Date.now();
       clearTimeout(timer);
-      timer = setTimeout(check, 60000);
+      timer = setTimeout(check, IDLE_TIMEOUT_MS);
       clearTimeout(pending);
       if (last - sent >= 10000) renew();
       else pending = setTimeout(renew, 500);
@@ -70,7 +71,7 @@ export function useStaffSession(role: StaffRole) {
     };
     const hide = () => { document.documentElement.style.visibility = "hidden"; };
     const events = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "touchmove"];
-    timer = setTimeout(check, 60000);
+    timer = setTimeout(check, IDLE_TIMEOUT_MS);
     events.forEach(name => window.addEventListener(name, activity));
     document.addEventListener("visibilitychange", check);
     window.addEventListener("pagehide", hide);

@@ -125,6 +125,10 @@ For simultaneous work by different ChatGPT accounts, use separate Git worktrees 
 
 ## Development Change Log
 
+### 13 December 2026 — Five-minute idle sign-out for every role
+
+* Students, counsellors and administrators are all signed out after 5 minutes without activity (`app/lib/sessionTimeout.ts`). This replaces the earlier 30 minutes for students and 1 minute for staff portals.
+
 ### 13 December 2026 — Companion AI remembers recent chats
 
 * A new chat now gets short context from the student's three most recent other chats (last 14 days, last 8 turns each, 400 characters per turn).
