@@ -137,20 +137,6 @@ export default function JournalPage() {
   const activeMoodOption = moods.find((mood) => mood.name === activeMood) ?? moods[1];
   const openNewEntry = (mood: MoodName = activeMood) => { setActiveMood(mood); setEditingId(null); setModalOpen(true); };
 
-  const moodQueue = useRef(Promise.resolve());
-  const logMood = (mood: MoodName) => {
-    const timestamp = Date.now();
-    openNewEntry(mood);
-    // Keep rapid selections in order so the most recent mood wins.
-    moodQueue.current = moodQueue.current.then(async () => {
-      const saved = await syncMoodOnlyCheckin(mood, timestamp);
-      if (!saved) {
-        setSavedMessage("Could not log your mood. Please select it again.");
-        window.setTimeout(() => setSavedMessage(null), 5000);
-      }
-    });
-  };
-
   const handleSubmit = async (payload: MoodEntryPayload) => {
     if (!user || submitInFlightRef.current) return;
     submitInFlightRef.current = true;
@@ -159,16 +145,17 @@ export default function JournalPage() {
       const title = payload.title.trim() || `Feeling ${payload.mood}`;
       const values = { timestamp: new Date(payload.timestamp).toISOString(), title, mood: payload.mood, excerpt: payload.description.trim() || "No additional notes for this entry.", tags: payload.tags, images: await encryptJournalImages(user.id, payload.images) };
       if (editingId) {
-        const { error } = await neon.from("journal_entries").update(values).eq("id", editingId);
+        const { error } = await neon.from("journal_entries").update(values).eq("id", editingId).select("id").single();
         if (error) throw error;
       } else {
         const { error } = await neon.from("journal_entries").insert({ ...values, user_id: user.id, favorite: false });
         if (error) throw error;
       }
+      const moodSaved = await syncMoodOnlyCheckin(payload.mood, new Date(values.timestamp).getTime());
       await loadEntries(user.id);
       setModalOpen(false);
       setEditingId(null);
-      setSavedMessage("Your journal entry is saved.");
+      setSavedMessage(moodSaved ? "Your journal entry is saved." : "Journal saved, but the mood check-in could not be synced.");
       window.setTimeout(() => setSavedMessage(null), 3000);
     } catch (error) {
       console.error("Could not save journal entry:", error);
@@ -217,7 +204,7 @@ export default function JournalPage() {
                   <button
                     key={mood.name}
                     type="button"
-                    onClick={() => logMood(mood.name)}
+                    onClick={() => openNewEntry(mood.name)}
                     aria-label={`Log mood ${mood.name}`}
                     className="flex min-w-0 flex-col items-center gap-2 rounded-[18px] border border-[#e7e9f1] bg-[#fafbfe] px-1.5 py-3 text-center transition-[transform,border-color,box-shadow] duration-200 active:scale-[0.98] hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8]"
                   >
@@ -230,7 +217,7 @@ export default function JournalPage() {
               <div className="mt-7 hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4">
                 {moods.map((mood) => {
                   const isActive = activeMood === mood.name;
-                  return <button key={mood.name} type="button" onClick={() => logMood(mood.name)} aria-label={`Log mood ${mood.name}`} aria-pressed={isActive} className={`relative rounded-[20px] border p-4 text-left transition-[transform,background-color,border-color] duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8] ${isActive ? "border-[#5f5de8] bg-[#f0efff]" : isDarkMode ? "border-white/10 bg-white/5" : "border-[#e7e9f1] bg-[#fafbfe]"}`}><div className="flex items-center justify-between gap-2">{mood.icon}{isActive && <span className="grid h-5 w-5 place-items-center rounded-full bg-[#5f5de8] text-white"><Check size={12} weight="bold" /></span>}</div><p className={`mt-4 text-sm font-semibold ${isActive || !isDarkMode ? "text-[#2b3155]" : "text-white"}`}>{mood.name}</p><p className="mt-1 text-[11px] leading-4 text-[#8b91a8]">{mood.note}</p></button>;
+                  return <button key={mood.name} type="button" onClick={() => openNewEntry(mood.name)} aria-label={`Log mood ${mood.name}`} aria-pressed={isActive} className={`relative rounded-[20px] border p-4 text-left transition-[transform,background-color,border-color] duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8] ${isActive ? "border-[#5f5de8] bg-[#f0efff]" : isDarkMode ? "border-white/10 bg-white/5" : "border-[#e7e9f1] bg-[#fafbfe]"}`}><div className="flex items-center justify-between gap-2">{mood.icon}{isActive && <span className="grid h-5 w-5 place-items-center rounded-full bg-[#5f5de8] text-white"><Check size={12} weight="bold" /></span>}</div><p className={`mt-4 text-sm font-semibold ${isActive || !isDarkMode ? "text-[#2b3155]" : "text-white"}`}>{mood.name}</p><p className="mt-1 text-[11px] leading-4 text-[#8b91a8]">{mood.note}</p></button>;
                 })}
               </div>
 
