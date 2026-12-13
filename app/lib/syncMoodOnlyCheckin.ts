@@ -1,5 +1,7 @@
+export const moodScores: Record<string, number> = { Happy: 5, Good: 4, Okay: 3, Sad: 2 };
+
 export async function syncMoodOnlyCheckin(mood: string, timestamp: number) {
-  const moodScores: Record<string, number> = { Happy: 5, Good: 4, Okay: 3, Sad: 2 };
+
   if (!(mood in moodScores)) return;
   const date = new Date(timestamp);
   const parts = new Intl.DateTimeFormat("en-CA", {
