@@ -125,6 +125,12 @@ For simultaneous work by different ChatGPT accounts, use separate Git worktrees 
 
 ## Development Change Log
 
+### 13 December 2026 — Companion AI remembers recent chats
+
+* A new chat now gets short context from the student's three most recent other chats (last 14 days, last 8 turns each, 400 characters per turn).
+* Chats stay end-to-end encrypted: the browser decrypts them for the history list, trims them with `app/lib/recentChatContext.ts`, and sends the digest with each message. The server uses it for that reply only and never stores it.
+* Turned off by the existing "Use saved memory" switch, and skipped when the safety check flags concern or urgent risk.
+
 ### 13 December 2026 — Removed unused design previews and dead code
 
 * Removed the `/preview/*` and `/journal-redesign/*` design concept routes; they were never linked from the app and are no longer built or deployed.

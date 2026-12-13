@@ -36,6 +36,7 @@ import {
   ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
 import { upsertBotFallback } from "../lib/chatFallback";
+import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChatContext";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import PersonalizationModal from "../components/PersonalizationModal";
 
@@ -55,7 +56,7 @@ type RecentChatSession = {
   id: string;
   title: string;
   created_at: string;
-  chat_messages: Array<{ text: string; created_at: string }> | null;
+  chat_messages: Array<{ text: string; sender: string; created_at: string }> | null;
 };
 
 type RecentChat = { id: string; title: string; date: string; preview: string; searchText: string; lastActivity: string };
@@ -153,6 +154,8 @@ export default function ChatPage() {
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  // Decrypted recent chats, kept in memory only, for cross-chat context.
+  const recentChatSourcesRef = useRef<RecentChatSource[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
   const stopRequestedRef = useRef(false);
@@ -255,6 +258,7 @@ export default function ChatPage() {
           created_at,
           chat_messages (
             text,
+            sender,
             created_at
           )
         `)
@@ -264,6 +268,7 @@ export default function ChatPage() {
       if (error) throw error;
 
       if (sessions && sessions.length > 0) {
+        const recentChatSources: RecentChatSource[] = [];
         const formatted = await Promise.all((sessions as RecentChatSession[]).map(async (s) => {
           const msgs = s.chat_messages || [];
           const sortedMsgs = [...msgs].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -275,12 +280,12 @@ export default function ChatPage() {
           const decryptedMessages = (await Promise.all(msgs.map(async (message) => {
             try {
               const payload = await decryptChatPayload<{ text: string }>(uid, message.text);
-              return { createdAt: message.created_at, text: payload.text };
+              return { createdAt: message.created_at, sender: message.sender, text: payload.text };
             } catch (error) {
               console.warn("Could not decrypt one chat message; keeping the conversation visible:", error);
               return null;
             }
-          }))).filter((message): message is { createdAt: string; text: string } => Boolean(message));
+          }))).filter((message): message is { createdAt: string; sender: string; text: string } => Boolean(message));
           let title = "Locked conversation";
           try {
             title = await decryptSessionText(uid, s.title);
@@ -291,6 +296,7 @@ export default function ChatPage() {
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
           )[0];
 
+          recentChatSources.push({ id: s.id, title, lastActivity: lastMsg?.created_at || s.created_at, messages: decryptedMessages });
           return {
             id: s.id,
             title,
@@ -305,9 +311,11 @@ export default function ChatPage() {
           return pinDiff || new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime();
         });
         setRecentChats(formatted);
+        recentChatSourcesRef.current = recentChatSources;
         return formatted;
       } else {
         setRecentChats([]);
+        recentChatSourcesRef.current = [];
         return [];
       }
     } catch (err) {
@@ -598,6 +606,7 @@ export default function ChatPage() {
           messagesToSummarize,
           contextProfile,
           sessionId,
+          recentChats: buildRecentChatDigests(recentChatSourcesRef.current, sessionId),
         }),
         signal: requestController.signal,
       });
