@@ -799,17 +799,31 @@ def _sign_out_browser(app: App) -> None:
 
 def tc101(app: App) -> str:
     email = STATE.get("email") or ""
-    if not email:
-        raise Skip("No throwaway email given (--email).")
     app.go("/register", settle=4)
-    for ph, value in (("Your nickname...", "Selenium TC101"), ("Your student ID...", "AI240101"),
-                      ("Your personal email...", email)):
+    fields = [("Your nickname...", "Selenium TC101"), ("Your student ID...", "AI240101")]
+    if email:
+        fields.append(("Your personal email...", email))
+    for ph, value in fields:
         box = app.find(f"input[placeholder={json.dumps(ph)}]")
         box.clear(); box.send_keys(value)
         app.click(app.button("CONTINUE", exact=True))
         time.sleep(1)
-    app.find("input[placeholder='Choose a password...']")
-    your_turn("type a NEW password, press CONTINUE, type it again, then press START MY JOURNEY.")
+    if not email:
+        your_turn("type a NEW email you can open, press CONTINUE, then type a NEW password, press CONTINUE, "
+                  "type it again, then press START MY JOURNEY.")
+        seen = {"v": ""}
+        def watch(d):
+            for b in d.find_elements(By.CSS_SELECTOR, "input[placeholder='Your personal email...']"):
+                v = (b.get_attribute("value") or "").strip()
+                if v:
+                    seen["v"] = v
+            return seen["v"] and not d.find_elements(By.CSS_SELECTOR, "input[placeholder='Your personal email...']")
+        app.wait(watch, USER_WAIT_SECONDS)
+        STATE["email"] = email = seen["v"]
+        (RESULTS_DIR / "throwaway_accounts.txt").open("a").write(f"student {email}\n")
+    else:
+        app.find("input[placeholder='Choose a password...']")
+        your_turn("type a NEW password, press CONTINUE, type it again, then press START MY JOURNEY.")
     app.wait(lambda d: app.path().startswith("/login") or "successfully" in app.body().lower(), USER_WAIT_SECONDS)
     msg_ok = "account created successfully" in app.body().lower()
     app.wait(lambda d: app.path().startswith("/login"), 30)
@@ -825,17 +839,21 @@ def tc107(app: App) -> str:
     app.wait_for_manual_sign_in("/login", lambda: not app.path().startswith("/login"))
     app.wait(lambda d: app.path().startswith("/onboarding") or app.path().startswith("/chat"), 30)
     check(app.path().startswith("/onboarding"), "A new account was not sent to the onboarding questionnaire.")
-    app.click(app.button("LET'S GO!", exact=True)); time.sleep(1)
+    time.sleep(2); app.shot("TC107_1_welcome")
+    app.click(app.button("LET'S GO!", exact=True)); time.sleep(1.5)
     app.find("input[placeholder='Enter your age...']").send_keys("22")
-    app.click(app.button("CONTINUE", exact=True)); time.sleep(1)
-    app.click(app.button("Female", exact=True)); app.click(app.button("CONTINUE", exact=True)); time.sleep(1)
-    app.click(app.button("None / Rather not say", exact=True)); app.click(app.button("CONTINUE", exact=True)); time.sleep(1)
-    app.click(app.button("Track my mood trends", exact=True))
+    app.shot("TC107_2_age")
+    app.click(app.button("CONTINUE", exact=True)); time.sleep(1.5)
+    app.click(app.button("Female", exact=True)); time.sleep(0.5); app.shot("TC107_3_gender")
+    app.click(app.button("CONTINUE", exact=True)); time.sleep(1.5)
+    app.click(app.button("None / Rather not say", exact=True)); time.sleep(0.5); app.shot("TC107_4_wellbeing")
+    app.click(app.button("CONTINUE", exact=True)); time.sleep(1.5)
+    app.click(app.button("Track my mood trends", exact=True)); time.sleep(0.5); app.shot("TC107_5_goals")
     app.click(app.button("COMPLETE SETUP", exact=True))
     time.sleep(4)
     btn = app.wait(lambda d: next((b for b in d.find_elements(By.XPATH, "//button") if b.is_displayed()
                                    and b.text.strip() in ("OPEN PROXIMA CHAT", "Skip for now")), False), 30)
-    app.shot("TC107_done")
+    app.shot("TC107_6_complete")
     app.click(btn)
     app.wait(lambda d: app.path().startswith("/chat"), 30)
     app.composer()
@@ -869,13 +887,27 @@ def tc106(app: App) -> str:
 
 def tc108(app: App) -> str:
     email = STATE.get("staff_email") or ""
-    if not email:
-        raise Skip("No throwaway staff email given (--staff-email).")
     app.go("/counselor/register", settle=4)
     app.find("#counselor-name").send_keys("Selenium TC108 Staff")
-    app.find("#counselor-register-email").send_keys(email)
-    your_turn("type a NEW password in both password boxes, then press the register button.")
-    ok = app.wait_text("Registration successful", USER_WAIT_SECONDS)
+    if email:
+        app.find("#counselor-register-email").send_keys(email)
+        your_turn("type a NEW password in both password boxes, then press the register button.")
+    else:
+        your_turn("type a NEW work email you can open, a NEW password in both password boxes, then press the register button.")
+    seen = {"v": email}
+    def done(d):
+        for b in d.find_elements(By.CSS_SELECTOR, "#counselor-register-email"):
+            v = (b.get_attribute("value") or "").strip()
+            if v:
+                seen["v"] = v
+        return "registration successful" in d.find_element(By.TAG_NAME, "body").text.lower()
+    try:
+        app.wait(done, USER_WAIT_SECONDS); ok = True
+    except TimeoutException:
+        ok = False
+    email = STATE["staff_email"] = seen["v"]
+    if email and not STATE.get("staff_email_given"):
+        (RESULTS_DIR / "throwaway_accounts.txt").open("a").write(f"staff {email}\n")
     app.shot("TC108")
     check(ok, "No registration confirmation was shown.")
     _sign_out_browser(app)
