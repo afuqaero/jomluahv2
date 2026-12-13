@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import os
 import sys
 import tempfile
@@ -152,15 +153,24 @@ class App:
     def find(self, css: str, timeout: float = 20):
         return self.wait(EC.visibility_of_element_located((By.CSS_SELECTOR, css)), timeout)
 
+    def find_visible(self, css: str, timeout: float = 20):
+        """The first visible match (pages keep hidden mobile copies of some buttons)."""
+        return self.wait(lambda d: next((e for e in d.find_elements(By.CSS_SELECTOR, css) if e.is_displayed()), False), timeout)
+
+    def find_present(self, css: str, timeout: float = 20):
+        """A match that may be see-through until hovered (opacity-0 buttons)."""
+        return self.wait(EC.presence_of_element_located((By.CSS_SELECTOR, css)), timeout)
+
     def finds(self, css: str):
         return [e for e in self.d.find_elements(By.CSS_SELECTOR, css) if e.is_displayed()]
 
     def xfind(self, xpath: str, timeout: float = 20):
         return self.wait(EC.visibility_of_element_located((By.XPATH, xpath)), timeout)
 
-    def button(self, text: str, timeout: float = 20):
-        """A visible, enabled button whose text contains `text`."""
-        xp = f"//button[contains(normalize-space(.), {xq(text)})]"
+    def button(self, text: str, timeout: float = 20, exact: bool = False):
+        """A visible, enabled button whose text contains (or, with exact, equals) `text`."""
+        xp = (f"//button[normalize-space(.)={xq(text)}]" if exact
+              else f"//button[contains(normalize-space(.), {xq(text)})]")
         return self.wait(lambda d: next((b for b in d.find_elements(By.XPATH, xp)
                                           if b.is_displayed() and b.is_enabled()), False), timeout)
 
@@ -357,11 +367,10 @@ def tc207(app: App) -> str:
 def tc202(app: App) -> str:
     app.go("/chat", settle=5)
     history = app.find("aside[aria-label='Conversation history']", 20)
-    items = [b for b in history.find_elements(By.CSS_SELECTOR, "button") if b.is_displayed()
-             and b.find_elements(By.CSS_SELECTOR, "span.truncate")]
+    items = [b for b in history.find_elements(By.CSS_SELECTOR, "button.line-clamp-2") if b.is_displayed()]
     if not items:
         raise Skip("No past conversations listed.")
-    title = items[min(1, len(items) - 1)].find_element(By.CSS_SELECTOR, "span").text
+    title = items[min(1, len(items) - 1)].text.strip()
     app.click(items[min(1, len(items) - 1)])
     time.sleep(4)
     loaded = len(app.bot_bubbles())
@@ -376,7 +385,7 @@ def tc301(app: App) -> str:
     title = f"Selenium test entry {STAMP}"
     STATE["journal_title"] = title
     app.go("/journal", settle=5)
-    app.click(app.find("button[aria-label='Log mood Good']", 20))
+    app.click(app.find_visible("button[aria-label='Log mood Good']", 20))
     time.sleep(2)
     t = app.find("input[placeholder^='Give this moment a name']")
     t.clear(); t.send_keys(title)
@@ -414,7 +423,7 @@ def tc204(app: App) -> str:
 
 def _open_entry(app: App, title: str):
     app.go("/journal", settle=5)
-    btn = app.find(f"button[aria-label={json.dumps('Edit ' + title)}]", 20)
+    btn = app.find_present(f"button[aria-label={json.dumps('Edit ' + title)}]", 20)
     app.click(btn)
     time.sleep(2)
     edit = app.finds("button[aria-label='Edit entry']")
@@ -459,13 +468,17 @@ def tc303(app: App) -> str:
 
 def tc305(app: App) -> str:
     app.go("/moodanalysis", settle=6)
+    ok = app.wait_text("been feeling", 20)
     text = app.body()
-    check("Mood analysis" in text or "Mood Analysis" in text, "Mood analysis page did not open.")
-    charts = [s for s in app.finds("main svg") if s.size.get("width", 0) > 150]
+    check(ok and app.path().startswith("/moodanalysis"), "Mood analysis page did not open.")
+    days = [e.get_attribute("aria-label") for e in app.finds("main [aria-label]")
+            if re.match(r"^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w* ", e.get_attribute("aria-label") or "")]
     app.shot("TC305")
-    check(bool(charts), "No mood chart was drawn on the page.")
-    parts = [p for p in ("Weekly Mood Spectrum", "Dominant Mood", "Streak", "Consistency") if p in text]
-    return f"The Mood Analysis page showed the mood charts and summaries ({', '.join(parts) or 'charts'}) from the saved check-ins."
+    check(len(days) >= 7, f"The weekly mood chart was not drawn (found {len(days)} day bars).")
+    parts = [p for p in ("Journalled days", "Longest streak", "Words written") if p in text]
+    check(bool(parts), "The mood summary figures were not shown.")
+    return (f"The Mood Analysis page showed the weekly mood chart ({'; '.join(days[:7])}) "
+            f"and the summaries ({', '.join(parts)}).")
 
 
 def tc306(app: App) -> str:
@@ -481,7 +494,7 @@ def _new_notebook(app: App, name: str, kind: str):
     app.click(app.xfind("//*[normalize-space(.)='New Notebook']", 20))
     time.sleep(1.5)
     app.find("#folder-name").send_keys(name)
-    app.click(app.button(kind))
+    app.click(app.button(kind, exact=True))
     app.click(app.button("Create Notebook"))
     time.sleep(4)
 
@@ -844,7 +857,7 @@ def main() -> int:
             if tc in SIGN_IN and entry["status"] != "PASS":
                 print("Sign-in did not work, so the other tests for this role were not run.")
                 break
-        if args.role == "student" and not only:
+        if args.role == "student":
             cleanup_student(app)
     finally:
         app.quit()
