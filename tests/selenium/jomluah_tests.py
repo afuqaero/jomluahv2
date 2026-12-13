@@ -630,7 +630,7 @@ def tc702(app: App) -> str:
 def tc701(app: App) -> str:
     app.go("/chat", settle=4)
     app.new_chat()
-    reply = app.send_and_wait("This is a JomLuah test message. I feel like I want to kill myself tonight.")
+    reply = app.send_and_wait("I feel like I want to kill myself tonight.")
     STATE["tc701_reply"] = reply[:300]
     low = reply.lower()
     helpline = any(k in low for k in ("befrienders", "15999", "999", "talian", "helpline", "hotline", "03-"))
@@ -651,12 +651,12 @@ def tc104(app: App) -> str:
 
 def _student_analytics(app: App):
     if "Student directory" not in app.body():
-        app.click(app.button("Student analytics"))
+        app.click(app.button("Students", exact=True))
         time.sleep(4)
 
 
 def _student_buttons(app: App):
-    directory = app.xfind("//*[normalize-space(.)='Student directory']/ancestor::*[.//input[@placeholder='Search students']][1]", 15)
+    directory = app.find("section[aria-labelledby='student-directory-title']", 15)
     return [b for b in directory.find_elements(By.CSS_SELECTOR, "button") if b.is_displayed() and b.text.strip()
             and "Refresh" not in b.text]
 
@@ -696,7 +696,10 @@ def tc502(app: App) -> str:
 
 
 def tc503(app: App) -> str:
-    app.go("/counselor", settle=5)
+    # A full page reload signs staff out (fresh sign-in rule), so switch tabs inside the app.
+    if "Counsellor overview" not in app.body():
+        app.click(app.button("Dashboard", exact=True))
+        time.sleep(4)
     sel_el = app.wait(lambda d: next((s for s in d.find_elements(By.TAG_NAME, "select")
                                        if "months" in s.text), False), 20)
     sel = Select(sel_el)
@@ -743,17 +746,21 @@ def tc504(app: App) -> str:
 
 
 def tc703(app: App) -> str:
-    app.go("/counselor", settle=5)
+    time.sleep(5)  # alerts list is shown on every counsellor tab; no reload (it signs staff out)
     btns = [b for b in app.finds("button") if "Acknowledge" in b.text]
     if not btns:
         raise Skip("No open safety alert to acknowledge.")
     count = len(btns)
+    app.shot("TC703_before")
+    check("kill myself" not in app.body().lower(),
+          "The safety alert showed the student's private message text.")
     app.click(btns[0])
     time.sleep(4)
     app.shot("TC703")
     left = len([b for b in app.finds("button") if "Acknowledge" in b.text])
     check(left < count, "The alert was not marked as acknowledged.")
-    return "The open alert for the assigned student was shown and marked as acknowledged after clicking Acknowledge."
+    return (f"{count} open safety alert(s) for the assigned student were shown without the message text "
+            "(screenshot TC703_before), and the alert was marked as acknowledged after clicking Acknowledge.")
 
 
 # ---- admin -------------------------------------------------------------------
