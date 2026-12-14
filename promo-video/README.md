@@ -1,4 +1,9 @@
-# JomLuah promo video (Remotion)
+# JomLuah promo videos
+
+- `memory-90s/`: 90 s promo explaining Companion AI memory (HyperFrames + Three.js, voiceover). See its README.
+- This folder: the original 60 s promo.
+
+## 60 s promo (Remotion)
 
 60-second 1920x1080 promo, built with Remotion in JomLuah's theme (#563bfa, indigo gradient, Plus Jakarta Sans).
 
