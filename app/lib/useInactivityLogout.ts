@@ -26,10 +26,20 @@ export function useInactivityLogout(
       if (isLoggingOutRef.current) return;
       isLoggingOutRef.current = true;
       document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+      document.cookie = "__Secure-neon-auth.session_token=; path=/; max-age=0; Secure; SameSite=Lax";
+      document.cookie = "neon-auth.session_token=; path=/; max-age=0; SameSite=Lax";
       clearChatEncryptionKeys();
       try {
-        await neon.auth.signOut();
+        await Promise.race([
+          neon.auth.signOut(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("Sign out timed out")), 3000)),
+        ]);
+      } catch {
+        // Expired local session cookies are cleared below even if network sign-out fails.
       } finally {
+        for (const key of Object.keys(localStorage)) {
+          if (/session|token|auth|jl_ob/i.test(key)) localStorage.removeItem(key);
+        }
         router.replace(loginPath);
       }
     };
