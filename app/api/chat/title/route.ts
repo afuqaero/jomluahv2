@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { createRouteNeonClient } from "../../../lib/serverNeon";
 import { callChatProvider } from "../../../lib/chatProviderClient";
+import { rejectUntrustedOrigin } from "../../../lib/apiSecurity";
 
 export async function POST(request: Request) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
   const neon = await createRouteNeonClient();
   const { data: { user } } = await neon.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -36,7 +39,8 @@ export async function POST(request: Request) {
     if (!title) return NextResponse.json({ error: "Could not generate a title" }, { status: 502 });
     return NextResponse.json({ title });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not generate a title" }, { status: 502 });
+    console.error("Chat title generation failed", error);
+    return NextResponse.json({ error: "Could not generate a title" }, { status: 502 });
   } finally {
     clearTimeout(timeout);
   }

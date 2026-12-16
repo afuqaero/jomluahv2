@@ -18,6 +18,7 @@ import { runRecallAgent, type RecallHit, type RecallSearch, type RecallSource } 
 import { createRouteNeonClient } from "../../lib/serverNeon";
 import { callChatProvider, chatProviderConfig, chatProviderHeaders } from "../../lib/chatProviderClient";
 import { MIN_JOURNAL_RETRIEVAL_SCORE, retrieveJournalRecords, type JournalDatabase, type JournalRecord, type JournalRetrievalMetrics } from "../../lib/journalRetrieval";
+import { enforceChatRateLimit, rejectUntrustedOrigin } from "../../lib/apiSecurity";
 
 type IncomingMessage = { sender: "user" | "bot"; text: string };
 type ToolCall = {
@@ -375,6 +376,11 @@ async function searchRecall(
 
 export async function POST(req: Request) {
   const startedAt = Date.now();
+  const originResponse = rejectUntrustedOrigin(req);
+  if (originResponse) return originResponse;
+  const ip = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const rate = await enforceChatRateLimit(ip);
+  if (!rate.allowed) return NextResponse.json({ error: "Too many chat requests. Please try again shortly." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
   const providerSignal = AbortSignal.any([req.signal, AbortSignal.timeout(90_000)]);
   try {
     const neon = await createRouteNeonClient();
@@ -785,6 +791,7 @@ export async function POST(req: Request) {
       },
     });
   } catch (error: unknown) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unexpected chat error" }, { status: 500 });
+    console.error("Chat API request failed", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
