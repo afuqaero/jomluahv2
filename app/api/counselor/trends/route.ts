@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { createRouteNeonClient } from "../../../lib/serverNeon";
+import { rejectUntrustedOrigin } from "../../../lib/apiSecurity";
 
 const headers = { "Cache-Control": "private, no-store" };
 type Student = { student_id: string };
 type Checkin = { checkin_date: string; mood_score: number };
 
 export async function GET(request: Request) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
   const db = await createRouteNeonClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers });

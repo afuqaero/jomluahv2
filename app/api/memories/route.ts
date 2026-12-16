@@ -7,6 +7,7 @@ import {
   normaliseMemoryContent,
 } from "../../lib/aiPolicy";
 import { createRouteNeonClient } from "../../lib/serverNeon";
+import { rejectUntrustedOrigin } from "../../lib/apiSecurity";
 
 const noStoreHeaders = { "Cache-Control": "private, no-store" };
 
@@ -16,7 +17,9 @@ async function authenticatedClient() {
   return { neon, user };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const originResponse = rejectUntrustedOrigin(req);
+  if (originResponse) return originResponse;
   const { neon, user } = await authenticatedClient();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
 
@@ -26,11 +29,13 @@ export async function GET() {
     .eq("user_id", user.id)
     .order("updated_at", { ascending: false });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: noStoreHeaders });
+  if (error) return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   return NextResponse.json({ memories: data || [] }, { headers: noStoreHeaders });
 }
 
 export async function POST(req: Request) {
+  const originResponse = rejectUntrustedOrigin(req);
+  if (originResponse) return originResponse;
   const { neon, user } = await authenticatedClient();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
 
@@ -68,11 +73,13 @@ export async function POST(req: Request) {
       }).select("id, content, category, importance, is_active, created_at, updated_at").single();
 
   const { data, error } = await query;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: noStoreHeaders });
+  if (error) return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   return NextResponse.json({ memory: data }, { status: existing ? 200 : 201, headers: noStoreHeaders });
 }
 
 export async function PATCH(req: Request) {
+  const originResponse = rejectUntrustedOrigin(req);
+  if (originResponse) return originResponse;
   const { neon, user } = await authenticatedClient();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
 
@@ -96,12 +103,14 @@ export async function PATCH(req: Request) {
     .eq("id", id).eq("user_id", user.id)
     .select("id, content, category, importance, is_active, created_at, updated_at").maybeSingle();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: noStoreHeaders });
+  if (error) return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   if (!data) return NextResponse.json({ error: "Memory not found" }, { status: 404, headers: noStoreHeaders });
   return NextResponse.json({ memory: data }, { headers: noStoreHeaders });
 }
 
 export async function DELETE(req: Request) {
+  const originResponse = rejectUntrustedOrigin(req);
+  if (originResponse) return originResponse;
   const { neon, user } = await authenticatedClient();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
 
@@ -110,7 +119,7 @@ export async function DELETE(req: Request) {
 
   const { error, count } = await neon.from("user_memories")
     .delete({ count: "exact" }).eq("id", id).eq("user_id", user.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: noStoreHeaders });
+  if (error) return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   if (!count) return NextResponse.json({ error: "Memory not found" }, { status: 404, headers: noStoreHeaders });
   return NextResponse.json({ deleted: true, id }, { headers: noStoreHeaders });
 }

@@ -3,12 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "../../../lib/auth/server";
 import { createRouteNeonClient } from "../../../lib/serverNeon";
 import { issue, sessionName, staffCookie, valid } from "../../../lib/staffSession";
+import { rejectUntrustedOrigin } from "../../../lib/apiSecurity";
 
 function reply(status = 200) {
   return NextResponse.json({ ok: status === 200 }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: NextRequest) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
   const expectedOrigin = request.nextUrl.protocol + "//" + request.headers.get("host");
   if (request.headers.get("origin") !== expectedOrigin ||
       !request.headers.get("content-type")?.startsWith("application/json")) return reply(403);

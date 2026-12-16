@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createRouteNeonClient } from "../../lib/serverNeon";
+import { rejectUntrustedOrigin } from "../../lib/apiSecurity";
 
 const headers = { "Cache-Control": "private, no-store" };
 
@@ -13,6 +14,8 @@ function statusForError(message: string) {
 }
 
 export async function GET(request: Request) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
   const { db, user } = await getAdminClient();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers });
 
@@ -33,6 +36,8 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
   const { db, user } = await getAdminClient();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers });
 
@@ -62,6 +67,8 @@ export async function PATCH(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
   const { db, user } = await getAdminClient();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers });
 
@@ -84,6 +91,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
   const { db, user } = await getAdminClient();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers });
 
@@ -93,8 +102,8 @@ export async function DELETE(request: Request) {
     if (!studentId) return NextResponse.json({ error: "Choose a student to unassign." }, { status: 400, headers });
     const { data, error } = await db.rpc("admin_unassign_student", { p_student_id: studentId });
     if (error) {
-      const message = error.message || "The assignment could not be removed.";
-      return NextResponse.json({ error: message }, { status: statusForError(message), headers });
+      const status = statusForError(error.message || "");
+      return NextResponse.json({ error: status === 403 ? "Administrator access is required." : "Internal server error" }, { status, headers });
     }
     return NextResponse.json({ unassigned: Boolean(data) }, { headers });
   }
@@ -104,8 +113,8 @@ export async function DELETE(request: Request) {
 
   const { data, error } = await db.rpc("admin_delete_user", { p_target_user_id: targetUserId });
   if (error) {
-    const message = error.message || "The account could not be deleted.";
-    return NextResponse.json({ error: message }, { status: statusForError(message), headers });
+    const status = statusForError(error.message || "");
+    return NextResponse.json({ error: status === 403 ? "Administrator access is required." : "Internal server error" }, { status, headers });
   }
   if (!data) return NextResponse.json({ error: "The account was not found." }, { status: 404, headers });
   return NextResponse.json({ deleted: true }, { headers });

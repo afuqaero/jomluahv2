@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { createRouteNeonClient } from "../../lib/serverNeon";
+import { rejectUntrustedOrigin } from "../../lib/apiSecurity";
 
 const headers = { "Cache-Control": "private, no-store" };
 
-export async function GET() {
+export async function GET(request: Request) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
   const db = await createRouteNeonClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers });
@@ -18,7 +21,7 @@ export async function GET() {
     }
     const forbidden = /counselor access required/i.test(error.message || "");
     return NextResponse.json(
-      { error: error.message || "Counsellor access could not be verified." },
+      { error: forbidden ? "Counsellor access is required." : "Internal server error" },
       { status: forbidden ? 403 : 500, headers }
     );
   }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createRouteNeonClient } from "../../../lib/serverNeon";
+import { rejectUntrustedOrigin } from "../../../lib/apiSecurity";
 
 const noStoreHeaders = { "Cache-Control": "private, no-store" };
 const contextProfiles = new Set(["quick", "balanced", "deep"]);
@@ -35,7 +36,9 @@ async function authenticatedClient() {
   return { neon, user };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const originResponse = rejectUntrustedOrigin(req);
+  if (originResponse) return originResponse;
   const { neon, user } = await authenticatedClient();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
 
@@ -51,7 +54,7 @@ export async function GET() {
         return NextResponse.json({ preferences: { ...defaultPreferences, ...(fallback.data ?? {}) } }, { headers: noStoreHeaders });
       }
     }
-    return NextResponse.json({ error: error.message || "Unable to load preferences" }, { status: 500, headers: noStoreHeaders });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   }
 
   return NextResponse.json({
@@ -60,6 +63,8 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
+  const originResponse = rejectUntrustedOrigin(req);
+  if (originResponse) return originResponse;
   const { neon, user } = await authenticatedClient();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
 
@@ -79,7 +84,7 @@ export async function PATCH(req: Request) {
     .select(extendedPreferenceColumns)
     .eq("user_id", user.id).maybeSingle();
   if (currentError && !isSchemaMismatch(currentError)) {
-    return NextResponse.json({ error: currentError.message || "Unable to load preferences" }, { status: 500, headers: noStoreHeaders });
+      return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   }
 
   if (currentError && isSchemaMismatch(currentError)) {
@@ -87,7 +92,7 @@ export async function PATCH(req: Request) {
       .select(basePreferenceColumns)
       .eq("user_id", user.id).maybeSingle();
     if (baseCurrentError) {
-      return NextResponse.json({ error: baseCurrentError.message || "Unable to load preferences" }, { status: 500, headers: noStoreHeaders });
+      return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
     }
     const { data: baseData, error: baseError } = await neon.from("ai_preferences").upsert({
       user_id: user.id,
@@ -96,7 +101,7 @@ export async function PATCH(req: Request) {
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" }).select(basePreferenceColumns).single();
     if (baseError) {
-      return NextResponse.json({ error: baseError.message || "Unable to save preferences" }, { status: 500, headers: noStoreHeaders });
+      return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
     }
     return NextResponse.json({ preferences: { ...defaultPreferences, ...(baseData ?? {}) } }, { headers: noStoreHeaders });
   }
@@ -114,7 +119,7 @@ export async function PATCH(req: Request) {
   }, { onConflict: "user_id" }).select(extendedPreferenceColumns).single();
 
   if (error) {
-    return NextResponse.json({ error: error.message || "Unable to save preferences" }, { status: 500, headers: noStoreHeaders });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   }
   return NextResponse.json({ preferences: data }, { headers: noStoreHeaders });
 }

@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { createEmbeddings } from "../../../lib/aiRetrieval";
 import { createRouteNeonClient } from "../../../lib/serverNeon";
+import { rejectUntrustedOrigin } from "../../../lib/apiSecurity";
 
 const noStoreHeaders = { "Cache-Control": "private, no-store" };
 
 export async function POST(req: Request) {
+  const originResponse = rejectUntrustedOrigin(req);
+  if (originResponse) return originResponse;
   const neon = await createRouteNeonClient();
   const { data: { user } } = await neon.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
@@ -26,7 +29,7 @@ export async function POST(req: Request) {
     neon.from("journal_entries").select("id, title, mood, excerpt, tags").eq("user_id", user.id).is("embedding", null).limit(batchSize),
   ]);
   if (memoryError || journalError) {
-    return NextResponse.json({ error: memoryError?.message || journalError?.message }, { status: 500, headers: noStoreHeaders });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   }
 
   const memoryRows = memories || [];
