@@ -1,428 +1,388 @@
 "use client";
 
-import { cloneElement, useState, useEffect } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  CaretLeft,
-  Plus,
-  Notebook,
-  CalendarBlank,
-  Clock,
-  TrashSimple,
-  ShieldCheck,
-  Check,
-  FileText,
-  MagnifyingGlass,
-  CheckSquare,
-  Square,
-  Funnel
-} from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, Check, MagnifyingGlass, NotePencil, Plus, TrashSimple } from "@phosphor-icons/react";
 import { useAppTheme } from "../components/useAppTheme";
-import AppSidebar, { MobileBottomNav, BackgroundDecor, MobileLogoutButton } from "../components/AppSidebar";
+import AppSidebar, { MobileBottomNav, MobileLogoutButton } from "../components/AppSidebar";
 import NoteEditorModal, { type NotePayload } from "../journal/NoteEditorModal";
 import NewFolderModal, { coverOptions, iconOptions, type NewFolderPayload } from "../journal/NewFolderModal";
-import { neon as neon } from "../lib/neonClient";
-import { CompanionCluster, CompanionDoodle } from "../components/CompanionDoodles";
+import { neon } from "../lib/neonClient";
+import EditableTitle from "./EditableTitle";
+import { folderCharacter, folderFill } from "./folderArt";
 
-type IdeaNote = {
-  id: number | string;
-  title: string;
-  body: string;
-  timestamp: number;
-  completed?: boolean;
-  isNew?: boolean;
-};
+type Id = number | string;
+type IdeaNote = { id: Id; title: string; body: string; timestamp: number; completed: boolean };
+type IdeaFolder = { id: Id; name: string; description: string; coverId: string; iconId: string; type: "journal" | "todo"; notes: IdeaNote[] };
+type DbNote = { id: Id; title: string | null; body: string | null; timestamp: string; completed: boolean | null };
+type DbFolder = { id: Id; name: string; description: string | null; cover_id: string; icon_id: string; type: IdeaFolder["type"]; notes?: DbNote[] | null };
 
-type IdeaFolder = {
-  id: number | string;
-  name: string;
-  description: string;
-  coverId: string;
-  iconId: string;
-  type: "journal" | "todo";
-  notes: IdeaNote[];
-  isNew?: boolean;
-};
+const toNote = (note: DbNote): IdeaNote => ({
+  id: note.id,
+  title: note.title ?? "",
+  body: note.body ?? "",
+  timestamp: new Date(note.timestamp).getTime(),
+  completed: Boolean(note.completed),
+});
 
-const initialFolders: IdeaFolder[] = [];
+const toFolder = (folder: DbFolder): IdeaFolder => ({
+  id: folder.id,
+  name: folder.name,
+  description: folder.description ?? "",
+  coverId: folder.cover_id,
+  iconId: folder.icon_id,
+  type: folder.type,
+  notes: (folder.notes ?? []).map(toNote).sort((a, b) => b.timestamp - a.timestamp),
+});
 
+const newTask = (title: string): NotePayload => ({ title, body: "", timestamp: Date.now() });
 
-const formatNoteDate = (timestamp: number) =>
-  new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", month: "long", day: "numeric" }).format(timestamp);
+const noteDate = (timestamp: number) =>
+  new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true }).format(timestamp);
 
-const formatNoteTime = (timestamp: number) =>
-  new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", hour: "numeric", minute: "2-digit", hour12: true }).format(timestamp);
+const sizeOf = (folder: IdeaFolder) =>
+  folder.type === "todo"
+    ? `${folder.notes.filter((note) => note.completed).length} of ${folder.notes.length} done`
+    : `${folder.notes.length} ${folder.notes.length === 1 ? "idea" : "ideas"}`;
+
+const filters = [
+  { id: "all", label: "All" },
+  { id: "journal", label: "Ideas" },
+  { id: "todo", label: "To-dos" },
+] as const;
 
 export default function IdeaBoardPage() {
   const router = useRouter();
   const { isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, theme } = useAppTheme();
   const [folders, setFolders] = useState<IdeaFolder[]>([]);
-  const [activeFolderId, setActiveFolderId] = useState<number | string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [activeFolderId, setActiveFolderId] = useState<Id | null>(null);
+  const [cardAt, setCardAt] = useState(0);
   const [noteModalOpen, setNoteModalOpen] = useState(false);
-  const [editingNoteId, setEditingNoteId] = useState<number | string | null>(null);
+  const [editingNoteId, setEditingNoteId] = useState<Id | null>(null);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterType, setFilterType] = useState<"all" | "journal" | "todo">("all");
-  const [quickTodoText, setQuickTodoText] = useState("");
+  const [filterType, setFilterType] = useState<(typeof filters)[number]["id"]>("all");
+  const [taskText, setTaskText] = useState("");
+  const [taskProblem, setTaskProblem] = useState("");
   const [hideCompleted, setHideCompleted] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [notice, setNotice] = useState("");
 
   const activeFolder = folders.find((folder) => folder.id === activeFolderId) ?? null;
   const editingNote = activeFolder?.notes.find((note) => note.id === editingNoteId) ?? null;
 
-  // Load folders from Neon on mount — authenticated users only
   useEffect(() => {
-    const fetchFolders = async () => {
+    const load = async () => {
       const { data: { session } } = await neon.auth.getSession();
       if (!session) {
         router.replace("/login");
         return;
       }
-      setUser(session.user);
-      // Fetch real folders from DB — empty if none yet
-      const { data, error } = await neon
-        .from("folders")
-        .select("*, notes(*)")
-        .order("created_at", { ascending: true });
-      if (!error && data) {
-        const mapped: IdeaFolder[] = data.map((f: any) => ({
-          id: f.id,
-          name: f.name,
-          description: f.description,
-          coverId: f.cover_id,
-          iconId: f.icon_id,
-          type: f.type,
-          notes: (f.notes || []).map((n: any) => ({
-            id: n.id,
-            title: n.title,
-            body: n.body || "",
-            timestamp: new Date(n.timestamp).getTime(),
-            completed: n.completed,
-          })),
-        }));
-        setFolders(mapped);
-      }
+      setUserId(session.user.id);
+      const { data, error } = await neon.from("folders").select("*, notes(*)").order("created_at", { ascending: true });
+      if (error) setNotice("Your notebooks could not be loaded. Refresh to try again.");
+      else setFolders(((data ?? []) as DbFolder[]).map(toFolder));
+      setLoading(false);
     };
-    fetchFolders();
-  }, []);
-
+    load();
+  }, [router]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("newNote") === "true") {
-      const folderIdParam = params.get("folderId");
-      let targetFolder = folderIdParam ? folders.find((f) => String(f.id) === folderIdParam) : null;
-      if (!targetFolder) {
-        targetFolder = folders.find((f) => f.type === "journal") || folders[0];
-      }
-      if (targetFolder) {
-        setActiveFolderId(targetFolder.id);
-        setEditingNoteId(null);
-        setNoteModalOpen(true);
-      }
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  }, [folders]);
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
-  const noteModalInitial = editingNote
-    ? { title: editingNote.title, body: editingNote.body, timestamp: editingNote.timestamp }
-    : null;
+  const changeNotes = (folderId: Id, change: (notes: IdeaNote[]) => IdeaNote[]) =>
+    setFolders((all) => all.map((folder) => (folder.id === folderId ? { ...folder, notes: change(folder.notes) } : folder)));
 
-  const handleOpenFolder = (id: number | string) => setActiveFolderId(id);
-  const handleBackToFolders = () => {
-    setActiveFolderId(null);
-    setQuickTodoText("");
+  const openFolder = (id: Id | null, at = 0) => {
+    setActiveFolderId(id);
+    setCardAt(at);
+    setTaskText("");
+    setTaskProblem("");
+    window.scrollTo(0, 0);
   };
 
-  const handleNewNote = () => {
-    setEditingNoteId(null);
+  const openNote = (id: Id | null) => {
+    setEditingNoteId(id);
     setNoteModalOpen(true);
   };
 
-  const handleEditNote = (note: IdeaNote) => {
-    if (activeFolder?.type === "todo") {
-      handleToggleTodo(activeFolder.id, note.id);
-      return;
-    }
-    setEditingNoteId(note.id);
-    setNoteModalOpen(true);
-  };
-
-  const handleToggleTodo = async (folderId: number | string, noteId: number | string) => {
-    let completedVal = false;
-    const updated = folders.map((folder) => {
-      if (folder.id !== folderId) return folder;
-      return {
-        ...folder,
-        notes: folder.notes.map((note) => {
-          if (note.id === noteId) {
-            completedVal = !note.completed;
-            return { ...note, completed: completedVal };
-          }
-          return note;
-        }),
-      };
-    });
-
-    if (user) {
-      const { error } = await neon
-        .from("notes")
-        .update({ completed: completedVal })
-        .eq("id", noteId);
-      if (error) {
-        console.error("Error toggling todo:", error.message);
-        return;
-      }
-    }
-    setFolders(updated);
-  };
-
-  const handleQuickAddTodo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeFolder || !quickTodoText.trim()) return;
-
-    if (user) {
-      const { data, error } = await neon
-        .from("notes")
-        .insert({
-          folder_id: activeFolder.id,
-          title: quickTodoText.trim(),
-          body: "",
-          timestamp: new Date().toISOString(),
-          completed: false,
-        })
-        .select()
-        .single();
-
-      if (!error && data) {
-        const newNote: IdeaNote = {
-          id: data.id,
-          title: data.title,
-          body: data.body || "",
-          timestamp: new Date(data.timestamp).getTime(),
-          completed: data.completed,
-          isNew: true,
-        };
-        setFolders((prev) =>
-          prev.map((folder) =>
-            folder.id === activeFolder.id
-              ? { ...folder, notes: [newNote, ...folder.notes] }
-              : folder
-          )
-        );
-      }
-    } else {
-      const newNote: IdeaNote = {
-        id: Date.now(),
-        title: quickTodoText.trim(),
-        body: "",
-        timestamp: Date.now(),
-        completed: false,
-        isNew: true,
-      };
-      setFolders((prev) =>
-        prev.map((folder) =>
-          folder.id === activeFolder.id
-            ? { ...folder, notes: [newNote, ...folder.notes] }
-            : folder
-        )
-      );
-    }
-    setQuickTodoText("");
-  };
-
-  const closeNoteModal = () => {
+  const closeNote = () => {
     setNoteModalOpen(false);
     setEditingNoteId(null);
   };
 
-  const handleSubmitNote = async (payload: NotePayload) => {
+  const renameFolder = async (id: Id, name: string) => {
+    const { error } = await neon.from("folders").update({ name }).eq("id", id);
+    if (error) return false;
+    setFolders((all) => all.map((folder) => (folder.id === id ? { ...folder, name } : folder)));
+    return true;
+  };
+
+  const renameNote = async (folderId: Id, id: Id, title: string) => {
+    const { error } = await neon.from("notes").update({ title }).eq("id", id);
+    if (error) return false;
+    changeNotes(folderId, (notes) => notes.map((note) => (note.id === id ? { ...note, title } : note)));
+    return true;
+  };
+
+  const toggleTask = async (folderId: Id, task: IdeaNote) => {
+    const completed = !task.completed;
+    const { error } = await neon.from("notes").update({ completed }).eq("id", task.id);
+    if (error) return setNotice("That task could not be updated. Try again.");
+    changeNotes(folderId, (notes) => notes.map((note) => (note.id === task.id ? { ...note, completed } : note)));
+  };
+
+  const addNote = async (folderId: Id, note: NotePayload) => {
+    const { data, error } = await neon
+      .from("notes")
+      .insert({ folder_id: folderId, title: note.title, body: note.body, timestamp: new Date(note.timestamp).toISOString(), completed: false })
+      .select()
+      .single();
+    if (error || !data) {
+      setNotice("That could not be saved. Try again.");
+      return false;
+    }
+    changeNotes(folderId, (notes) => [toNote(data as DbNote), ...notes]);
+    setCardAt(0);
+    return true;
+  };
+
+  const addTask = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!activeFolder) return;
-
-    if (user) {
-      if (editingNoteId !== null) {
-        const { error } = await neon
-          .from("notes")
-          .update({
-            title: payload.title.trim(),
-            body: payload.body,
-            timestamp: new Date(payload.timestamp).toISOString(),
-          })
-          .eq("id", editingNoteId);
-
-        if (!error) {
-          setFolders((prev) =>
-            prev.map((folder) => {
-              if (folder.id !== activeFolder.id) return folder;
-              return {
-                ...folder,
-                notes: folder.notes.map((note) =>
-                  note.id === editingNoteId
-                    ? { ...note, title: payload.title.trim(), body: payload.body, timestamp: payload.timestamp }
-                    : note
-                ),
-              };
-            })
-          );
-        }
-      } else {
-        const { data, error } = await neon
-          .from("notes")
-          .insert({
-            folder_id: activeFolder.id,
-            title: payload.title.trim(),
-            body: payload.body,
-            timestamp: new Date(payload.timestamp).toISOString(),
-            completed: false,
-          })
-          .select()
-          .single();
-
-        if (!error && data) {
-          const newNote: IdeaNote = {
-            id: data.id,
-            title: data.title,
-            body: data.body || "",
-            timestamp: new Date(data.timestamp).getTime(),
-            completed: data.completed,
-            isNew: true,
-          };
-          setFolders((prev) =>
-            prev.map((folder) =>
-              folder.id === activeFolder.id
-                ? { ...folder, notes: [newNote, ...folder.notes] }
-                : folder
-            )
-          );
-        }
-      }
-    } else {
-      setFolders((prev) =>
-        prev.map((folder) => {
-          if (folder.id !== activeFolder.id) return folder;
-
-          if (editingNoteId !== null) {
-            return {
-              ...folder,
-              notes: folder.notes.map((note) =>
-                note.id === editingNoteId
-                  ? { ...note, title: payload.title.trim(), body: payload.body, timestamp: payload.timestamp }
-                  : note
-              ),
-            };
-          }
-
-          const newNote: IdeaNote = {
-            id: Date.now(),
-            title: payload.title.trim(),
-            body: payload.body,
-            timestamp: payload.timestamp,
-            isNew: true,
-            completed: false,
-          };
-
-          return { ...folder, notes: [newNote, ...folder.notes] };
-        })
-      );
-    }
-
-    closeNoteModal();
+    const title = taskText.trim();
+    if (!title) return setTaskProblem("Write the task first.");
+    if (await addNote(activeFolder.id, newTask(title))) setTaskText("");
   };
 
-  const handleDeleteNote = async () => {
-    if (!activeFolder || editingNoteId === null) return;
-
-    if (user) {
-      const { error } = await neon
-        .from("notes")
-        .delete()
-        .eq("id", editingNoteId);
-      if (error) {
-        console.error("Error deleting note:", error.message);
-        return;
-      }
+  const saveNote = async (payload: NotePayload) => {
+    if (!activeFolder) return;
+    const note = { ...payload, title: payload.title.trim() };
+    if (editingNoteId === null) {
+      if (await addNote(activeFolder.id, note)) closeNote();
+      return;
     }
-
-    setFolders((prev) =>
-      prev.map((folder) =>
-        folder.id === activeFolder.id ? { ...folder, notes: folder.notes.filter((note) => note.id !== editingNoteId) } : folder
-      )
-    );
-    closeNoteModal();
+    const { error } = await neon
+      .from("notes")
+      .update({ title: note.title, body: note.body, timestamp: new Date(note.timestamp).toISOString() })
+      .eq("id", editingNoteId);
+    if (error) return setNotice("That could not be saved. Try again.");
+    changeNotes(activeFolder.id, (notes) => notes.map((item) => (item.id === editingNoteId ? { ...item, ...note } : item)));
+    closeNote();
   };
 
-  const handleCreateFolder = async (payload: NewFolderPayload) => {
-    if (user) {
-      const { data, error } = await neon
-        .from("folders")
-        .insert({
-          user_id: user.id,
-          name: payload.name,
-          description: payload.description || "A fresh space for new thoughts.",
-          cover_id: payload.coverId,
-          icon_id: payload.iconId,
-          type: payload.type,
-        })
-        .select()
-        .single();
+  const deleteNote = async (id: Id) => {
+    if (!activeFolder) return;
+    const note = activeFolder.notes.find((item) => item.id === id);
+    if (!note || !window.confirm(`Delete "${note.title || "Untitled"}"?`)) return;
+    const { error } = await neon.from("notes").delete().eq("id", id);
+    if (error) return setNotice("That could not be deleted. Try again.");
+    changeNotes(activeFolder.id, (notes) => notes.filter((item) => item.id !== id));
+    setCardAt((at) => Math.max(0, Math.min(at, activeFolder.notes.length - 2)));
+    closeNote();
+  };
 
-      if (!error && data) {
-        const newFolder: IdeaFolder = {
-          id: data.id,
-          name: data.name,
-          description: data.description,
-          coverId: data.cover_id,
-          iconId: data.icon_id,
-          type: data.type,
-          notes: [],
-          isNew: true,
-        };
-        setFolders((prev) => [...prev, newFolder]);
-        setActiveFolderId(newFolder.id);
-      }
-    } else {
-      const newFolder: IdeaFolder = {
-        id: Date.now(),
+  const createFolder = async (payload: NewFolderPayload) => {
+    if (!userId) return;
+    const { data, error } = await neon
+      .from("folders")
+      .insert({
+        user_id: userId,
         name: payload.name,
         description: payload.description || "A fresh space for new thoughts.",
-        coverId: payload.coverId,
-        iconId: payload.iconId,
+        cover_id: payload.coverId,
+        icon_id: payload.iconId,
         type: payload.type,
-        notes: [],
-        isNew: true,
-      };
-      setFolders((prev) => [...prev, newFolder]);
-      setActiveFolderId(newFolder.id);
-    }
+      })
+      .select()
+      .single();
+    if (error || !data) return setNotice("The notebook could not be created. Try again.");
+    const folder = toFolder(data as DbFolder);
+    setFolders((all) => [...all, folder]);
     setFolderModalOpen(false);
+    openFolder(folder.id);
   };
 
-  const handleDeleteFolder = async (id: number | string) => {
-    const folder = folders.find((f) => f.id === id);
-    if (!folder) return;
-    if (!window.confirm(`Delete "${folder.name}" and all its notes?`)) return;
+  const deleteFolder = async (folder: IdeaFolder) => {
+    if (!window.confirm(`Delete "${folder.name}" and everything in it?`)) return;
+    const { error } = await neon.from("folders").delete().eq("id", folder.id);
+    if (error) return setNotice("The notebook could not be deleted. Try again.");
+    setFolders((all) => all.filter((item) => item.id !== folder.id));
+    openFolder(null);
+  };
 
-    if (user) {
-      const { error } = await neon
-        .from("folders")
-        .delete()
-        .eq("id", id);
-      if (error) {
-        console.error("Error deleting folder:", error.message);
-        return;
-      }
+  const query = searchQuery.trim().toLowerCase();
+  const found = useMemo(() => {
+    const has = (...texts: string[]) => texts.some((text) => text.toLowerCase().includes(query));
+    const shown = folders.filter((folder) => filterType === "all" || folder.type === filterType);
+    return {
+      folders: shown.filter((folder) => !query || has(folder.name, folder.description)),
+      notes: query ? shown.flatMap((folder) => folder.notes.map((note, at) => ({ note, folder, at })).filter(({ note }) => has(note.title, note.body))) : [],
+    };
+  }, [folders, filterType, query]);
+
+  const renderDeck = (folder: IdeaFolder) => {
+    const total = folder.notes.length;
+    if (!total) {
+      return (
+        <div className="ib-deck">
+          <article className="ib-card ib-card0">
+            <h2>Nothing here yet</h2>
+            <p>Start with one thought. It does not have to be finished.</p>
+          </article>
+        </div>
+      );
     }
-
-    setFolders((prev) => prev.filter((f) => f.id !== id));
-    if (activeFolderId === id) setActiveFolderId(null);
+    const at = Math.min(cardAt, total - 1);
+    const note = folder.notes[at];
+    return (
+      <>
+        <div className="ib-deck">
+          {total > 2 && <span aria-hidden="true" className="ib-card ib-card2" />}
+          {total > 1 && <span aria-hidden="true" className="ib-card ib-card1" />}
+          <article key={note.id} className="ib-card ib-card0">
+            <EditableTitle value={note.title} kind="idea" onSave={(title) => renameNote(folder.id, note.id, title)}>
+              <button type="button" className="ib-open" onClick={() => openNote(note.id)}>{note.title || "Untitled"}</button>
+            </EditableTitle>
+            <time dateTime={new Date(note.timestamp).toISOString()}>{noteDate(note.timestamp)}</time>
+            <p>{note.body || "Nothing written yet."}</p>
+            <div className="ib-card-actions">
+              <button type="button" className="ib-pill ib-ink" onClick={() => openNote(note.id)}><NotePencil weight="bold" size={18} /> Edit idea</button>
+              <button type="button" className="ib-round" onClick={() => deleteNote(note.id)} aria-label={`Delete idea ${note.title || "Untitled"}`}><TrashSimple weight="bold" size={18} /></button>
+            </div>
+          </article>
+        </div>
+        {total > 1 && (
+          <div className="ib-flip">
+            <button type="button" onClick={() => setCardAt((at - 1 + total) % total)} aria-label="Previous idea"><CaretLeft weight="bold" size={20} /></button>
+            <span aria-live="polite">{at + 1} of {total}</span>
+            <button type="button" onClick={() => setCardAt((at + 1) % total)} aria-label="Next idea"><CaretRight weight="bold" size={20} /></button>
+          </div>
+        )}
+      </>
+    );
   };
 
-  const coverFor = (id: string) => coverOptions.find((c) => c.id === id) ?? coverOptions[0];
-  const iconFor = (id: string) => iconOptions.find((i) => i.id === id) ?? iconOptions[0];
+  const renderTasks = (folder: IdeaFolder) => {
+    const done = folder.notes.filter((note) => note.completed).length;
+    return (
+      <div className="ib-sheet">
+        <div className="ib-sheet-head">
+          <p>{folder.notes.length ? sizeOf(folder) : "No tasks yet. Add a small one."}</p>
+          {done > 0 && <button type="button" onClick={() => setHideCompleted((hidden) => !hidden)}>{hideCompleted ? "Show done" : "Hide done"}</button>}
+        </div>
+        <ul>
+          {folder.notes.filter((note) => !hideCompleted || !note.completed).map((task) => (
+            <li key={task.id}>
+              <button type="button" className="ib-tick" aria-pressed={task.completed} aria-label={`${task.title}, ${task.completed ? "done" : "not done"}`} onClick={() => toggleTask(folder.id, task)}>
+                {task.completed && <Check weight="bold" size={16} />}
+              </button>
+              <EditableTitle value={task.title} kind="task" onSave={(title) => renameNote(folder.id, task.id, title)}>
+                <span className={task.completed ? "line-through opacity-60" : ""}>{task.title}</span>
+              </EditableTitle>
+              <button type="button" className="ib-round" onClick={() => deleteNote(task.id)} aria-label={`Delete task ${task.title}`}><TrashSimple weight="bold" size={16} /></button>
+            </li>
+          ))}
+        </ul>
+        <form className="ib-add" onSubmit={addTask}>
+          <input value={taskText} onChange={(event) => { setTaskText(event.target.value); setTaskProblem(""); }} placeholder="Add a new task..." aria-label="New task" aria-invalid={Boolean(taskProblem)} />
+          <button type="submit" aria-label="Add task"><Plus weight="bold" size={20} /></button>
+          {taskProblem && <span role="alert" className="ib-problem">{taskProblem}</span>}
+        </form>
+      </div>
+    );
+  };
+
+  const renderFolder = (folder: IdeaFolder) => (
+    <section className="ib-inside" style={{ "--fill": folderFill(folder.coverId) } as React.CSSProperties}>
+      <div className="ib-bar">
+        <button type="button" className="ib-pill ib-white" onClick={() => openFolder(null)}><CaretLeft weight="bold" size={16} /> All notebooks</button>
+        <div className="ib-bar-end">
+          {folder.type === "journal" && <button type="button" className="ib-pill ib-ink" onClick={() => openNote(null)}><Plus weight="bold" size={16} /> New Note</button>}
+          <button type="button" className="ib-round" onClick={() => deleteFolder(folder)} aria-label="Delete notebook"><TrashSimple weight="bold" size={18} /></button>
+        </div>
+      </div>
+      <header className="ib-inside-head">
+        <EditableTitle key={folder.id} value={folder.name} kind="notebook" onSave={(name) => renameFolder(folder.id, name)}>
+          <h1>{folder.name}</h1>
+        </EditableTitle>
+        {folder.description && <p>{folder.description}</p>}
+      </header>
+      <div className="ib-stage">
+        <Image className="ib-host" src={folderCharacter(folder.iconId)} alt="" width={480} height={480} sizes="240px" />
+        {folder.type === "todo" ? renderTasks(folder) : renderDeck(folder)}
+      </div>
+    </section>
+  );
+
+  const renderBoard = () => (
+    <section className="ib-board">
+      <header className="ib-head">
+        <div>
+          <h1>Idea Board</h1>
+          <p>Your private place for ideas and to-dos. Open a notebook to see what is inside.</p>
+        </div>
+        <label className="ib-search">
+          <MagnifyingGlass weight="bold" size={18} />
+          <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search ideas and to-dos" aria-label="Search ideas and to-dos" />
+        </label>
+      </header>
+
+      <div data-guide="idea-filters" className="ib-filters" role="group" aria-label="Show">
+        {filters.map(({ id, label }) => (
+          <button key={id} type="button" aria-pressed={filterType === id} onClick={() => setFilterType(id)}>{label}</button>
+        ))}
+      </div>
+
+      {query && (
+        <div className="ib-found">
+          <h2>{found.notes.length} {found.notes.length === 1 ? "match" : "matches"} inside your notebooks</h2>
+          {found.notes.map(({ note, folder, at }) => (
+            <button key={note.id} type="button" onClick={() => openFolder(folder.id, at)}>
+              <i style={{ background: folderFill(folder.coverId) }} />
+              <b>{note.title || "Untitled"}</b>
+              <small>{folder.name}</small>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {loading ? (
+        <p role="status" className="ib-empty">Opening your notebooks...</p>
+      ) : (
+        <div className="ib-folders">
+          {found.folders.map((folder) => (
+            <article key={folder.id} className="ib-folder" style={{ "--fill": folderFill(folder.coverId) } as React.CSSProperties}>
+              <span aria-hidden="true" className="ib-back" />
+              {folder.notes.slice(0, 3).map((note, i) => (
+                <span key={note.id} aria-hidden="true" className={`ib-paper ib-paper${i}`}>{note.title || "Untitled"}</span>
+              ))}
+              <div className="ib-front">
+                <EditableTitle value={folder.name} kind="notebook" onSave={(name) => renameFolder(folder.id, name)}>
+                  <button type="button" className="ib-open" onClick={() => openFolder(folder.id)}>{folder.name}</button>
+                </EditableTitle>
+                <small>{sizeOf(folder)}</small>
+                <Image src={folderCharacter(folder.iconId)} alt="" width={480} height={480} sizes="130px" />
+              </div>
+            </article>
+          ))}
+          <button type="button" data-guide="new-notebook" className="ib-new" onClick={() => setFolderModalOpen(true)}>
+            <span><Plus weight="bold" size={24} /></span>
+            <b>New Notebook</b>
+          </button>
+        </div>
+      )}
+      {!loading && query && !found.folders.length && !found.notes.length && <p className="ib-empty">Nothing matches &ldquo;{searchQuery.trim()}&rdquo;.</p>}
+    </section>
+  );
 
   return (
-    <div className={`min-h-screen ${theme.bg} font-sans antialiased flex transition-colors duration-500`}>
-
+    <div className="ib flex min-h-screen font-sans antialiased">
       <AppSidebar
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
@@ -432,465 +392,27 @@ export default function IdeaBoardPage() {
         onCloseSidebar={() => {}}
         theme={theme}
       />
-
-      {/* Page Content */}
-      <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 flex flex-col justify-between relative overflow-hidden transition-colors duration-500">
-        <BackgroundDecor isDarkMode={isDarkMode} />
-
-        <div className="flex justify-end lg:hidden"><MobileLogoutButton /></div>
-
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="flex justify-end px-4 pt-4 lg:hidden"><MobileLogoutButton /></div>
         <MobileBottomNav />
-
-        <main className="relative z-10 my-6 sm:my-8 flex-grow max-w-7xl mx-auto w-full flex flex-col gap-6 sm:gap-8">
-
-          {activeFolder ? (
-            <>
-              {/* Folder header */}
-              <div className="space-y-4 animate-fade-in-up">
-                <button
-                  onClick={handleBackToFolders}
-                  className="flex items-center gap-1.5 text-xs font-bold text-[#6366F1] hover:underline group"
-                >
-                  <CaretLeft weight="bold" className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" /> All Notebooks
-                </button>
-
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div className="flex items-center gap-3 text-left">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-md shrink-0 ${coverFor(activeFolder.coverId).cover}`}>
-                      {cloneElement(iconFor(activeFolder.iconId).icon, { className: "w-6 h-6" })}
-                    </div>
-                    <div>
-                      <h2 className={`font-journal text-3xl sm:text-4xl leading-tight ${theme.textHeading}`}>{activeFolder.name}</h2>
-                      <p className={`text-xs mt-0.5 ${theme.textMuted}`}>{activeFolder.description}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      onClick={handleNewNote}
-                      className={`flex items-center gap-2 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-full transition duration-300 shadow-md hover:scale-[1.02] ${
-                        isDarkMode ? "bg-white hover:bg-neutral-100 text-stone-950" : "bg-[#6366F1] hover:bg-[#4F46E5] text-white"
-                      }`}
-                    >
-                      <Plus weight="bold" className="w-3.5 h-3.5" /> New Note
-                    </button>
-                    <button
-                      onClick={() => handleDeleteFolder(activeFolder.id)}
-                      aria-label="Delete notebook"
-                      className={`p-2.5 rounded-full border transition ${
-                        isDarkMode ? "border-white/10 hover:bg-rose-500/10 text-neutral-400 hover:text-rose-400" : "border-neutral-200 hover:bg-rose-50 text-neutral-400 hover:text-rose-500"
-                      }`}
-                    >
-                      <TrashSimple weight="bold" className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Conditionally render Todo Checklist or Journal Notes Grid */}
-              {activeFolder.type === "todo" ? (
-                <div className="space-y-4 max-w-3xl animate-fade-in-up [animation-delay:100ms] text-left">
-                  {/* Quick add todo */}
-                  <form onSubmit={handleQuickAddTodo} className="flex gap-2 w-full">
-                    <input
-                      type="text"
-                      value={quickTodoText}
-                      onChange={(e) => setQuickTodoText(e.target.value)}
-                      placeholder="Add a new task..."
-                      className={`flex-1 rounded-full px-4 py-2.5 text-sm outline-none border transition focus:ring-2 focus:ring-[#6366F1]/40 ${
-                        isDarkMode
-                          ? "bg-stone-900 border-white/10 text-white placeholder:text-stone-500 focus:border-[#6366F1]"
-                          : "bg-white border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-[#6366F1]"
-                      }`}
-                    />
-                    <button
-                      type="submit"
-                      className="flex items-center gap-1 bg-[#6366F1] hover:bg-[#4F46E5] text-white px-5 py-2.5 rounded-full font-bold text-xs uppercase tracking-wider transition-all duration-300 hover:scale-[1.02]"
-                    >
-                      <Plus weight="bold" className="w-3.5 h-3.5" /> Add
-                    </button>
-                  </form>
-
-                  {/* Filter & completed summary bar */}
-                  <div className="flex items-center justify-between py-1 border-b border-neutral-200/20 dark:border-white/5">
-                    <span className={`text-[10px] font-extrabold uppercase tracking-wider ${theme.textMuted}`}>
-                      Tasks ({activeFolder.notes.filter((n) => n.completed).length} / {activeFolder.notes.length})
-                    </span>
-                    {activeFolder.notes.length > 0 && (
-                      <button
-                        onClick={() => setHideCompleted(!hideCompleted)}
-                        className={`text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full border transition ${
-                          isDarkMode
-                            ? "border-white/10 hover:bg-white/5 text-neutral-300"
-                            : "border-neutral-200 hover:bg-neutral-50 text-neutral-600"
-                        }`}
-                      >
-                        {hideCompleted ? "Show Completed" : "Hide Completed"}
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Todo list items */}
-                  {activeFolder.notes.length === 0 ? (
-                    <div className="text-center py-10">
-                      <p className={`text-sm ${theme.textMuted}`}>No tasks in this notebook yet. Add one above!</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {activeFolder.notes
-                        .filter((note) => !hideCompleted || !note.completed)
-                        .map((note) => (
-                          <div
-                            key={note.id}
-                            className={`flex items-center justify-between p-4 rounded-2xl border transition duration-300 ${
-                              isDarkMode
-                                ? "bg-stone-900/40 border-white/5 text-stone-200"
-                                : "bg-white border-neutral-100 text-neutral-800 shadow-sm"
-                            }`}
-                          >
-                            <div className="flex items-center gap-3 flex-1 min-w-0">
-                              <button
-                                onClick={() => handleToggleTodo(activeFolder.id, note.id)}
-                                className={`w-5.5 h-5.5 rounded-lg border flex items-center justify-center transition shrink-0 ${
-                                  note.completed
-                                    ? "bg-emerald-500 border-emerald-500 text-white"
-                                    : isDarkMode
-                                      ? "border-white/20 hover:border-white/40"
-                                      : "border-neutral-300 hover:border-neutral-400"
-                                }`}
-                              >
-                                {note.completed && <Check weight="bold" className="w-3.5 h-3.5" />}
-                              </button>
-                              <span className={`text-sm truncate ${note.completed ? "line-through opacity-45" : ""}`}>
-                                {note.title}
-                              </span>
-                            </div>
-
-                            <button
-                              onClick={() => {
-                                setEditingNoteId(note.id);
-                                setNoteModalOpen(true);
-                              }}
-                              className={`text-xs font-bold px-3 py-1 rounded-full border transition shrink-0 ml-4 ${
-                                isDarkMode
-                                  ? "border-white/10 hover:bg-white/5 text-neutral-400 hover:text-white"
-                                  : "border-neutral-200 hover:bg-neutral-50 text-neutral-500 hover:text-neutral-700"
-                              }`}
-                            >
-                              Edit
-                            </button>
-                          </div>
-                        ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                /* Notes grid for standard journals */
-                <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in-up [animation-delay:100ms]">
-                  {activeFolder.notes.map((note) => (
-                    <button
-                      key={note.id}
-                      onClick={() => handleEditNote(note)}
-                      className={`${theme.card} relative rounded-3xl p-5 flex flex-col justify-between h-48 hover:scale-[1.02] hover:shadow-xl transition duration-300 text-left ${note.isNew ? "animate-pop-in" : ""}`}
-                    >
-                      <div className="space-y-2">
-                        <span className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide ${theme.textMuted}`}>
-                          <CalendarBlank weight="duotone" className="w-3.5 h-3.5" /> {formatNoteDate(note.timestamp)}
-                          <span className="opacity-30">•</span>
-                          <Clock weight="duotone" className="w-3.5 h-3.5" /> {formatNoteTime(note.timestamp)}
-                        </span>
-                        <h4 className={`font-journal text-2xl leading-tight line-clamp-1 ${theme.textHeading}`}>
-                          {note.title || "Untitled"}
-                        </h4>
-                        <p className={`font-journal text-base leading-relaxed line-clamp-3 ${theme.textMuted}`}>
-                          {note.body || "Nothing written yet — tap to add your thoughts."}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
-
-                  {/* New Note placeholder */}
-                  <button
-                    onClick={handleNewNote}
-                    className={`border-2 border-dashed rounded-3xl p-5 flex flex-col items-center justify-center h-48 transition duration-300 text-center gap-3 group ${
-                      isDarkMode
-                        ? "border-white/10 hover:border-[#6366F1]/50 bg-white/1 hover:bg-[#6366F1]/5"
-                        : "border-neutral-300 hover:border-[#6366F1]/50 bg-neutral-50/50 hover:bg-[#6366F1]/5"
-                    }`}
-                  >
-                    <div className={`w-10 h-10 rounded-full border flex items-center justify-center transition duration-300 group-hover:rotate-90 ${
-                      isDarkMode ? "bg-white/5 border-white/10 group-hover:bg-[#6366F1]/10 group-hover:border-[#6366F1]" : "bg-white border-neutral-300 group-hover:border-[#6366F1]"
-                    }`}>
-                      <Plus weight="bold" className={`w-5 h-5 transition ${isDarkMode ? "text-neutral-400 group-hover:text-white" : "text-neutral-600 group-hover:text-[#6366F1]"}`} />
-                    </div>
-                    <div>
-                      <h4 className={`text-sm font-bold uppercase tracking-wider ${theme.textHeading}`}>New Note</h4>
-                      <p className={`text-xs mt-1 ${theme.textMuted}`}>Capture a thought</p>
-                    </div>
-                  </button>
-                </section>
-              )}
-            </>
-          ) : (
-            <>
-              {/* Idea Board header */}
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 animate-fade-in-up">
-                <div className="hidden text-left max-w-xl lg:block">
-                  <div className={`flex items-center gap-2 text-xs sm:text-sm font-bold mb-1.5 ${theme.textMuted}`}>
-                    <Notebook weight="duotone" className="w-4 h-4 sm:w-5 sm:h-5 text-[#6366F1]" />
-                    <span>Your private notebook place</span>
-                  </div>
-                  <h1 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-tight leading-tight">
-                    Notebooks & <span className="font-extrabold text-[#6366F1] drop-shadow-[0_0_20px_rgba(99,102,241,0.2)]">To-Dos</span>
-                  </h1>
-                  <p className={`text-sm mt-2 leading-relaxed ${theme.textMuted}`}>
-                    Create customized spaces for journals, logs, and interactive checklists. Pin thoughts, plan checklists, and capture inspiration.
-                  </p>
-                </div>
-
-                {/* Integrated Search Input for Notebooks */}
-                <div className="w-full md:w-72 shrink-0">
-                  <div className={`relative flex items-center gap-2 rounded-full px-4 py-2 border transition ${
-                    isDarkMode ? "bg-white/5 border-white/10 focus-within:border-[#6366F1]" : "bg-neutral-50 border-neutral-200 focus-within:border-[#6366F1]"
-                  }`}>
-                    <MagnifyingGlass className={`w-4 h-4 ${isDarkMode ? "text-neutral-500" : "text-neutral-400"}`} />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search notebooks..."
-                      className="w-full bg-transparent outline-none text-xs text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className={`flex flex-col gap-4 rounded-3xl border p-5 text-left sm:flex-row sm:items-center sm:justify-between ${isDarkMode ? "border-white/10 bg-white/5" : "border-white bg-white/80 shadow-sm"}`}>
-                <div className="flex items-center gap-4">
-                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[20px] bg-[#eef0ff]">
-                    <CompanionDoodle name="doodle-thinking" size={62} />
-                  </div>
-                  <div>
-                    <p className={`text-sm font-semibold ${theme.textHeading}`}>Give your ideas a little company</p>
-                    <p className={`mt-1 text-xs leading-5 ${theme.textMuted}`}>Start with one thought. Your notebook can grow from there.</p>
-                  </div>
-                </div>
-                <CompanionCluster names={["doodle-explaining", "doodle-proud", "doodle-sharing"]} label="Idea Board companion doodles" className="self-start sm:self-auto" />
-              </div>
-
-              {/* Category Filter Pills */}
-              <div data-guide="idea-filters" className="flex gap-2 animate-fade-in-up pb-1 overflow-x-auto scrollbar-none w-full">
-                {(["all", "journal", "todo"] as const).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setFilterType(t)}
-                    className={`text-xs font-bold px-4 py-2 rounded-full border transition-all duration-300 shrink-0 capitalize ${
-                      filterType === t
-                        ? "bg-[#6366F1] border-[#6366F1] text-white shadow-md shadow-indigo-500/20"
-                        : isDarkMode
-                          ? "bg-white/5 border-white/10 text-neutral-300 hover:border-white/20"
-                          : "bg-neutral-50 border-neutral-200 text-neutral-600 hover:bg-neutral-100"
-                    }`}
-                  >
-                    {t === "all" ? "All Spaces" : t === "todo" ? "To-Do Lists" : "Journals / Notes"}
-                  </button>
-                ))}
-              </div>
-
-              {/* Cross-notebook Notes & Tasks Search Results */}
-              {searchQuery.trim() !== "" && (
-                <div className="space-y-3 animate-fade-in-up text-left w-full mt-2">
-                  <h3 className={`text-[10px] font-extrabold uppercase tracking-wider ${theme.textMuted}`}>
-                    Matching Notes & Tasks ({
-                      folders.flatMap(f => f.notes).filter(note =>
-                        note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        note.body.toLowerCase().includes(searchQuery.toLowerCase())
-                      ).length
-                    })
-                  </h3>
-
-                  {folders.flatMap(f => f.notes.map(note => ({ note, folder: f })))
-                    .filter(({ note }) =>
-                      note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                      note.body.toLowerCase().includes(searchQuery.toLowerCase())
-                    ).length === 0 ? (
-                      <p className={`text-xs ${theme.textMuted}`}>No matching notes or tasks found.</p>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        {folders.flatMap(f => f.notes.map(note => ({ note, folder: f })))
-                          .filter(({ note }) =>
-                            note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            note.body.toLowerCase().includes(searchQuery.toLowerCase())
-                          )
-                          .map(({ note, folder }) => {
-                            const cover = coverFor(folder.coverId);
-                            const icon = iconFor(folder.iconId);
-                            return (
-                              <button
-                                key={note.id}
-                                onClick={() => {
-                                  setActiveFolderId(folder.id);
-                                  if (folder.type !== "todo") {
-                                    setEditingNoteId(note.id);
-                                    setNoteModalOpen(true);
-                                  }
-                                }}
-                                className={`flex flex-col p-4 rounded-2xl border text-left transition duration-300 hover:scale-[1.01] hover:shadow-md ${
-                                  isDarkMode
-                                    ? "bg-stone-900/40 border-white/5 hover:border-white/10"
-                                    : "bg-white border-neutral-100 hover:border-neutral-200 shadow-sm"
-                                }`}
-                              >
-                                <div className="flex items-center justify-between w-full mb-2.5">
-                                  <span className={`text-[9px] font-bold uppercase tracking-wider ${theme.textMuted}`}>
-                                    {formatNoteDate(note.timestamp)}
-                                  </span>
-
-                                  {/* Notebook origin badge */}
-                                  <span className={`inline-flex items-center gap-1.5 text-[9px] font-bold px-2.5 py-0.5 rounded-full text-white shadow-sm ${cover.cover}`}>
-                                    {cloneElement(icon.icon, { className: "w-3 h-3" })}
-                                    {folder.name}
-                                  </span>
-                                </div>
-
-                                <h4 className={`text-sm font-extrabold ${theme.textHeading} truncate w-full`}>
-                                  {note.title || "Untitled Note"}
-                                </h4>
-
-                                {note.body && (
-                                  <p className={`text-xs mt-1.5 leading-relaxed ${theme.textMuted} line-clamp-1`}>
-                                    {note.body}
-                                  </p>
-                                )}
-                              </button>
-                            );
-                          })}
-                      </div>
-                    )}
-                </div>
-              )}
-
-              {/* Notebooks compact grid on mobile / spacious on desktop */}
-              <div className="w-full text-left mt-4 border-t border-neutral-200/20 dark:border-white/5 pt-4">
-                <h3 className={`text-[10px] font-extrabold uppercase tracking-wider mb-3.5 ${theme.textMuted}`}>
-                  Notebooks ({folders.filter((f) => {
-                    const matchesSearch = f.name.toLowerCase().includes(searchQuery.toLowerCase()) || f.description.toLowerCase().includes(searchQuery.toLowerCase());
-                    const matchesType = filterType === "all" || f.type === filterType;
-                    return matchesSearch && matchesType;
-                  }).length})
-                </h3>
-              </div>
-              <section className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 animate-fade-in-up [animation-delay:100ms] w-full">
-                {folders
-                  .filter((f) => {
-                    const matchesSearch = f.name.toLowerCase().includes(searchQuery.toLowerCase()) || f.description.toLowerCase().includes(searchQuery.toLowerCase());
-                    const matchesType = filterType === "all" || f.type === filterType;
-                    return matchesSearch && matchesType;
-                  })
-                  .map((folder) => {
-                    const cover = coverFor(folder.coverId);
-                    const icon = iconFor(folder.iconId);
-                    return (
-                      <div
-                        key={folder.id}
-                        className={`group relative rounded-2xl sm:rounded-3xl overflow-hidden h-36 sm:h-48 w-full ${folder.isNew ? "animate-pop-in" : ""}`}
-                      >
-                        <button
-                          onClick={() => handleOpenFolder(folder.id)}
-                          className={`absolute inset-0 p-4 sm:p-5 flex flex-col justify-between text-left transition duration-300 group-hover:-translate-y-1 group-hover:shadow-xl ${cover.cover} text-white shadow-lg`}
-                        >
-                          {/* Spiral binding dots (hidden on mobile to save space) */}
-                          <div className="absolute left-2 top-4 bottom-4 flex flex-col justify-between sm:flex hidden">
-                            {[0, 1, 2, 3, 4].map((i) => (
-                              <span key={i} className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-white/30" />
-                            ))}
-                          </div>
-
-                          <div className="sm:pl-6 pl-0 flex items-center justify-between">
-                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
-                              {cloneElement(icon.icon, { className: "w-4.5 h-4.5 sm:w-5 sm:h-5" })}
-                            </div>
-                            <div className="flex items-center gap-1 sm:gap-1.5">
-                              <span className="text-[7px] sm:text-[8px] uppercase font-extrabold tracking-wider bg-white/20 px-1.5 sm:px-2 py-0.5 rounded-md">
-                                {folder.type === "todo" ? "To-Do" : "Journal"}
-                              </span>
-                              <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-wider bg-white/15 px-2 py-0.5 sm:py-1 rounded-full">
-                                {folder.notes.length}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="sm:pl-6 pl-0 space-y-0.5 sm:space-y-1">
-                            <h3 className="font-journal text-xl sm:text-3xl leading-tight truncate">{folder.name}</h3>
-                            <p className="text-[10px] sm:text-xs opacity-80 leading-snug line-clamp-1 sm:line-clamp-2">{folder.description}</p>
-                          </div>
-                        </button>
-
-                        {/* Delete notebook (visible on hover) */}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteFolder(folder.id);
-                          }}
-                          aria-label={`Delete ${folder.name} notebook`}
-                          className="absolute top-2 right-2 p-1.5 rounded-full bg-black/15 text-white opacity-0 group-hover:opacity-100 transition hover:bg-black/30"
-                        >
-                          <TrashSimple weight="bold" className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-
-                {/* New Notebook placeholder */}
-                <button
-                  data-guide="new-notebook"
-                  onClick={() => setFolderModalOpen(true)}
-                  className={`border-2 border-dashed rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center h-36 sm:h-48 w-full transition duration-300 text-center gap-2 sm:gap-3 group ${
-                    isDarkMode
-                      ? "border-white/10 hover:border-[#6366F1]/50 bg-white/1 hover:bg-[#6366F1]/5"
-                      : "border-neutral-300 hover:border-[#6366F1]/50 bg-neutral-50/50 hover:bg-[#6366F1]/5"
-                  }`}
-                >
-                  <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center transition duration-300 group-hover:rotate-90 ${
-                    isDarkMode ? "bg-white/5 border-white/10 group-hover:bg-[#6366F1]/10 group-hover:border-[#6366F1]" : "bg-white border-neutral-300 group-hover:border-[#6366F1]"
-                  }`}>
-                    <Plus weight="bold" className={`w-4 h-4 sm:w-5 sm:h-5 transition ${isDarkMode ? "text-neutral-400 group-hover:text-white" : "text-neutral-600 group-hover:text-[#6366F1]"}`} />
-                  </div>
-                  <div>
-                    <h4 className={`text-xs sm:text-sm font-bold uppercase tracking-wider ${theme.textHeading}`}>New Notebook</h4>
-                    <p className={`text-[10px] sm:text-xs mt-0.5 sm:mt-1 ${theme.textMuted}`}>Start fresh</p>
-                  </div>
-                </button>
-              </section>
-            </>
-          )}
-
-        </main>
-
+        <main className="flex flex-1 flex-col">{activeFolder ? renderFolder(activeFolder) : renderBoard()}</main>
       </div>
 
-      {/* Note editor popup */}
       {activeFolder && (
         <NoteEditorModal
           isOpen={noteModalOpen}
           isDarkMode={isDarkMode}
           folderName={activeFolder.name}
-          folderCover={coverFor(activeFolder.coverId).cover}
-          folderIcon={iconFor(activeFolder.iconId).icon}
-          initialEntry={noteModalInitial}
-          onClose={closeNoteModal}
-          onSubmit={handleSubmitNote}
-          onDelete={editingNote ? handleDeleteNote : undefined}
+          folderCover={(coverOptions.find((cover) => cover.id === activeFolder.coverId) ?? coverOptions[0]).cover}
+          folderIcon={(iconOptions.find((icon) => icon.id === activeFolder.iconId) ?? iconOptions[0]).icon}
+          initialEntry={editingNote}
+          onClose={closeNote}
+          onSubmit={saveNote}
+          onDelete={editingNote ? () => deleteNote(editingNote.id) : undefined}
         />
       )}
-
-      {/* New notebook popup */}
-      <NewFolderModal
-        isOpen={folderModalOpen}
-        isDarkMode={isDarkMode}
-        onClose={() => setFolderModalOpen(false)}
-        onSubmit={handleCreateFolder}
-      />
+      <NewFolderModal isOpen={folderModalOpen} isDarkMode={isDarkMode} onClose={() => setFolderModalOpen(false)} onSubmit={createFolder} />
+      {notice && <div role="status" className="ib-notice">{notice}</div>}
     </div>
   );
 }

@@ -130,13 +130,13 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "throwback", topic: "memories", pose: "heart", on: "/memories", optional: true, target: [guide("throwback")], say: "Kadang-kadang JomLuah tunjuk satu **kenangan lama** di sini. Tekan untuk baca penuh." },
 
   { id: "analysis", topic: "analysis", pose: "chart", path: "/moodanalysis", target: tab("/moodanalysis"), say: "Nak faham **corak mood** awak? Tekan **Mood analysis**.", cheer: "Bagus! Halaman ini guna **mood dari diari awak**." },
-  { id: "week-bars", topic: "analysis", pose: "chart", on: "/moodanalysis", target: [guide("week-bars")], say: "Setiap bar ialah satu hari. **Warna dan tinggi** bar ikut mood awak. Tekan satu hari untuk **tulis diari** hari itu." },
+  { id: "week-bars", topic: "analysis", pose: "chart", on: "/moodanalysis", target: [guide("week-bars")], say: "Setiap bar ialah satu hari. **Warna dan tinggi** bar ikut mood awak. Tekan satu hari untuk **baca atau tulis diari** hari itu." },
   { id: "mood-stats", topic: "analysis", pose: "chart", on: "/moodanalysis", target: [guide("mood-stats")], say: "Di sini awak nampak **berapa hari** awak menulis, **berapa hari berturut-turut**, dan jumlah perkataan." },
 
   { id: "ideas", topic: "ideas", pose: "idea", path: "/ideaboard", target: tab("/ideaboard"), say: "Yang terakhir! Tekan **Idea Board**.", cheer: "Bagus! Ini tempat simpan **idea dan tugas**." },
   { id: "idea-filters", topic: "ideas", pose: "idea", on: "/ideaboard", optional: true, target: [guide("idea-filters")], say: "Ada dua jenis buku: **nota** untuk idea, dan **senarai tugas** untuk kerja yang perlu dibuat." },
   { id: "notebook", topic: "ideas", on: "/ideaboard", optional: true, target: openNotebook, say: "Tekan **New Notebook** untuk buat buku baru." },
-  { id: "notebook-name", topic: "ideas", pose: "write", on: "/ideaboard", inside: "notebook", press: openNotebook, target: ["#folder-name"], say: "**Beri nama**, pilih jenis, warna dan ikon. Lepas itu simpan, atau tekan X kalau nak tengok saja.", cheer: "Bagus! Buka buku itu untuk **tambah nota atau tugas**." },
+  { id: "notebook-name", topic: "ideas", pose: "write", on: "/ideaboard", inside: "notebook", press: openNotebook, target: ["#folder-name"], say: "**Beri nama**, pilih jenis, warna dan watak. Lepas itu simpan, atau tekan X kalau nak tengok saja.", cheer: "Bagus! Buka buku itu untuk **tambah nota atau tugas**." },
 ];
 
 const PAGE_NAMES: Record<string, string> = { "/chat": "Companion AI", "/journal": "Journal", "/memories": "Memories", "/moodanalysis": "Mood analysis", "/ideaboard": "Idea Board" };
