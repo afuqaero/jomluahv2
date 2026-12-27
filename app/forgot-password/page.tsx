@@ -65,11 +65,11 @@ function ForgotPasswordContent() {
 
         <section className="flex flex-1 flex-col justify-center pb-16">
           <div className="mb-8 flex items-center justify-center gap-3">
-            <CompanionDoodle name="doodle-listening" size={58} className="-rotate-6" />
+            <CompanionDoodle name="friend-cloud" size={64} className="-rotate-6" />
             <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white shadow-lg">
               <EnvelopeSimple size={42} weight="duotone" className="text-indigo-600" />
             </div>
-            <CompanionDoodle name="doodle-encouraging" size={58} className="rotate-6" />
+            <CompanionDoodle name="friend-moon" size={64} className="rotate-6" />
           </div>
 
           <div className="mb-8 text-center">

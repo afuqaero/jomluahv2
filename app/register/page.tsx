@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
 import { unlockAndMigrateChat } from "../lib/chatEncryption";
-import { MascotSitting } from "../components/illustrations/Mascot";
+import Image from "next/image";
 import {
   googleAccountConflictMessage,
   isExistingAccountError,
@@ -259,7 +259,7 @@ export default function RegisterPage() {
 
           <div className="text-center flex-1 flex flex-col justify-center mb-8">
             <div className="relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg mx-auto mb-8">
-              <MascotSitting className="w-22 h-20" />
+              <Image src="/assets/guide/star-wave.webp" alt="" width={90} height={96} className="h-24 w-auto object-contain" priority />
             </div>
             <h1 className="text-4xl sm:text-5xl font-black leading-tight tracking-tight text-white mb-5">Hi there,<br />I&apos;m Proxima!</h1>
             <p className="text-lg text-white/85 leading-relaxed max-w-[320px] mx-auto">Your AI companion throughout your journey</p>
@@ -291,7 +291,7 @@ export default function RegisterPage() {
 
           <div key={step} className="text-center flex-1 flex flex-col justify-center mb-8 animate-slide-step">
             <div className="relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg mx-auto mb-8 hover:scale-105 hover:-translate-y-1 active:scale-95 transition-all duration-300 cursor-pointer">
-              <MascotSitting className="w-22 h-20" />
+              <Image src="/assets/guide/star-cheer.webp" alt="" width={90} height={96} className="h-24 w-auto object-contain" priority />
             </div>
             
             <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-white mb-8 max-w-[380px] mx-auto text-center">
@@ -442,7 +442,7 @@ export default function RegisterPage() {
 
           <div className="flex-1 flex flex-col justify-center w-full mb-8">
             <div className="relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg mx-auto mb-8">
-              <MascotSitting className="w-22 h-20" />
+              <Image src="/assets/guide/star-heart.webp" alt="" width={90} height={96} className="h-24 w-auto object-contain" priority />
             </div>
             
             <div className="text-center text-xl font-bold text-white mb-8 leading-relaxed max-w-[360px] mx-auto">

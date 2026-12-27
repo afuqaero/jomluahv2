@@ -32,7 +32,12 @@ export type CompanionDoodleName =
   | "doodle-pebble-curious"
   | "doodle-square-wink"
   | "doodle-star-sad"
-  | "doodle-sun-happy";
+  | "doodle-sun-happy"
+  | "friend-moon"
+  | "friend-cloud"
+  | "friend-heart"
+  | "friend-drop"
+  | "friend-sprout";
 
 const defaultNames: CompanionDoodleName[] = [
   "doodle-encouraging",
@@ -43,7 +48,7 @@ const defaultNames: CompanionDoodleName[] = [
 ];
 
 export function CompanionDoodle({ name, size = 56, className = "" }: { name: CompanionDoodleName; size?: number; className?: string }) {
-  return <Image src={`/assets/companions/${name}.png`} alt="" width={size} height={size} className={`object-contain ${className}`} />;
+  return <Image src={name.startsWith("friend-") ? `/assets/friends/${name}.webp` : `/assets/companions/${name}.png`} alt="" width={size} height={size} className={`object-contain ${className}`} />;
 }
 
 export function CompanionCluster({ names = defaultNames, label = "Companion doodles", className = "" }: { names?: CompanionDoodleName[]; label?: string; className?: string }) {

@@ -10,6 +10,7 @@ import {
   googleAccountConflictMessage,
   isGoogleAccountConflict,
 } from "../lib/authMethodPolicy";
+import Image from "next/image";
 import { CompanionDoodle } from "../components/CompanionDoodles";
 
 export default function LoginPage() {
@@ -20,28 +21,10 @@ export default function LoginPage() {
   );
 }
 
-function CuteRobotFace({ className }: { className?: string }) {
+function ProximaFace({ className }: { className?: string }) {
   return (
     <div className={`relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg ${className}`}>
-      <svg viewBox="0 0 100 100" className="w-20 h-20">
-        {/* Robot Head Base */}
-        <rect x="20" y="25" width="60" height="55" rx="26" fill="#f3f4f6" />
-        <rect x="23" y="28" width="54" height="49" rx="23" fill="#ffffff" />
-        {/* Gray top helmet strip */}
-        <path d="M 23 42 A 23 23 0 0 1 77 42 Z" fill="#e5e7eb" />
-        <line x1="50" y1="28" x2="50" y2="42" stroke="#d1d5db" strokeWidth="2" />
-        {/* Antenna */}
-        <circle cx="50" cy="18" r="4" fill="#fbbf24" />
-        <line x1="50" y1="18" x2="50" y2="25" stroke="#fbbf24" strokeWidth="2" />
-        {/* Eyes */}
-        <circle cx="38" cy="54" r="5" fill="#312e81" />
-        <circle cx="62" cy="54" r="5" fill="#312e81" />
-        {/* Blush */}
-        <circle cx="28" cy="62" r="4" fill="#fbcfe8" />
-        <circle cx="72" cy="62" r="4" fill="#fbcfe8" />
-        {/* Mouth */}
-        <path d="M 42 63 Q 50 71 58 63" stroke="#312e81" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-      </svg>
+      <Image src="/assets/guide/star-wave.webp" alt="" width={90} height={96} className="h-24 w-auto object-contain" priority />
     </div>
   );
 }
@@ -325,9 +308,9 @@ function LoginPageContent() {
 
         <div className="flex-1 flex flex-col justify-center w-full mb-8 animate-fade-slide-up">
           <div className="mb-8 flex items-center justify-center gap-2">
-            <CompanionDoodle name="doodle-encouraging" size={58} className="-rotate-6" />
-            <CuteRobotFace className="mx-1" />
-            <CompanionDoodle name="doodle-listening" size={58} className="rotate-6" />
+            <CompanionDoodle name="friend-heart" size={64} className="-rotate-6" />
+            <ProximaFace className="mx-1" />
+            <CompanionDoodle name="friend-cloud" size={64} className="rotate-6" />
           </div>
 
           <div className="text-center text-xl font-bold text-white mb-8 leading-relaxed max-w-[360px] mx-auto">

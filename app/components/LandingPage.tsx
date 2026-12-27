@@ -95,7 +95,7 @@ export function LandingPage() {
           <Link href="/login" className="btn-glass-lg">Sign In</Link>
         </div>
         <div className="mt-6 flex items-center gap-3 text-xs font-semibold text-slate-600">
-          <CompanionCluster names={["doodle-encouraging", "doodle-waving", "doodle-celebrating"]} label="JomLuah companion doodles" />
+          <CompanionCluster names={["friend-moon", "friend-heart", "friend-cloud"]} label="JomLuah companion doodles" />
           <span>Small buddies for the little moments</span>
         </div>
         </div>
@@ -141,9 +141,9 @@ export function LandingPage() {
               </div>
               <div className="feature-chat-preview" aria-label="Example conversation with Companion AI">
                 <div className="feature-chat-messages">
-                  <div className="feature-message feature-message-ai"><span className="feature-avatar"><Image src="/images/ai-companion-avatar.png" alt="" width={48} height={48} /></span><p className="feature-chat-bubble">Hey, I&apos;m here. What&apos;s on your mind today?</p></div>
+                  <div className="feature-message feature-message-ai"><span className="feature-avatar"><Image src="/assets/guide/star-wave.webp" alt="" width={48} height={48} /></span><p className="feature-chat-bubble">Hey, I&apos;m here. What&apos;s on your mind today?</p></div>
                   <div className="feature-message feature-message-me"><p className="feature-chat-bubble">I&apos;ve been feeling really overwhelmed lately.</p></div>
-                  <div className="feature-message feature-message-ai"><span className="feature-avatar"><Image src="/images/ai-companion-avatar.png" alt="" width={48} height={48} /></span><p className="feature-chat-bubble">That sounds really tough.<br />Want to tell me more about what&apos;s been happening?</p></div>
+                  <div className="feature-message feature-message-ai"><span className="feature-avatar"><Image src="/assets/guide/star-wave.webp" alt="" width={48} height={48} /></span><p className="feature-chat-bubble">That sounds really tough.<br />Want to tell me more about what&apos;s been happening?</p></div>
                 </div>
               </div>
               <div className="feature-companion-art">
