@@ -96,7 +96,7 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
           <div data-guide="mood-period" className="mq-period" role="group" aria-label="Period">
             {[4, 12].map((value) => <button key={value} type="button" aria-pressed={weeks === value} onClick={() => setWeeks(value)}>{value} weeks</button>)}
           </div>
-          <button type="button" className="mq-write" onClick={onWriteToday}>Write today <ArrowRight weight="bold" size={16} /></button>
+          <button type="button" data-guide="mood-write" className="mq-write" onClick={onWriteToday}>Write today <ArrowRight weight="bold" size={16} /></button>
         </div>
       </header>
 

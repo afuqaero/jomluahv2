@@ -241,12 +241,15 @@ export default function GuideTour() {
     };
     const look = () => {
       const visit = visitRef.current;
-      const open = openDialog();
+      // A pop-up opened from another page (writing a diary from Mood analysis) is left
+      // alone: the guide waits out of the way until it is closed.
+      const shown = openDialog();
+      const open = shown && GUIDE_STEPS[firstStepInside(shown)].on === pathname ? shown : undefined;
       const running = !small && (phase === "ask" || phase === "waiting" || phase === "cheer" || phase === "topics");
       setCovered(anyDialogOpen() && !(open && running));
       setDialogNode(open && running ? document.querySelector<HTMLDialogElement>("dialog[open]") : null);
       if (!open) unsavedRef.current = false;
-      if (!running || phase === "topics") return;
+      if (!running || phase === "topics" || shown !== open) return;
 
       if (open && step.inside !== open) {
         // A pop-up we just closed can take a moment to go.
