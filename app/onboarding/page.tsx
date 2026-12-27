@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Sparkle } from "@phosphor-icons/react";
+import { ArrowLeft, Check } from "@phosphor-icons/react";
 import { neon as neon } from "../lib/neonClient";
 import { clearChatEncryptionKeys } from "../lib/chatEncryption";
 import { Buddy, BuddyCrowd } from "../components/Buddy";
@@ -250,7 +250,7 @@ export default function OnboardingPage() {
 
         {/* Wizard Main Content */}
         <div className="text-center flex-1 flex flex-col justify-center mb-8">
-          {step === 6 && !needsPassword ? <BuddyCrowd say="Yay! 🎉" /> : <Buddy who={(["clipboard", "birthday", "mirror", "listenMug", "goalFlag", "wave", "holdKey"] as const)[step - 1]} say={["Let's get to know you!", "How old?", "About you", "I'm listening.", "Aim for it!", "Almost there!", "Lock it up!"][step - 1]} />}
+          {step === 6 && !needsPassword ? <BuddyCrowd say="Yay!" /> : <Buddy who={(["clipboard", "birthday", "mirror", "listenMug", "goalFlag", "wave", "holdKey"] as const)[step - 1]} say={["Let's get to know you!", "How old?", "About you", "I'm listening.", "Aim for it!", "Almost there!", "Lock it up!"][step - 1]} />}
 
           {/* Step titles */}
           <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-[#1e1b4b] mb-6 max-w-[380px] mx-auto">
@@ -361,9 +361,6 @@ export default function OnboardingPage() {
                     <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors" />
                   </div>
                 )}
-                <div className="inline-flex p-4 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 mb-2">
-                  <Sparkle weight="fill" className="w-8 h-8 animate-pulse" />
-                </div>
                 <p className="text-[#5b6278] text-lg leading-relaxed max-w-[320px] mx-auto">
                   {needsPassword ? "Your Google account is already secure. Adding a password lets you switch between Google and email sign-in." : "Good luck using the system! We are so glad to have you here."}
                 </p>

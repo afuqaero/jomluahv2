@@ -219,7 +219,7 @@ export default function RegisterPage() {
           </header>
 
           <div className="text-center flex-1 flex flex-col justify-center mb-8">
-            <BuddyCrowd say="Hi! 👋" />
+            <BuddyCrowd say="Hi!" />
             <h1 className="text-4xl sm:text-5xl font-black leading-tight tracking-tight text-[#1e1b4b] mb-5">Hi there,<br />I&apos;m <span className="text-[#635bdf]">Proxima!</span></h1>
             <p className="text-lg text-[#5b6278] leading-relaxed max-w-[320px] mx-auto">Your AI companion throughout your journey</p>
           </div>
