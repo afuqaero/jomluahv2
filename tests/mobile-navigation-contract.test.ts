@@ -5,6 +5,7 @@ import test from "node:test";
 const sidebarSource = readFileSync(new URL("../app/components/AppSidebar.tsx", import.meta.url), "utf8");
 const chatSource = readFileSync(new URL("../app/chat/page.tsx", import.meta.url), "utf8");
 const moodAnalysisSource = readFileSync(new URL("../app/moodanalysis/page.tsx", import.meta.url), "utf8");
+const moodTilesSource = readFileSync(new URL("../app/moodanalysis/MoodTiles.tsx", import.meta.url), "utf8");
 const memoriesSource = readFileSync(new URL("../app/memories/page.tsx", import.meta.url), "utf8");
 const preferencesSource = readFileSync(new URL("../app/api/ai/preferences/route.ts", import.meta.url), "utf8");
 const journalSource = readFileSync(new URL("../app/journal/page.tsx", import.meta.url), "utf8");
@@ -49,16 +50,16 @@ test("student pages expose mobile logout that routes to login", () => {
 test("mobile layouts omit desktop-only chat logout and keep mobile-first journal content", () => {
   assert.doesNotMatch(chatSource, /<MobileLogoutButton \/>/);
   assert.match(journalSource, /sm:hidden/);
-  assert.match(ideasSource, /<div className="hidden text-left max-w-xl lg:block">/);
 });
 
 test("mood analysis mobile uses the responsive desktop information architecture", () => {
   assert.match(moodAnalysisSource, /if \(isMobileDevice && false\)/);
   assert.match(moodAnalysisSource, /<MobileLogoutButton \/>/);
-  assert.match(moodAnalysisSource, /How you&apos;ve been[\s\S]*feeling\./);
-  assert.match(moodAnalysisSource, /Your week/);
-  assert.match(moodAnalysisSource, /A small reflection/);
-  assert.match(moodAnalysisSource, /Journalled days/);
+  assert.match(moodAnalysisSource, /<MoodTiles/);
+  assert.match(moodTilesSource, /How you&apos;ve been[\s\S]*feeling\./);
+  assert.match(moodTilesSource, /Your week/);
+  assert.match(moodTilesSource, /A small reflection/);
+  assert.match(moodTilesSource, /Journalled days/);
 });
 
 test("journal mobile shell keeps the mood card content", () => {

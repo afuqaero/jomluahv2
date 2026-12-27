@@ -1,18 +1,21 @@
 "use client";
 
-import { cloneElement, useEffect, useState, type ReactElement } from "react";
+import Image from "next/image";
+import { useEffect, useState, type ReactElement } from "react";
 import { X, FolderPlus, HeartStraight, MoonStars, Lightbulb, Target, BookBookmark, Compass, Check } from "@phosphor-icons/react";
 
-export type FolderCoverOption = { id: string; cover: string; swatch: string };
+import { folderCharacter, folderFill } from "../ideaboard/folderArt";
+
+export type FolderCoverOption = { id: string; cover: string };
 export type FolderIconOption = { id: string; icon: ReactElement<{ className?: string }>; label: string };
 
 export const coverOptions: FolderCoverOption[] = [
-  { id: "rose", cover: "bg-gradient-to-br from-rose-400 to-pink-500", swatch: "bg-rose-400" },
-  { id: "amber", cover: "bg-gradient-to-br from-amber-400 to-orange-500", swatch: "bg-amber-400" },
-  { id: "violet", cover: "bg-gradient-to-br from-violet-400 to-purple-500", swatch: "bg-violet-400" },
-  { id: "emerald", cover: "bg-gradient-to-br from-emerald-400 to-teal-500", swatch: "bg-emerald-400" },
-  { id: "sky", cover: "bg-gradient-to-br from-sky-400 to-cyan-500", swatch: "bg-sky-400" },
-  { id: "indigo", cover: "bg-gradient-to-br from-indigo-400 to-blue-500", swatch: "bg-indigo-400" },
+  { id: "rose", cover: "bg-gradient-to-br from-rose-400 to-pink-500" },
+  { id: "amber", cover: "bg-gradient-to-br from-amber-400 to-orange-500" },
+  { id: "violet", cover: "bg-gradient-to-br from-violet-400 to-purple-500" },
+  { id: "emerald", cover: "bg-gradient-to-br from-emerald-400 to-teal-500" },
+  { id: "sky", cover: "bg-gradient-to-br from-sky-400 to-cyan-500" },
+  { id: "indigo", cover: "bg-gradient-to-br from-indigo-400 to-blue-500" },
 ];
 
 export const iconOptions: FolderIconOption[] = [
@@ -35,11 +38,12 @@ export type NewFolderPayload = {
 interface NewFolderModalProps {
   isOpen: boolean;
   isDarkMode: boolean;
+  initialType?: "journal" | "todo";
   onClose: () => void;
   onSubmit: (folder: NewFolderPayload) => void;
 }
 
-export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }: NewFolderModalProps) {
+export default function NewFolderModal({ isOpen, isDarkMode, initialType = "journal", onClose, onSubmit }: NewFolderModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [coverId, setCoverId] = useState(coverOptions[0].id);
@@ -53,9 +57,9 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
       setDescription("");
       setCoverId(coverOptions[0].id);
       setIconId(iconOptions[0].id);
-      setType("journal");
+      setType(initialType);
     }
-  }, [isOpen]);
+  }, [isOpen, initialType]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -69,8 +73,6 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
   if (!isOpen) return null;
 
   const labelClass = `text-xs font-bold uppercase tracking-wider block ${isDarkMode ? "text-neutral-400" : "text-neutral-500"}`;
-  const selectedCover = coverOptions.find((c) => c.id === coverId) ?? coverOptions[0];
-  const selectedIcon = iconOptions.find((i) => i.id === iconId) ?? iconOptions[0];
 
   const handleCreate = () => {
     if (!name.trim()) return;
@@ -93,7 +95,7 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
           role="dialog"
           aria-modal="true"
           aria-labelledby="folder-modal-title"
-          className={`relative w-full rounded-3xl p-6 sm:p-8 shadow-2xl ${
+          className={`relative max-h-[90dvh] w-full overflow-y-auto rounded-3xl p-6 sm:p-8 shadow-2xl ${
             isDarkMode ? "bg-stone-900 border border-white/10" : "bg-white border border-neutral-200"
           }`}
         >
@@ -110,8 +112,8 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
 
           {/* Header */}
           <div className="flex items-center gap-3 pr-10 text-left">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-white shadow-md ${selectedCover.cover}`}>
-              {cloneElement(selectedIcon.icon, { className: "w-7 h-7" })}
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl" style={{ background: folderFill(coverId) }}>
+              <Image src={folderCharacter(iconId)} alt="" width={56} height={56} className="h-14 w-14 object-contain" />
             </div>
             <div>
               <span className={`text-[10px] font-bold uppercase tracking-widest block ${isDarkMode ? "text-neutral-400" : "text-neutral-500"}`}>
@@ -206,11 +208,12 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
                     onClick={() => setCoverId(option.id)}
                     aria-label={`Cover color ${option.id}`}
                     aria-pressed={coverId === option.id}
-                    className={`w-9 h-9 rounded-full ${option.swatch} flex items-center justify-center transition ${
+                    style={{ background: folderFill(option.id) }}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
                       coverId === option.id ? "ring-2 ring-offset-2 ring-[#6366F1] " + (isDarkMode ? "ring-offset-stone-900" : "ring-offset-white") : "hover:scale-110"
                     }`}
                   >
-                    {coverId === option.id && <Check weight="bold" className="w-4 h-4 text-white" />}
+                    {coverId === option.id && <Check weight="bold" className="w-4 h-4 text-[#2f2873]" />}
                   </button>
                 ))}
               </div>
@@ -218,15 +221,15 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
 
             {/* Icon */}
             <div className="space-y-2">
-              <span className={labelClass}>Icon</span>
-              <div className="flex flex-wrap gap-2">
+              <span className={labelClass}>Character</span>
+              <div data-guide="folder-character" className="grid grid-cols-3 gap-2">
                 {iconOptions.map((option) => (
                   <button
                     key={option.id}
                     type="button"
                     onClick={() => setIconId(option.id)}
                     aria-pressed={iconId === option.id}
-                    className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition ${
+                    className={`flex flex-col items-center gap-1 rounded-2xl border px-2 py-2 text-xs font-semibold transition ${
                       iconId === option.id
                         ? "bg-[#6366F1] border-[#6366F1] text-white shadow-md shadow-indigo-500/20"
                         : isDarkMode
@@ -234,7 +237,8 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
                           : "bg-neutral-50 border-neutral-200 text-neutral-600 hover:border-neutral-300"
                     }`}
                   >
-                    {cloneElement(option.icon, { className: "w-3.5 h-3.5" })} {option.label}
+                    <Image src={folderCharacter(option.id)} alt="" width={56} height={56} className="h-14 w-14 object-contain" />
+                    {option.label}
                   </button>
                 ))}
               </div>

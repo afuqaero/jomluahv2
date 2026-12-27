@@ -42,6 +42,7 @@ export default function NoteEditorModal({
   const [body, setBody] = useState("");
   const [timestamp, setTimestamp] = useState(() => Date.now());
 
+  const [problem, setProblem] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [pickerMonth, setPickerMonth] = useState(5); // June
   const [pickerYear, setPickerYear] = useState(2026);
@@ -51,6 +52,7 @@ export default function NoteEditorModal({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTitle(initialEntry?.title ?? "");
       setBody(initialEntry?.body ?? "");
+      setProblem("");
       const ts = initialEntry?.timestamp ?? Date.now();
       setTimestamp(ts);
 
@@ -144,6 +146,10 @@ export default function NoteEditorModal({
   };
 
   const handleSave = () => {
+    if (!title.trim() && !body.trim()) {
+      setProblem("Write a title or an idea first.");
+      return;
+    }
     onSubmit({ title, body, timestamp });
   };
 
@@ -393,6 +399,8 @@ export default function NoteEditorModal({
               </div>
             </div>
           </div>
+
+          {problem && <p role="alert" className="mt-4 text-left text-sm font-semibold text-rose-600">{problem}</p>}
 
           {/* Actions */}
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
