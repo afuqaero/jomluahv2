@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { neon as neon } from "../lib/neonClient";
@@ -15,9 +15,12 @@ import {
   Lightbulb,
   CaretLeft,
   Sparkle,
+  SidebarSimple,
+  SlidersHorizontal,
   ChartLineUp,
 } from "@phosphor-icons/react";
 import type { ThemeTokens } from "./useAppTheme";
+import PersonalizationModal from "./PersonalizationModal";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 
 export const navItems = [
@@ -27,6 +30,43 @@ export const navItems = [
   { href: "/moodanalysis", label: "Mood analysis", icon: ChartLineUp },
   { href: "/ideaboard", label: "Idea Board", icon: Lightbulb },
 ];
+
+const SIDEBAR_KEY = "jomluah:conversation-sidebar-collapsed";
+const sidebarListeners = new Set<() => void>();
+const watchSidebar = (listener: () => void) => {
+  sidebarListeners.add(listener);
+  return () => { sidebarListeners.delete(listener); };
+};
+
+/** One open or closed sidebar choice, shared by Companion AI and every other page. */
+export function useSidebarCollapsed() {
+  const collapsed = useSyncExternalStore(watchSidebar, () => window.localStorage.getItem(SIDEBAR_KEY) === "true", () => false);
+  const toggle = () => {
+    window.localStorage.setItem(SIDEBAR_KEY, String(!collapsed));
+    sidebarListeners.forEach((listener) => listener());
+  };
+  return [collapsed, toggle] as const;
+}
+
+export const sideRow = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium text-[#1d2030] transition-colors hover:bg-[#ecebf5]";
+
+/** The labelled tabs at the top of the sidebar, the same on every page. */
+export function SidebarTabs() {
+  const pathname = usePathname();
+  return (
+    <nav className="hidden space-y-0.5 lg:block" aria-label="Main navigation">
+      {navItems.map(({ href, label, icon: Icon }) => {
+        const active = pathname === href;
+        return (
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${sideRow} ${active ? "bg-[#e8e6fd] font-semibold hover:bg-[#e8e6fd]" : ""}`}>
+            <Icon size={21} weight="duotone" className={active ? "text-[#635bdf]" : "text-[#5d5f72]"} />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 interface AppSidebarProps {
   isDarkMode: boolean;
@@ -48,6 +88,18 @@ export default function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
+  const [personalising, setPersonalising] = useState(false);
+
+  const logout = async () => {
+    document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
+    clearChatEncryptionKeys();
+    try {
+      await neon.auth.signOut();
+    } finally {
+      router.replace("/login");
+    }
+  };
 
   // Auto sign-out after a period of inactivity to protect private data on unattended devices.
   useInactivityLogout();
@@ -87,15 +139,7 @@ export default function AppSidebar({
     <div className="space-y-2 pt-6 border-t border-neutral-200/20">
       <button
         type="button"
-        onClick={async () => {
-          document.cookie = "jl_ob=; path=/; max-age=0; SameSite=Lax";
-          clearChatEncryptionKeys();
-          try {
-            await neon.auth.signOut();
-          } finally {
-            router.replace("/login");
-          }
-        }}
+        onClick={logout}
         title={collapsed ? "Logout" : undefined}
         aria-label={collapsed ? "Logout" : undefined}
         className={`group flex items-center gap-3 rounded-xl text-rose-500 hover:text-rose-700 text-sm font-bold transition ${collapsed ? "grid h-11 w-11 place-items-center px-0 py-0" : "px-3 py-2"}`}
@@ -107,13 +151,30 @@ export default function AppSidebar({
 
   return (
     <>
-      {/* Persistent sidebar (desktop): one readable, expanded icon rail on every page. */}
-      <aside className={`hidden lg:flex lg:w-[84px] lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-r ${theme.sidebar}`}>
+      {/* Wide screens: the same labelled tabs as Companion AI. */}
+      {!hideHomeLogo && !collapsed && (
+        <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col self-start overflow-y-auto bg-[#f7f7fb] px-3 pb-3 pt-4 xl:flex">
+          <div className="flex items-center justify-between pb-3 pl-3">
+            <p className="text-lg font-bold tracking-tight text-[#1d2030]">JomLuah</p>
+            <button type="button" onClick={toggleCollapsed} aria-label="Collapse sidebar" title="Collapse sidebar" className="grid h-10 w-10 place-items-center rounded-xl text-[#5d5f72] transition-colors hover:bg-[#ecebf5] hover:text-[#635bdf]"><SidebarSimple size={21} /></button>
+          </div>
+          <SidebarTabs />
+          <div className="mt-auto border-t border-[#e4e2ee] pt-2">
+            <button type="button" onClick={() => setPersonalising(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
+            <button type="button" onClick={logout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
+          </div>
+        </aside>
+      )}
+      {personalising && <PersonalizationModal onClose={() => setPersonalising(false)} />}
+
+      {/* Smaller laptops, or when collapsed: the icon rail. */}
+      <aside className={`hidden ${hideHomeLogo || collapsed ? "lg:flex" : "lg:flex xl:hidden"} lg:w-[84px] lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-r ${theme.sidebar}`}>
         <div className="flex h-full flex-col items-center justify-between overflow-y-auto px-3 py-7 scrollbar-none">
           <div className="flex w-full flex-col items-center gap-12">
-            {!hideHomeLogo && <Link href="/moodanalysis" aria-label="JomLuah home" title="JomLuah" className="grid h-11 w-11 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4] transition-transform hover:scale-105">
+            {!hideHomeLogo && <Link href="/moodanalysis" aria-label="JomLuah home" title="JomLuah" className={`grid h-11 w-11 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4] transition-transform hover:scale-105 ${collapsed ? "xl:hidden" : ""}`}>
               <Sparkle size={23} weight="fill" />
             </Link>}
+            {!hideHomeLogo && collapsed && <button type="button" onClick={toggleCollapsed} aria-label="Expand sidebar" title="Expand sidebar" className="hidden h-11 w-11 place-items-center rounded-xl text-[#5d5f72] transition-colors hover:bg-[#ecebf5] hover:text-[#635bdf] xl:grid"><SidebarSimple size={22} /></button>}
             <nav className="flex w-full flex-col items-center gap-7" aria-label="Main navigation">
               {renderNavLinks(true)}
             </nav>

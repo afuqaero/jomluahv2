@@ -47,7 +47,7 @@ import { collectJournalIds, type JournalReference } from "../lib/attachedJournal
 import { ownWords } from "../lib/chatJournalDraft";
 import { shouldStartNewChat } from "../lib/chatLanding";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
-import { navItems } from "../components/AppSidebar";
+import { SidebarTabs, sideRow, useSidebarCollapsed } from "../components/AppSidebar";
 import ChatJournalCard, { type ChatJournalEntry, type ChatJournalOffer } from "../components/ChatJournalCard";
 import JournalPicker, { JournalButton, JournalCard } from "../components/JournalPicker";
 import PersonalizationModal from "../components/PersonalizationModal";
@@ -198,7 +198,7 @@ export default function ChatPage() {
   const [stoppedNotice, setStoppedNotice] = useState("");
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isHistoryClosing, setIsHistoryClosing] = useState(false);
-  const [isConversationSidebarCollapsed, setIsConversationSidebarCollapsed] = useState(false);
+  const [isConversationSidebarCollapsed, toggleConversationSidebar] = useSidebarCollapsed();
   const [isPersonalizationOpen, setIsPersonalizationOpen] = useState(false);
   const [conversationSearch, setConversationSearch] = useState("");
   const [mobileChatMenu, setMobileChatMenu] = useState<RecentChat | null>(null);
@@ -238,22 +238,6 @@ export default function ChatPage() {
   const [chatHistoryError, setChatHistoryError] = useState("");
   const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
   const [hoveredTopic, setHoveredTopic] = useState<{ id: string; label: string; top: number; right: number } | null>(null);
-
-  useEffect(() => {
-    const restorePreference = window.setTimeout(() => {
-      const saved = window.localStorage.getItem("jomluah:conversation-sidebar-collapsed");
-      if (saved === "true") setIsConversationSidebarCollapsed(true);
-    }, 0);
-    return () => window.clearTimeout(restorePreference);
-  }, []);
-
-  const toggleConversationSidebar = () => {
-    setIsConversationSidebarCollapsed((current) => {
-      const next = !current;
-      window.localStorage.setItem("jomluah:conversation-sidebar-collapsed", String(next));
-      return next;
-    });
-  };
 
   // Grow the composer with the message, and keep the cursor in it when the
   // composer moves from the new chat screen to the bottom of the conversation.
@@ -1306,7 +1290,6 @@ export default function ChatPage() {
     : recentChats;
   const pinnedChats = visibleChats.filter((chat) => pinnedChatIds.includes(chat.id));
   const otherChats = visibleChats.filter((chat) => !pinnedChatIds.includes(chat.id));
-  const sideRow = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium text-[#1d2030] transition-colors hover:bg-[#ecebf5]";
 
   const chatSidebar = (
     <div className="flex h-full min-h-0 flex-col px-3 pb-3 pt-4">
@@ -1315,14 +1298,7 @@ export default function ChatPage() {
         <button type="button" onClick={toggleConversationSidebar} aria-label="Collapse conversation sidebar" title="Collapse conversation sidebar" className="hidden h-10 w-10 place-items-center rounded-xl text-[#5d5f72] transition-colors hover:bg-[#ecebf5] hover:text-[#635bdf] lg:grid"><SidebarSimple size={21} /></button>
         <button type="button" onClick={closeHistory} aria-label="Close conversation history" className="grid h-10 w-10 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#ecebf5] lg:hidden"><X size={19} weight="bold" /></button>
       </div>
-      <nav className="hidden space-y-0.5 lg:block" aria-label="Main navigation">
-        {navItems.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} aria-current={href === "/chat" ? "page" : undefined} className={`${sideRow} ${href === "/chat" ? "bg-[#e8e6fd] font-semibold hover:bg-[#e8e6fd]" : ""}`}>
-            <Icon size={21} weight="duotone" className={href === "/chat" ? "text-[#635bdf]" : "text-[#5d5f72]"} />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <SidebarTabs />
       <button type="button" onClick={startNewChat} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#635bdf] py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] lg:mt-4">
         <Plus size={18} weight="bold" /> New chat
       </button>
