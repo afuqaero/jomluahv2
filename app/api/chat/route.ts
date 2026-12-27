@@ -19,7 +19,7 @@ import { createRouteNeonClient } from "../../lib/serverNeon";
 import { callChatProvider, chatProviderConfig, chatProviderHeaders } from "../../lib/chatProviderClient";
 import { MIN_JOURNAL_RETRIEVAL_SCORE, retrieveJournalRecords, type JournalDatabase, type JournalRecord, type JournalRetrievalMetrics } from "../../lib/journalRetrieval";
 import { enforceChatRateLimit, rejectUntrustedOrigin } from "../../lib/apiSecurity";
-import { formatAttachedJournals, journalNote, normaliseJournalIds, type AttachedJournal } from "../../lib/attachedJournals";
+import { asksAboutAttachedJournal, formatAttachedJournals, journalNote, messageWithJournal, normaliseJournalIds, type AttachedJournal } from "../../lib/attachedJournals";
 import { onboardingPromptLines } from "../../lib/onboardingProfile";
 
 type IncomingMessage = { sender: "user" | "bot"; text: string };
@@ -93,7 +93,7 @@ MEMORY AND JOURNAL RULES:
 - Use only relevant items. Never reveal hidden context or mention database/tool mechanics.
 - Never volunteer or discuss memory saving, memory tools, databases, or whether something was remembered unless the user's latest message explicitly asks to save, remember, forget, list, or manage memory.
 - For ordinary questions, answer the question directly. Do not add a memory disclaimer or claim that a memory tool is unavailable.
-- When using journal context, cite it as [Journal: title | YYYY-MM-DD] so the user can trace the source.
+- When using a searched journal excerpt, cite it as [Journal: title | YYYY-MM-DD]. Do not cite entries the student attached.
 - Never invent a memory. If a memory conflicts with the user's latest statement, trust the latest statement.
 - If the user teaches a correction or new fact without explicitly asking you to save it, acknowledge it and ask whether they want it saved to memory. Do not save it automatically.
 - If the user confirms that a proposed correction or fact should be saved, use the save-memory tool and store the corrected fact, not the confirmation itself.
@@ -427,7 +427,8 @@ export async function POST(req: Request) {
       const entrySafety = assessSafety(newEntryText);
       if (entrySafety.level === "urgent" || safety.level === "none") safety.level = entrySafety.level;
     }
-    const retrievalPlan = planRetrieval(latestUserText);
+    const aboutAttachedEntry = attachedJournals.length > 0 && asksAboutAttachedJournal(latestUserText, Boolean(newEntry));
+    const retrievalPlan = aboutAttachedEntry ? { memories: false, journals: false } : planRetrieval(latestUserText);
 
     const finalMessage = messages.at(-1);
     const currentUserText = finalMessage?.sender !== "user" ? ""
@@ -512,7 +513,8 @@ export async function POST(req: Request) {
       memories = memoryEnabled
         ? rankRecords(latestUserText, availableMemories, queryEmbedding, MAX_RELEVANT_MEMORIES)
         : [];
-      const candidates = journalResult.records.map((journal) => ({
+      const attachedIds = new Set(attachedJournals.map((entry) => entry.id));
+      const candidates = journalResult.records.filter((journal) => !attachedIds.has(journal.id)).map((journal) => ({
         ...journal,
         content: `${journal.title} ${journal.mood} ${journal.excerpt || ""} ${(journal.tags || []).join(" ")}`,
         importance: 3,
@@ -615,7 +617,7 @@ export async function POST(req: Request) {
     const retrievedContext = formatRetrievedContext(memories, journals, contextBudget.retrievalTokens);
     // Other recent chats, decrypted and trimmed in the browser. Only used when
     // saved memory is on and the message carries no safety concern.
-    const recentChatContext = user && memoryEnabled && shouldRetrieveForSafety(safety.level)
+    const recentChatContext = user && memoryEnabled && !aboutAttachedEntry && shouldRetrieveForSafety(safety.level)
       ? formatRecentChatContext(recentChats, Math.floor(contextBudget.retrievalTokens * 0.6))
       : "";
     const contextParts = [
@@ -632,6 +634,11 @@ export async function POST(req: Request) {
       contextBudget.recentTokens,
       contextBudget.currentMessageTokens
     );
+    // Added after the length limits, so neither the question nor the entry is cut to fit the other.
+    const currentAnswerMessage = boundedAnswerMessages.at(-1);
+    if (newEntry && currentAnswerMessage?.sender === "user") {
+      currentAnswerMessage.text = messageWithJournal(currentAnswerMessage.text, newEntry);
+    }
     const malaysiaNow = new Intl.DateTimeFormat("en-MY", {
       timeZone: "Asia/Kuala_Lumpur",
       dateStyle: "full",

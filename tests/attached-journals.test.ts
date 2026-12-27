@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { collectJournalIds, EMPTY_JOURNAL_NOTE, formatAttachedJournals, normaliseJournalIds } from "../app/lib/attachedJournals.ts";
+import { asksAboutAttachedJournal, collectJournalIds, EMPTY_JOURNAL_NOTE, formatAttachedJournals, messageWithJournal, normaliseJournalIds } from "../app/lib/attachedJournals.ts";
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const entry = (n: number, excerpt: string) => ({ id: id(n), title: `Entry ${n}`, mood: "Sad", timestamp: "2026-12-20T17:00:00Z", excerpt });
@@ -17,7 +17,7 @@ test("the server accepts only a few valid entry ids", () => {
 
 test("the entry's words, mood and Malaysian date reach the model", () => {
   const text = formatAttachedJournals([entry(1, "I failed my quiz")], 1, 500);
-  assert.match(text, /\[Journal: Entry 1 \| 2026-12-21\] mood: Sad\n {2}I failed my quiz/);
+  assert.match(text, /"Entry 1", written Monday,? 21 December 2026, mood: Sad\n {2}I failed my quiz/);
   assert.match(formatAttachedJournals([entry(1, EMPTY_JOURNAL_NOTE)], 1, 500), /only the mood/);
 });
 
@@ -25,4 +25,19 @@ test("long entries stay inside the budget and missing entries are admitted", () 
   assert.ok(formatAttachedJournals([entry(1, "a".repeat(9000)), entry(2, "b")], 2, 400).length <= 1610);
   assert.match(formatAttachedJournals([], 1, 400), /could not be opened/);
   assert.equal(formatAttachedJournals([], 0, 400), "");
+});
+
+test("a question sent with an entry carries the entry and its own date", () => {
+  const text = messageWithJournal("what happen this day eh", entry(1, "Baked a cake"));
+  assert.match(text, /21 December 2026/);
+  assert.match(text, /Baked a cake/);
+  assert.ok(text.endsWith("what happen this day eh"));
+  assert.ok(messageWithJournal("hi", entry(1, "a".repeat(9000))).length < 1900);
+});
+
+test("the attached entry is the subject unless the student asks for something else", () => {
+  assert.equal(asksAboutAttachedJournal("what happen this day eh", true), true);
+  assert.equal(asksAboutAttachedJournal("kenapa hari tu saya sedih", false), true);
+  assert.equal(asksAboutAttachedJournal("compare with my other entries", true), false);
+  assert.equal(asksAboutAttachedJournal("what did I write last week", false), false);
 });
