@@ -5,10 +5,11 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowRight,
+  ArrowUp,
+  BookOpen,
   ChatsCircle,
-  Smiley,
 } from "@phosphor-icons/react";
-import { CompanionCluster } from "./CompanionDoodles";
+import ProximaOrb from "./ProximaOrb";
 
 export function LandingPage() {
   const [activeScenario, setActiveScenario] = useState(0);
@@ -94,27 +95,18 @@ export function LandingPage() {
           <Link href="/register" className="btn-primary-lg">Create Free Account<ArrowRight weight="bold" className="w-4 h-4" /></Link>
           <Link href="/login" className="btn-glass-lg">Sign In</Link>
         </div>
-        <div className="mt-6 flex items-center gap-3 text-xs font-semibold text-slate-600">
-          <CompanionCluster names={["friend-moon", "friend-sprout", "friend-heart", "friend-drop", "friend-cloud"]} label="JomLuah companion doodles" />
-          <span>Small buddies for the little moments</span>
-        </div>
         </div>
         <div className="hero1-visual">
         <div className="hero-chat-demo" aria-label="Looping conversation preview">
-          <div className="hero-chat-header">
-            <div className="hero-chat-brand">
-              <span className="hero-chat-robot"><ChatsCircle weight="fill" /></span>
-              <span><strong>JomLuah Companion AI</strong></span>
-            </div>
-          </div>
+          <div className="hero-chat-header"><strong>Proxima</strong><span>Companion AI</span></div>
           <div className="hero-chat-messages" aria-live="off">
-            <div className="hero-chat-question" key={`question-${activeScenario}`}><span>{chatScenarios[activeScenario].question}</span><b><Smiley weight="fill" /></b></div>
+            <div className="hero-chat-question" key={`question-${activeScenario}`}><span>{chatScenarios[activeScenario].question}</span></div>
             {(isTyping || displayedAnswer) && <div className="hero-chat-response">
-              <b className="hero-chat-robot small"><ChatsCircle weight="fill" /></b>
-              {isTyping ? <span className="hero-chat-typing"><i /><i /><i /></span> : <span className="hero-chat-answer">{displayedAnswer}<i className="hero-chat-caret" /></span>}
+              <ProximaOrb size={isTyping ? 44 : 36} state={isTyping ? "solving" : "composing"} />
+              {isTyping ? <span className="hero-chat-thinking">Thinking…</span> : <span className="hero-chat-answer">{displayedAnswer}<i className="hero-chat-caret" /></span>}
             </div>}
           </div>
-          <Link href="/chat" className="hero-chat-entry">Share what&apos;s on your mind... <span><ArrowRight weight="bold" /></span></Link>
+          <Link href="/chat" className="hero-chat-entry">Reply to Proxima… <span className="hero-chat-tools"><BookOpen size={19} /><b><ArrowUp size={17} weight="bold" /></b></span></Link>
         </div>
         </div>
       </main>
@@ -147,7 +139,8 @@ export function LandingPage() {
                 </div>
               </div>
               <div className="feature-companion-art">
-                <Image src="/images/companion-student.png" alt="A student finding a quiet moment to reflect" width={768} height={512} sizes="(max-width: 800px) 45vw, 300px" />
+                <Image className="art-main" src="/assets/guide/star-listen.webp" alt="" width={452} height={480} sizes="220px" />
+                <Image className="art-friend" src="/assets/friends/friend-heart.webp" alt="" width={470} height={480} sizes="100px" />
               </div>
             </article>
 
@@ -160,7 +153,7 @@ export function LandingPage() {
                   </div>
                   <p className="feature-desc">Write freely and keep your thoughts safe, always private.</p>
                 </div>
-                <Image className="journal-illustration" src="/images/journal-notepad.png" alt="" width={240} height={240} sizes="(max-width: 600px) 100px, 140px" />
+                <Image className="journal-illustration" src="/assets/guide/star-write.webp" alt="" width={452} height={480} sizes="(max-width: 600px) 100px, 140px" />
               </article>
 
               <article className="feature-support feature-mood">
@@ -172,6 +165,7 @@ export function LandingPage() {
                   <p className="feature-desc">Explore your emotional patterns over time.</p>
                   <Link href="/moodanalysis" className="feature-text-link" aria-label="Open Mood Spectrum"><ArrowRight weight="bold" className="w-4 h-4" /></Link>
                 </div>
+                <Image className="mood-buddy" src="/assets/friends/friend-drop.webp" alt="" width={405} height={480} sizes="70px" />
                 <svg className="mood-chart" viewBox="0 0 160 94" role="img" aria-label="Illustration of moods changing over time">
                   <defs><linearGradient id="mood-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#82d7d3" stopOpacity=".32" /><stop offset="1" stopColor="#eff2ff" stopOpacity="0" /></linearGradient></defs>
                   <path d="M5 77 C25 77 26 45 45 49 S74 82 91 58 S117 12 145 27 L145 92 L5 92Z" fill="url(#mood-area)" />
@@ -181,6 +175,16 @@ export function LandingPage() {
               </article>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ── Buddies ── */}
+      <section className="buddies" aria-labelledby="buddies-title">
+        <h2 id="buddies-title" className="section-title">Small buddies <span>for the little moments</span></h2>
+        <div className="buddies-row" aria-hidden="true">
+          {["friends/friend-moon", "friends/friend-sprout", "friends/friend-heart", "guide/star-cheer", "friends/friend-drop", "friends/friend-cloud"].map((name) => (
+            <span key={name} className={name === "guide/star-cheer" ? "buddy buddy-lead" : "buddy"}><Image src={`/assets/${name}.webp`} alt="" width={452} height={480} sizes="(max-width: 600px) 33vw, 190px" /></span>
+          ))}
         </div>
       </section>
 
@@ -233,36 +237,23 @@ export function LandingPage() {
           font-size: 1.05rem; color: #4b5563; max-width: 580px; margin: 1rem 0; line-height: 1.7;
         }
         .hero-chat-demo { width: 100%; max-width: 560px; height: 375px; min-height: 0; margin: 1.5rem auto; padding: 25px 24px 0; display: flex; flex-direction: column; overflow: hidden; text-align: left; background: rgba(255,255,255,.94); border: 1px solid rgba(255,255,255,.95); border-radius: 24px; box-shadow: 0 18px 50px rgba(79,70,229,.12); }
-        .hero-chat-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 13px; border-bottom: 1px solid #eef0f7; }
-        .hero-chat-brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
-        .hero-chat-robot { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: #563bfa; color: white; font-size: 17px; box-shadow: 0 4px 10px #563bfa30; }
-        .hero-chat-brand strong,.hero-chat-brand small { display: block; }
-        .hero-chat-brand strong { color: #242044; font-size: 11px; }
-        .hero-chat-brand small { margin-top: 3px; color: #10a779; font-size: 9px; font-weight: 700; }
-        .hero-chat-brand small i { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: #17c98b; animation: hero-status-pulse 1.5s infinite; }
-        .hero-chat-topics { display: flex; gap: 5px; }
-        .hero-chat-topics span { padding: 6px 9px; border-radius: 99px; background: #f1f4f8; color: #526078; font-size: 8px; font-weight: 700; white-space: nowrap; transition: background .25s,color .25s; }
-        .hero-chat-topics span.active { background: #563bfa; color: white; }
-        .hero-chat-messages { min-height: 0; flex: 1; padding: 20px 0; display: flex; flex-direction: column; justify-content: center; gap: 17px; overflow: hidden; }
-        .hero-chat-question { display: flex; justify-content: flex-end; align-items: center; gap: 9px; animation: hero-message-in .45s ease-out both; }
-        .hero-chat-question span { max-width: 82%; padding: 14px 16px; border-radius: 16px 4px 16px 16px; background: #563bfa; color: white; font-size: 14px; line-height: 1.55; box-shadow: 0 5px 12px #563bfa30; }
-        .hero-chat-question b { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; background: #e9eaff; color: #563bfa; font-size: 16px; }
-        .hero-chat-response { display: flex; align-items: flex-start; gap: 9px; animation: hero-message-in .45s ease-out both; }
-        .hero-chat-robot.small { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; font-size: 13px; }
-        .hero-chat-typing,.hero-chat-answer { display: inline-flex; align-items: center; min-height: 44px; padding: 12px 15px; border-radius: 4px 15px 15px; background: #f1f4f8; color: #3d4660; font-size: 13px; line-height: 1.6; }
-        .hero-chat-typing { gap: 5px; }
-        .hero-chat-typing i { width: 7px; height: 7px; border-radius: 50%; background: #6864ff; animation: hero-dot-bounce .8s infinite ease-in-out; }
-        .hero-chat-typing i:nth-child(2) { animation-delay: .12s; }.hero-chat-typing i:nth-child(3) { animation-delay: .24s; }
-        .hero-chat-answer { display: block; max-width: 88%; }
+        .hero-chat-header { display: flex; align-items: baseline; gap: 8px; padding-bottom: 13px; border-bottom: 1px solid #eef0f7; }
+        .hero-chat-header strong { color: #3c3489; font-size: 15px; }
+        .hero-chat-header span { color: #8a91a5; font-size: 11px; font-weight: 600; }
+        .hero-chat-messages { min-height: 0; flex: 1; padding: 20px 0; display: flex; flex-direction: column; justify-content: center; gap: 20px; overflow: hidden; }
+        .hero-chat-question { display: flex; justify-content: flex-end; animation: hero-message-in .45s ease-out both; }
+        .hero-chat-question span { max-width: 82%; padding: 11px 17px; border-radius: 22px 22px 6px 22px; background: #635bdf; color: white; font-size: 14px; line-height: 1.55; }
+        .hero-chat-response { display: flex; align-items: flex-start; gap: 11px; min-height: 70px; animation: hero-message-in .45s ease-out both; }
+        .hero-chat-response canvas { flex: 0 0 auto; }
+        .hero-chat-thinking { align-self: center; color: #8a91a5; font-size: 14px; }
+        .hero-chat-answer { display: block; max-width: 88%; padding-top: 3px; color: #2a2d45; font-size: 14px; line-height: 1.65; }
+        .hero-chat-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; padding: 7px 7px 7px 20px; border: 1px solid #ddd9ff; border-radius: 999px; color: #8a91a5; font-size: 13px; text-decoration: none; box-shadow: 0 6px 20px rgba(99,91,223,.08); }
+        .hero-chat-tools { display: flex; align-items: center; gap: 12px; color: #635bdf; }
+        .hero-chat-tools b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #635bdf; color: white; }
         .hero-chat-caret { display: inline-block; width: 2px; height: 12px; margin-left: 2px; vertical-align: -2px; background: #6864ff; animation: hero-caret-blink .8s steps(2) infinite; }
-        .hero-chat-footer { min-height: 52px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #eef0f7; color: #8a94a8; font-size: 10px; }
-        .hero-chat-footer button { border: 0; background: none; color: #563bfa; font-size: 12px; font-weight: 700; cursor: pointer; }
-        .hero-chat-footer button:hover { color: #3925cc; }
         @keyframes hero-message-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes hero-dot-bounce { 0%,60%,100% { transform: translateY(0); opacity: .55; } 30% { transform: translateY(-4px); opacity: 1; } }
         @keyframes hero-caret-blink { to { opacity: 0; } }
-        @keyframes hero-status-pulse { 50% { opacity: .35; } }
-        @media (max-width: 600px) { .hero-chat-demo { height: 350px; padding: 18px 15px 0; border-radius: 20px; } .hero-chat-header { align-items: flex-start; flex-direction: column; } .hero-chat-messages { padding: 18px 0; } .hero-chat-question span { font-size: 13px; } .hero-chat-answer { font-size: 12px; } }
+        @media (max-width: 600px) { .hero-chat-demo { height: 350px; padding: 18px 15px 0; border-radius: 20px; } .hero-chat-messages { padding: 18px 0; } .hero-chat-question span { font-size: 13px; } .hero-chat-answer { font-size: 12px; } }
         @media (prefers-reduced-motion: reduce) { .hero-chat-demo *, .hero-chat-demo *::before, .hero-chat-demo *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
         .hero1-cta-group { display: flex; gap: 1rem; justify-content: flex-start; flex-wrap: wrap; }
         .hero1-trust { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; color: rgba(30,27,75,.7); font-size: 11px; font-weight: 600; }
@@ -355,11 +346,13 @@ export function LandingPage() {
         .feature-message { display: flex; align-items: flex-start; gap: .65rem; min-width: 0; }
         .feature-message-me { justify-content: flex-end; }
         .feature-avatar { flex: 0 0 40px; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: #e1e4ff; }
-        .feature-avatar img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.25); }
+        .feature-avatar img { width: 100%; height: 100%; object-fit: contain; }
         .feature-chat-bubble { max-width: 88%; padding: .72rem .9rem; border-radius: 12px; background: #fff; box-shadow: 0 1px 4px rgba(57,63,111,.06); font-size: .86rem; line-height: 1.5; }
         .feature-message-me .feature-chat-bubble { color: #fff; background: #6250f6; border-bottom-right-radius: 4px; }
         .feature-companion-art { z-index: 2; position: absolute; right: -1%; bottom: -2%; width: 28%; height: 91%; }
-        .feature-companion-art img { right: -2%; bottom: -8%; width: 116%; height: 118%; }
+        .feature-companion-art img { position: absolute; height: auto; }
+        .feature-companion-art .art-main { right: 4%; bottom: 6%; width: 74%; }
+        .feature-companion-art .art-friend { right: auto; left: -6%; bottom: 4%; width: 38%; transform: rotate(-9deg); }
         .feature-support-grid { gap: .75rem; }
         .feature-support { position: relative; min-height: 153px; grid-template-columns: minmax(0, 1fr) 32%; gap: .25rem; overflow: hidden; border-color: #e9edfa; border-radius: 17px; padding: .95rem 1.2rem; box-shadow: 0 5px 18px rgba(69,75,135,.035); }
         .feature-support-copy { z-index: 2; align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; }
@@ -368,9 +361,20 @@ export function LandingPage() {
         .feature-journal .feature-icon { background: #e9f1ff; color: #4986e9; }
         .feature-support .feature-desc { margin: .35rem 0 0; max-width: 220px; font-size: .76rem; }
         .feature-text-link { width: 30px; height: 30px; margin-top: auto; margin-left: auto; justify-content: center; color: #563bfa; }
-        .journal-illustration { position: absolute; right: .7rem; bottom: .35rem; width: clamp(96px, 25%, 137px); height: auto; transform: rotate(3deg); }
+        .journal-illustration { position: absolute; right: .7rem; bottom: .35rem; width: clamp(84px, 22%, 118px); height: auto; transform: rotate(3deg); }
         .mood-chart { width: 100%; height: 110px; align-self: end; margin: 0 0 -.9rem; }
         .feature-mood .feature-text-link { position: absolute; right: .85rem; bottom: .45rem; }
+        .mood-buddy { position: absolute; z-index: 2; top: .7rem; right: 1rem; width: 56px; height: auto; transform: rotate(8deg); }
+        .buddies { padding: 3.5rem 1rem 3rem; background: #f8faff; overflow: hidden; }
+        .buddies-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: clamp(.25rem, 1.5vw, 1.25rem); max-width: 1180px; margin: 2rem auto 0; }
+        .buddy { width: clamp(90px, 11.5vw, 148px); animation: buddy-bob 3.6s ease-in-out infinite; }
+        .buddy img { width: 100%; height: auto; }
+        .buddy:nth-child(odd) { rotate: -8deg; margin-bottom: 1.5rem; animation-delay: -1.2s; }
+        .buddy:nth-child(even) { rotate: 7deg; animation-delay: -2.4s; }
+        .buddy.buddy-lead { width: clamp(120px, 15.5vw, 200px); rotate: 0deg; margin-bottom: .5rem; }
+        @keyframes buddy-bob { 50% { translate: 0 -12px; } }
+        @media (max-width: 600px) { .buddy { width: 29%; } .buddy.buddy-lead { width: 34%; } }
+        @media (prefers-reduced-motion: reduce) { .buddy { animation: none; } }
         .feature-open-link:hover { background: #4330d6; }
         .feature-text-link:hover { color: #3525c2; }
         @media (max-width: 850px) { .feature-companion { grid-template-columns: 30% 70%; } .feature-companion-art { width: 23%; height: 70%; opacity: .55; } .feature-chat-preview { padding-right: 12%; } .feature-support { grid-template-columns: 1fr 30%; } }
@@ -385,8 +389,6 @@ export function LandingPage() {
         .hero-chat-demo { width: min(100%, 510px); max-width: 510px; height: 430px; margin: 0; padding: 1.35rem 1.3rem 1.2rem; border: 1px solid rgba(230,234,250,.9); border-radius: 21px; background: #fff; box-shadow: 0 17px 42px rgba(68,67,132,.14); }
         .hero-chat-messages { flex: 1; min-height: 0; padding: 1.6rem 0 .9rem; justify-content: center; }
         .hero-chat-entry { min-height: 43px; display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding: .3rem .3rem .3rem .75rem; border: 1px solid #e5e9f4; border-radius: 999px; color: #8993a9; font-size: .75rem; text-decoration: none; }
-        .hero-chat-entry span { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #563bfa; color: #fff; }
-        .hero-chat-entry:focus-visible { outline: 3px solid #563bfa; outline-offset: 3px; }
         .hero1-note { position: absolute; top: 4%; right: 9%; z-index: 1; transform: rotate(-5deg); padding: 1.1rem 1.3rem; background: #fff9f1; color: #4b4392; font: 1.55rem/1.15 var(--font-journal); text-align: center; box-shadow: 0 5px 16px rgba(40,36,77,.13); }
         .features-section.mt-12 { margin-top: 0; }
         @media (max-width: 1050px) { .hero1 { min-height: 630px; padding-inline: 4%; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); background-size: cover; background-position: left center; } .hero1-headline { font-size: clamp(2.9rem, 5vw, 4rem); } .hero1-visual { transform: translateX(-.5rem); } .hero-chat-demo { width: min(100%, 37vw); height: 400px; } .hero1-note { right: 5%; } }
