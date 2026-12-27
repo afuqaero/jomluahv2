@@ -19,6 +19,7 @@ import { createRouteNeonClient } from "../../lib/serverNeon";
 import { callChatProvider, chatProviderConfig, chatProviderHeaders } from "../../lib/chatProviderClient";
 import { MIN_JOURNAL_RETRIEVAL_SCORE, retrieveJournalRecords, type JournalDatabase, type JournalRecord, type JournalRetrievalMetrics } from "../../lib/journalRetrieval";
 import { enforceChatRateLimit, rejectUntrustedOrigin } from "../../lib/apiSecurity";
+import { formatAttachedJournals, journalNote, normaliseJournalIds, type AttachedJournal } from "../../lib/attachedJournals";
 import { onboardingPromptLines } from "../../lib/onboardingProfile";
 
 type IncomingMessage = { sender: "user" | "bot"; text: string };
@@ -406,10 +407,31 @@ export async function POST(req: Request) {
     const recentChats = normaliseRecentChats(body.recentChats);
     const latestUserText = [...messages].reverse().find((message) => message.sender === "user")?.text || "";
     const safety = assessSafety(latestUserText);
+
+    // Entries the student attached to this chat. Row-level security and the
+    // user filter both limit this to the student's own journal.
+    const journalIds = normaliseJournalIds(body.journalIds);
+    let attachedJournals: AttachedJournal[] = [];
+    if (journalIds.length > 0) {
+      const { data, error } = await neon.from("journal_entries")
+        .select("id, title, mood, excerpt, timestamp").eq("user_id", user.id).in("id", journalIds);
+      if (error) console.error("Attached journal entries unavailable");
+      const rows = (data || []) as AttachedJournal[];
+      attachedJournals = journalIds.flatMap((id) => rows.find((row) => row.id === id) ?? []);
+    }
+    // A newly attached entry is part of what the student just said, so it gets
+    // the same safety check as the typed message.
+    const newEntry = body.journalJustAttached === true ? attachedJournals.find((entry) => entry.id === journalIds[0]) : undefined;
+    const newEntryText = newEntry ? `${newEntry.title}\n${journalNote(newEntry)}` : "";
+    if (newEntryText) {
+      const entrySafety = assessSafety(newEntryText);
+      if (entrySafety.level === "urgent" || safety.level === "none") safety.level = entrySafety.level;
+    }
     const retrievalPlan = planRetrieval(latestUserText);
 
     const finalMessage = messages.at(-1);
-    const currentUserText = finalMessage?.sender === "user" ? finalMessage.text : "";
+    const currentUserText = finalMessage?.sender !== "user" ? ""
+      : newEntry ? `${finalMessage.text}\n\nThe student's own journal entry from ${newEntry.timestamp.slice(0, 10)}:\n${newEntryText}` : finalMessage.text;
     const previous = messages.slice(-5, -1);
     const followUp = previous.slice(-2).some(turn => hasRiskCue(turn.text));
     if (currentUserText && (safety.level === "urgent" || hasRiskCue(currentUserText) || followUp)) {
@@ -598,6 +620,7 @@ export async function POST(req: Request) {
       : "";
     const contextParts = [
       contextSummary ? `Earlier conversation summary:\n${contextSummary}` : "",
+      formatAttachedJournals(attachedJournals, journalIds.length, Math.floor(contextBudget.retrievalTokens * 0.8)),
       recentChatContext,
       retrievedContext,
       agentContext ? clipToEstimatedTokens(agentContext, contextBudget.retrievalTokens) : "",

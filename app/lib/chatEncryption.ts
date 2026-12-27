@@ -37,6 +37,7 @@ type EncryptedPayload = {
   options?: string[];
   replyToText?: string;
   replyToSender?: "bot" | "user";
+  journal?: { id: string; title: string; mood: string; timestamp: string };
 };
 
 function openDeviceKeyDatabase() {

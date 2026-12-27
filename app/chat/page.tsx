@@ -42,9 +42,11 @@ import {
 import { upsertBotFallback } from "../lib/chatFallback";
 import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChatContext";
 import { getCheckinSlot, readMoodCheckin, syncMoodOnlyCheckin, undoMoodCheckin } from "../lib/syncMoodOnlyCheckin";
+import { collectJournalIds, type JournalReference } from "../lib/attachedJournals";
 import { shouldStartNewChat } from "../lib/chatLanding";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import { navItems } from "../components/AppSidebar";
+import JournalPicker, { JournalButton, JournalCard } from "../components/JournalPicker";
 import PersonalizationModal from "../components/PersonalizationModal";
 
 type Message = {
@@ -57,7 +59,11 @@ type Message = {
   replyToSender?: "bot" | "user";
   feedback?: 1 | -1;
   memorySaved?: boolean;
+  journal?: JournalReference;
 };
+
+// Sent when a journal entry is shared without any words of its own.
+const JOURNAL_OPENER = "I want to talk about this journal entry.";
 
 // A mood picked on the new chat screen. It is saved when the message is sent,
 // and can then be kept in the journal once Proxima has replied.
@@ -217,6 +223,8 @@ export default function ChatPage() {
   const [firstName, setFirstName] = useState("");
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [moodLog, setMoodLog] = useState<MoodLog | null>(null);
+  const [attachedJournal, setAttachedJournal] = useState<JournalReference | null>(null);
+  const [isJournalPickerOpen, setIsJournalPickerOpen] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
@@ -610,6 +618,7 @@ export default function ChatPage() {
       closeHistory();
     }
     setCurrentSessionId(chatId);
+    setAttachedJournal(null);
     setContextSummary("");
     setSummaryMessageCount(0);
     
@@ -657,6 +666,7 @@ export default function ChatPage() {
               options?: string[];
               replyToText?: string;
               replyToSender?: "bot" | "user";
+              journal?: JournalReference;
             }>(userId!, m.text);
             formatted.push({
               id: m.id,
@@ -665,7 +675,8 @@ export default function ChatPage() {
               timestamp: timeStr,
               options: payload.options,
               replyToText: payload.replyToText,
-              replyToSender: payload.replyToSender
+              replyToSender: payload.replyToSender,
+              journal: payload.journal,
             });
           } catch (error) {
             console.warn("Could not decrypt one chat message; skipping that message only:", error);
@@ -738,6 +749,8 @@ export default function ChatPage() {
           messagesToSummarize,
           contextProfile,
           sessionId,
+          journalIds: collectJournalIds(currentMessages),
+          journalJustAttached: Boolean(currentMessages.at(-1)?.journal),
           recentChats: buildRecentChatDigests(recentChatSourcesRef.current, sessionId),
         }),
         signal: requestController.signal,
@@ -921,12 +934,13 @@ export default function ChatPage() {
 
     try {
       let mood = moodParam || "";
-      let description = descParam || "";
+      const description = descParam || "";
+      let journal: JournalReference | undefined;
 
       if (entryId) {
         const { data: entry, error: entryErr } = await neon
           .from("journal_entries")
-          .select("*")
+          .select("id, title, mood, timestamp")
           .eq("id", entryId)
           .single();
 
@@ -935,11 +949,11 @@ export default function ChatPage() {
           return;
         }
         mood = entry.mood;
-        description = entry.excerpt;
+        journal = { id: entry.id, title: entry.title, mood: entry.mood, timestamp: entry.timestamp };
       }
 
       // Create a new chat session
-      const title = `Reflection: Feeling ${mood}`;
+      const title = journal ? `Journal: ${journal.title}` : `Reflection: Feeling ${mood}`;
       const { data: newSession, error: sErr } = await neon
         .from("chat_sessions")
         .insert({
@@ -960,7 +974,7 @@ export default function ChatPage() {
       setSummaryMessageCount(0);
 
       // Format user message based on the mood/description
-      const userText = description && description !== "No additional notes for this entry."
+      const userText = journal ? JOURNAL_OPENER : description && description !== "No additional notes for this entry."
         ? `I logged my mood as "${mood}". Here is what's on my mind:\n\n${description}`
         : `I logged my mood as "${mood}" today.`;
 
@@ -968,7 +982,8 @@ export default function ChatPage() {
         id: crypto.randomUUID(),
         sender: "user",
         text: userText,
-        timestamp: getFormattedTime()
+        timestamp: getFormattedTime(),
+        journal,
       };
 
       setMessages([userMsg]);
@@ -979,7 +994,7 @@ export default function ChatPage() {
         .insert({
           session_id: sessionId,
           sender: "user",
-          text: await encryptChatPayload(uid, { text: userText }),
+          text: await encryptChatPayload(uid, { text: userText, journal }),
         });
 
       if (msgErr) console.error("Error saving user message:", msgErr);
@@ -1044,7 +1059,8 @@ export default function ChatPage() {
   }, [router]);
 
   const handleSendMessage = async (textToSend?: string) => {
-    const text = (textToSend ?? inputValue).trim();
+    const journal = textToSend ? null : attachedJournal;
+    const text = (textToSend ?? inputValue).trim() || (journal ? JOURNAL_OPENER : "");
     if (!text || isTyping) return;
     setStoppedNotice("");
     const userMsg: Message = {
@@ -1054,6 +1070,7 @@ export default function ChatPage() {
       timestamp: getFormattedTime(),
       replyToText: replyingTo ? replyingTo.text : undefined,
       replyToSender: replyingTo ? replyingTo.sender : undefined,
+      journal: journal ?? undefined,
     };
     const updatedMessages = [...messages, userMsg];
     const pickedMood = textToSend ? null : selectedMood;
@@ -1061,7 +1078,10 @@ export default function ChatPage() {
     // Optimistic UI: show the sent bubble and clear the composer before any
     // authentication, session creation, or database round trips begin.
     setMessages(updatedMessages);
-    if (!textToSend) setInputValue("");
+    if (!textToSend) {
+      setInputValue("");
+      setAttachedJournal(null);
+    }
     setSelectedMood(null);
     setReplyingTo(null);
 
@@ -1085,7 +1105,7 @@ export default function ChatPage() {
       // 1. Create session if it doesn't exist
       if (!sessionId) {
         const words = text.split(" ");
-        const title = words.slice(0, 4).join(" ") + (words.length > 4 ? "..." : "");
+        const title = journal ? `Journal: ${journal.title}` : words.slice(0, 4).join(" ") + (words.length > 4 ? "..." : "");
 
         const { data: newSession, error: sErr } = await neon
           .from("chat_sessions")
@@ -1116,6 +1136,7 @@ export default function ChatPage() {
             text,
             replyToText: userMsg.replyToText,
             replyToSender: userMsg.replyToSender,
+            journal: userMsg.journal,
           }),
         });
 
@@ -1132,7 +1153,8 @@ export default function ChatPage() {
     } catch (err) {
       console.error("Error sending message:", err);
       setMessages((previous) => previous.filter((message) => message.id !== userMsg.id));
-      setInputValue(text);
+      setInputValue(text === JOURNAL_OPENER ? "" : text);
+      setAttachedJournal(journal);
       setSelectedMood(pickedMood);
       setIsTyping(false);
     }
@@ -1155,6 +1177,7 @@ export default function ChatPage() {
   const startNewChat = () => {
     setReplyingTo(null);
     setSelectedMood(null);
+    setAttachedJournal(null);
     setStoppedNotice("");
     setMessages([]);
     setCurrentSessionId(null);
@@ -1261,7 +1284,8 @@ export default function ChatPage() {
         </div>
       )}
       <div className="rounded-[28px] border border-[#dcd9ee] bg-white p-2 shadow-[0_10px_32px_rgba(78,71,199,0.10)] transition-colors focus-within:border-[#635bdf]">
-        <div className="flex items-end gap-2">
+        {attachedJournal && <div className="mb-1.5"><JournalCard journal={attachedJournal} onRemove={() => setAttachedJournal(null)} /></div>}
+        <div className="flex items-end gap-1 sm:gap-2">
           <textarea
             ref={inputRef}
             value={inputValue}
@@ -1274,10 +1298,11 @@ export default function ChatPage() {
             }}
             rows={1}
             aria-label="Message Proxima"
-            placeholder={hasMessages ? "Reply to Proxima…" : "Share what’s on your mind…"}
-            className={`scrollbar-thin max-h-48 flex-1 resize-none bg-transparent px-3 py-2 text-left text-[17px] leading-7 text-[#1d2030] outline-none placeholder:text-[#6f7183] ${hasMessages ? "min-h-11" : "min-h-[72px]"}`}
+            placeholder={attachedJournal ? "Add something, or just send it…" : hasMessages ? "Reply to Proxima…" : "Share what’s on your mind…"}
+            className={`scrollbar-thin max-h-48 min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-left text-[17px] leading-7 text-[#1d2030] outline-none placeholder:text-[#6f7183] ${hasMessages ? "min-h-11" : "min-h-[72px]"}`}
           />
-          <button type="button" onClick={() => isTyping ? handleStopMessage() : handleSendMessage()} disabled={!isTyping && !inputValue.trim()} aria-label={isTyping ? "Stop message" : "Send message"} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-colors hover:bg-[#524ac9] disabled:bg-[#ebe9f8] disabled:text-[#8c88b8]">
+          <JournalButton onClick={() => setIsJournalPickerOpen(true)} disabled={!chatUserId} />
+          <button type="button" onClick={() => isTyping ? handleStopMessage() : handleSendMessage()} disabled={!isTyping && !inputValue.trim() && !attachedJournal} aria-label={isTyping ? "Stop message" : "Send message"} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-colors hover:bg-[#524ac9] disabled:bg-[#ebe9f8] disabled:text-[#8c88b8]">
             {isTyping ? <Stop size={17} weight="fill" /> : <ArrowUp size={20} weight="bold" />}
           </button>
         </div>
@@ -1418,6 +1443,7 @@ export default function ChatPage() {
                 <div key={msg.id} ref={(node) => { messageRefs.current[msg.id] = node; }} className={`flex w-full flex-col py-4 text-left animate-fade-slide-up ${msg.sender === "user" ? "items-end" : "items-start"}`}>
                   {msg.sender === "user" ? (
                     <>
+                      {msg.journal && <div className="mb-1.5 w-[340px] max-w-[88%]"><JournalCard journal={msg.journal} /></div>}
                       <div className="max-w-[88%] break-words rounded-[22px] rounded-br-md bg-[#635bdf] px-[18px] py-3 text-[17px] leading-[1.6] text-white sm:max-w-[80%]">
                         {msg.replyToText && (
                           <div className="mb-2 border-l-2 border-white/60 pl-3 text-sm text-white/90">
@@ -1559,6 +1585,17 @@ export default function ChatPage() {
       </div>
       </div>
       <MobileBottomNav hidden={isHistoryOpen || isHistoryClosing} />
+      {isJournalPickerOpen && chatUserId && (
+        <JournalPicker
+          userId={chatUserId}
+          onClose={() => setIsJournalPickerOpen(false)}
+          onPick={(journal) => {
+            setAttachedJournal(journal);
+            setIsJournalPickerOpen(false);
+            window.requestAnimationFrame(() => inputRef.current?.focus());
+          }}
+        />
+      )}
       {isPersonalizationOpen && <PersonalizationModal onClose={() => setIsPersonalizationOpen(false)} />}
     </div>
   );
