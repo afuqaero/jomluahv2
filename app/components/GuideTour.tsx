@@ -192,6 +192,8 @@ export default function GuideTour() {
       if (phase !== "hidden") close();
       return;
     }
+    // A student who sends straight from the mood step has done that step too.
+    if (step.id === "mood" && phase === "ask" && signal === "answered") succeed();
     if (!step.answered || (phase !== "ask" && phase !== "waiting")) return;
     if (signal === "sent") setPhase("waiting");
     if (signal === "stopped") setPhase("ask");
@@ -288,7 +290,12 @@ export default function GuideTour() {
       }
       const box = toBox(element);
       setTarget((current) => sameBox(current, box) ? current : box);
-      if (phase === "ask") aim(element, step.hand);
+      if (phase === "ask") {
+        // For a question, the mouse goes to the box, then to the send button.
+        const box = step.answered ? visible('[data-guide="composer"] textarea') as HTMLTextAreaElement | undefined : undefined;
+        const send = box?.value.trim() ? visible('[aria-label="Send message"]') : undefined;
+        aim(send ?? box ?? element, step.hand);
+      }
     };
     const timer = window.setInterval(look, 120);
     return () => window.clearInterval(timer);
@@ -397,7 +404,7 @@ export default function GuideTour() {
 
   const guide = (
     <>
-      {pointer && place && <GuidePointer key={dialogNode ? "dialog" : "page"} from={{ x: place.starX, y: place.top + 60 }} to={pointer} hidden={!pointing || handsOn || dragging} />}
+      {pointer && place && <GuidePointer key={dialogNode ? "dialog" : "page"} from={{ x: place.starX, y: place.top + 60 }} to={pointer} hidden={!pointing || pointer.act === "look" || handsOn || dragging} />}
       {pointing && target && (
         <div aria-hidden="true" className="guide-ring pointer-events-none fixed z-[90] rounded-[20px]" style={{ left: target.left - 6, top: target.top - 6, width: target.width + 12, height: target.height + 12 }} />
       )}

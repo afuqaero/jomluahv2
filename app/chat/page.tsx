@@ -275,8 +275,9 @@ export default function ChatPage() {
 
   // The star guide can write an example, but never over the student's own words.
   useEffect(() => onFillExample((text) => {
-    if (!inputRef.current?.value.trim()) fillComposer(text);
-    inputRef.current?.focus();
+    // They asked for the example, so it goes in. Words already there stay.
+    const typed = inputRef.current?.value.trim() ?? "";
+    fillComposer(!typed || typed.includes(text) ? typed || text : `${typed}\n${text}`);
   }), []);
 
   // Tapping a mood starts the sentence but never replaces the student's own words.
