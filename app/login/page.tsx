@@ -304,7 +304,6 @@ function LoginPageContent() {
           {timedOut && !errorMsg && (
             <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-700 text-sm font-semibold max-w-full text-center mb-4">
               <p>Your session has expired. Please sign in again.</p>
-              <Link href="/" className="mt-3 inline-flex rounded-lg bg-[#635bdf] px-4 py-2 text-white underline-offset-2 hover:underline">Back to Home</Link>
             </div>
           )}
           {privateHistoryLogin && !errorMsg && (
