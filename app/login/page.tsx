@@ -10,22 +10,13 @@ import {
   googleAccountConflictMessage,
   isGoogleAccountConflict,
 } from "../lib/authMethodPolicy";
-import Image from "next/image";
-import { CompanionDoodle } from "../components/CompanionDoodles";
+import { Buddy } from "../components/Buddy";
 
 export default function LoginPage() {
   return (
     <Suspense fallback={null}>
       <LoginPageContent />
     </Suspense>
-  );
-}
-
-function ProximaFace({ className }: { className?: string }) {
-  return (
-    <div className={`relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg ${className}`}>
-      <Image src="/assets/guide/star-wave.webp" alt="" width={90} height={96} className="h-24 w-auto object-contain" priority />
-    </div>
   );
 }
 
@@ -293,126 +284,119 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-b from-[#6366f1] to-[#4f46e5] overflow-hidden font-sans">
-      {/* Background blobs for premium depth */}
-      <div aria-hidden="true" className="absolute -top-24 -left-24 w-[600px] h-[600px] bg-blue-500 rounded-full blur-[120px] opacity-25 pointer-events-none z-0" />
-      <div aria-hidden="true" className="absolute -bottom-24 -right-24 w-[500px] h-[500px] bg-purple-500 rounded-full blur-[120px] opacity-25 pointer-events-none z-0" />
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-[#f7f6ff] overflow-hidden font-sans">
 
       <div className="relative z-10 w-full max-w-[460px] min-h-screen flex flex-col justify-between py-12 px-6 animate-page-entrance">
         <header className="flex items-center justify-start w-full mb-12 min-h-[38px]">
-          <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 hover:border-white/30 transition-all text-sm font-bold cursor-pointer decoration-transparent">
+          <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e4e2fb] text-[#3c3489] hover:border-[#635bdf] transition-all text-sm font-bold cursor-pointer decoration-transparent">
             <ArrowLeft weight="bold" className="w-4 h-4" />
             <span>Back to Portal</span>
           </Link>
         </header>
 
         <div className="flex-1 flex flex-col justify-center w-full mb-8 animate-fade-slide-up">
-          <div className="mb-8 flex items-center justify-center gap-2">
-            <CompanionDoodle name="friend-heart" size={64} className="-rotate-6" />
-            <ProximaFace className="mx-1" />
-            <CompanionDoodle name="friend-cloud" size={64} className="rotate-6" />
-          </div>
+           <Buddy who="cloud" say="Welcome back!" />
 
-          <div className="text-center text-xl font-bold text-white mb-8 leading-relaxed max-w-[360px] mx-auto">
+          <div className="text-center text-xl font-bold text-[#1e1b4b] mb-8 leading-relaxed max-w-[360px] mx-auto">
             Welcome back! Enter your email and password to sign in.
           </div>
 
           {timedOut && !errorMsg && (
-            <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-200 text-sm font-semibold max-w-full text-center mb-4">
+            <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-700 text-sm font-semibold max-w-full text-center mb-4">
               <p>Your session has expired. Please sign in again.</p>
-              <Link href="/" className="mt-3 inline-flex rounded-lg bg-white/15 px-4 py-2 text-white underline-offset-2 hover:underline">Back to Home</Link>
+              <Link href="/" className="mt-3 inline-flex rounded-lg bg-[#635bdf] px-4 py-2 text-white underline-offset-2 hover:underline">Back to Home</Link>
             </div>
           )}
           {privateHistoryLogin && !errorMsg && (
-            <div className="w-full p-4 rounded-2xl bg-white/10 border border-white/25 text-white/85 text-sm font-semibold max-w-full text-center mb-4">
+            <div className="w-full p-4 rounded-2xl bg-white border border-[#e4e2fb] text-[#3c3489] text-sm font-semibold max-w-full text-center mb-4">
               Please sign in here to open your private chats and diary.
             </div>
           )}
           {verified && !errorMsg && !successMsg && (
-            <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-200 text-sm font-semibold max-w-full text-center mb-4">
+            <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-800 text-sm font-semibold max-w-full text-center mb-4">
               Email verified successfully! Please sign in.
             </div>
           )}
           {(errorMsg || socialErrorMessage) && (
-            <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-200 text-sm font-semibold max-w-full text-center mb-4">
+            <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-700 text-sm font-semibold max-w-full text-center mb-4">
               {errorMsg || socialErrorMessage}
             </div>
           )}
           {successMsg && (
-            <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-200 text-sm font-semibold max-w-full text-center mb-4">
+            <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-800 text-sm font-semibold max-w-full text-center mb-4">
               {successMsg}
             </div>
           )}
 
           <form onSubmit={handleLoginSubmit} className="w-full" autoComplete="on">
             <div className="flex flex-col gap-2 mb-4">
-              <label className="text-xs font-extrabold tracking-widest text-white/60 ml-2">EMAIL ADDRESS</label>
+              <label className="text-xs font-extrabold tracking-widest text-[#6b7196] ml-2">EMAIL ADDRESS</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="yourname@email.com"
                 required
-                className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-left outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner"
+                className="w-full border border-[#e4e2fb] bg-white py-4 px-6 rounded-2xl text-lg text-[#1e1b4b] font-sans text-left outline-none focus:border-[#635bdf] transition-all placeholder-[#9a9fb8]"
                 autoComplete="username"
               />
             </div>
 
             <div className="flex flex-col gap-2 mb-6 relative">
-              <label className="text-xs font-extrabold tracking-widest text-white/60 ml-2">PASSWORD</label>
+              <label className="text-xs font-extrabold tracking-widest text-[#6b7196] ml-2">PASSWORD</label>
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-left outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner pr-12"
+                className="w-full border border-[#e4e2fb] bg-white py-4 px-6 rounded-2xl text-lg text-[#1e1b4b] font-sans text-left outline-none focus:border-[#635bdf] transition-all placeholder-[#9a9fb8] pr-12"
                 autoComplete="current-password"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-5 top-[62%] -translate-y-1/2 text-white/60 hover:text-white"
+                className="absolute right-5 top-[62%] -translate-y-1/2 text-[#6b7196] hover:text-[#3c3489]"
               >
                 {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
               </button>
             </div>
 
             <div className="-mt-3 mb-4 flex justify-end px-2">
-              <Link href={`/forgot-password?email=${encodeURIComponent(email)}${redirectTo !== "/chat" ? `&redirectTo=${encodeURIComponent(redirectTo)}` : ""}`} className="text-sm font-semibold text-white/80 underline decoration-white/35 underline-offset-4 transition hover:text-white hover:decoration-white">
+              <Link href={`/forgot-password?email=${encodeURIComponent(email)}${redirectTo !== "/chat" ? `&redirectTo=${encodeURIComponent(redirectTo)}` : ""}`} className="text-sm font-semibold text-[#5148cf] underline decoration-[#635bdf]/40 underline-offset-4 transition hover:text-[#3c3489] hover:decoration-[#3c3489]">
                 Forgot password?
               </Link>
             </div>
 
-            <label className="mb-2 flex items-start gap-3 px-2 text-sm text-white/90">
+            <label className="mb-2 flex items-start gap-3 px-2 text-sm text-[#3c3489]">
               <input
                 type="checkbox"
                 checked={rememberChatOnDevice}
                 onChange={(event) => setRememberChatOnDevice(event.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-white"
+                className="mt-0.5 h-4 w-4 accent-[#635bdf]"
               />
-              <span>Remember this device for private chats <span className="block text-xs text-white/65">Turn off on shared devices. This does not change your sign-in session.</span></span>
+              <span>Remember this device for private chats <span className="block text-xs text-[#6b7196]">Turn off on shared devices. This does not change your sign-in session.</span></span>
             </label>
 
-            <button type="submit" disabled={loading} aria-busy={loading} className="flex w-full items-center justify-center gap-3 py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer mt-4 disabled:cursor-wait disabled:opacity-70">
+            <button type="submit" disabled={loading} aria-busy={loading} className="flex w-full items-center justify-center gap-3 py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-[#5148cf] transition-all cursor-pointer mt-4 disabled:cursor-wait disabled:opacity-70">
               {loading ? <><CircleNotch size={21} weight="bold" className="animate-spin" /> SIGNING IN...</> : "SIGN IN SECURELY"}
             </button>
 
-            <div className="my-5 flex items-center gap-3 text-xs font-bold tracking-widest text-white/50">
-              <span className="h-px flex-1 bg-white/20" /> OR <span className="h-px flex-1 bg-white/20" />
+            <div className="my-5 flex items-center gap-3 text-xs font-bold tracking-widest text-[#8b90ad]">
+              <span className="h-px flex-1 bg-[#e4e2fb]" /> OR <span className="h-px flex-1 bg-[#e4e2fb]" />
             </div>
-            <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-full border border-white/25 bg-white/10 px-8 py-4 text-base font-extrabold tracking-wider text-white transition-all hover:bg-white/20 disabled:cursor-wait disabled:opacity-70">
+            <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#e4e2fb] bg-white px-8 py-4 text-base font-extrabold tracking-wider text-[#3c3489] transition-all hover:border-[#635bdf] disabled:cursor-wait disabled:opacity-70">
               <GoogleLogo size={21} weight="bold" /> CONTINUE WITH GOOGLE
             </button>
           </form>
         </div>
 
         <div className="w-full text-center">
-          <Link href="/register" className="bg-transparent border-none text-white/80 text-sm font-bold tracking-wider uppercase hover:text-white transition-all cursor-pointer py-2 decoration-transparent">
+          <Link href="/register" className="bg-transparent border-none text-[#5148cf] text-sm font-bold tracking-wider uppercase hover:text-[#3c3489] transition-all cursor-pointer py-2 decoration-transparent">
             Don&apos;t have an account? Sign up
           </Link>
-          <p className="mt-5 text-sm text-white/70">
-            Counselor? <Link href="/counselor/login" className="font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Open staff sign in</Link>
+          <p className="mt-5 text-sm text-[#6b7196]">
+            Counselor? <Link href="/counselor/login" className="font-semibold text-[#5148cf] underline decoration-[#635bdf]/40 underline-offset-4 hover:decoration-[#5148cf]">Open staff sign in</Link>
           </p>
         </div>
       </div>

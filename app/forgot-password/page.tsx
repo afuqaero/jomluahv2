@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowLeft, CircleNotch, EnvelopeSimple } from "@phosphor-icons/react";
+import { ArrowLeft, CircleNotch } from "@phosphor-icons/react";
 import { useSearchParams } from "next/navigation";
 import { neon } from "../lib/neonClient";
-import { CompanionDoodle } from "../components/CompanionDoodles";
+import { Buddy } from "../components/Buddy";
 
 export default function ForgotPasswordPage() {
   return (
@@ -52,50 +52,42 @@ function ForgotPasswordContent() {
   };
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden bg-gradient-to-b from-[#6366f1] to-[#4f46e5] font-sans text-white">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-[600px] w-[600px] rounded-full bg-blue-500 opacity-25 blur-[120px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 h-[500px] w-[500px] rounded-full bg-purple-500 opacity-25 blur-[120px]" />
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#f7f6ff] font-sans text-[#1e1b4b]">
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[460px] flex-col px-6 py-12">
         <header>
-          <Link href={backHref} className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-bold transition hover:border-white/30 hover:bg-white/20">
+          <Link href={backHref} className="inline-flex items-center gap-2 rounded-full border border-[#e4e2fb] bg-white px-4 py-2 text-sm font-bold text-[#3c3489] transition hover:border-[#635bdf]">
             <ArrowLeft weight="bold" className="h-4 w-4" />
             <span>Back to sign in</span>
           </Link>
         </header>
 
         <section className="flex flex-1 flex-col justify-center pb-16">
-          <div className="mb-8 flex items-center justify-center gap-3">
-            <CompanionDoodle name="friend-cloud" size={64} className="-rotate-6" />
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white shadow-lg">
-              <EnvelopeSimple size={42} weight="duotone" className="text-indigo-600" />
-            </div>
-            <CompanionDoodle name="friend-moon" size={64} className="rotate-6" />
-          </div>
+          <Buddy who="moon" say="I'll help!" />
 
           <div className="mb-8 text-center">
-            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.22em] text-white/65">Account recovery</p>
+            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.22em] text-[#6b7196]">Account recovery</p>
             <h1 className="text-3xl font-extrabold tracking-tight">Forgot your password?</h1>
-            <p className="mx-auto mt-3 max-w-[360px] text-base leading-7 text-white/75">
+            <p className="mx-auto mt-3 max-w-[360px] text-base leading-7 text-[#6b7196]">
               Enter the email linked to your JomLuah account and we&apos;ll send you a secure reset link.
             </p>
           </div>
 
-          {error && <p role="alert" className="mb-4 rounded-2xl border border-red-300/30 bg-red-500/15 p-4 text-center text-sm font-semibold text-red-100">{error}</p>}
+          {error && <p role="alert" className="mb-4 rounded-2xl border border-red-300/30 bg-red-500/10 p-4 text-center text-sm font-semibold text-red-700">{error}</p>}
           {sent ? (
-            <div role="status" className="rounded-2xl border border-emerald-300/30 bg-emerald-500/15 p-5 text-center text-sm leading-6 text-emerald-50">
+            <div role="status" className="rounded-2xl border border-emerald-300/30 bg-emerald-500/15 p-5 text-center text-sm leading-6 text-emerald-800">
               If an account exists for that email, we&apos;ve sent password reset instructions. Check your inbox and spam folder.
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="w-full">
-              <label htmlFor="reset-email" className="mb-2 ml-2 block text-xs font-extrabold tracking-widest text-white/60">EMAIL ADDRESS</label>
-              <input id="reset-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="yourname@email.com" autoComplete="email" required className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-xl text-white outline-none transition placeholder:text-white/40 focus:border-white/45 focus:bg-white/15" />
-              <button type="submit" disabled={loading} className="mt-5 flex w-full items-center justify-center gap-3 rounded-full bg-white px-8 py-4 text-base font-extrabold tracking-wider text-indigo-600 shadow-lg transition hover:-translate-y-0.5 hover:bg-white/95 disabled:cursor-wait disabled:opacity-70">
+              <label htmlFor="reset-email" className="mb-2 ml-2 block text-xs font-extrabold tracking-widest text-[#6b7196]">EMAIL ADDRESS</label>
+              <input id="reset-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="yourname@email.com" autoComplete="email" required className="w-full rounded-2xl border border-[#e4e2fb] bg-white px-6 py-4 text-lg text-[#1e1b4b] outline-none transition placeholder:text-[#9a9fb8] focus:border-[#635bdf]" />
+              <button type="submit" disabled={loading} className="mt-5 flex w-full items-center justify-center gap-3 rounded-2xl bg-[#635bdf] px-8 py-4 text-base font-extrabold tracking-wider text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#5148cf] disabled:cursor-wait disabled:opacity-70">
                 {loading ? <><CircleNotch size={21} weight="bold" className="animate-spin" /> SENDING...</> : "SEND RESET LINK"}
               </button>
             </form>
           )}
 
-          <p className="mt-6 text-center text-sm leading-6 text-white/70">
+          <p className="mt-6 text-center text-sm leading-6 text-[#6b7196]">
             If you joined with Google and never added a JomLuah password, continue with Google instead.
           </p>
         </section>

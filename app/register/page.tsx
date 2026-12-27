@@ -4,8 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
-import { neon as neon, syncPendingProfile } from "../lib/neonClient";
-import { unlockAndMigrateChat } from "../lib/chatEncryption";
+import { neon as neon } from "../lib/neonClient";
 import { Buddy, BuddyCrowd } from "../components/Buddy";
 import {
   googleAccountConflictMessage,
@@ -17,8 +16,8 @@ export default function RegisterPage() {
   const minimumPasswordLength = 8;
   const router = useRouter();
 
-  // Navigation states: "welcome" | "onboarding" | "login"
-  const [view, setView] = useState<"welcome" | "onboarding" | "login">("welcome");
+  // Navigation states: "welcome" | "onboarding"
+  const [view, setView] = useState<"welcome" | "onboarding">("welcome");
   
   // Onboarding step: 1 | 2 | 3 | 4 | 5
   const [step, setStep] = useState<number>(1);
@@ -31,7 +30,6 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [rememberChatOnDevice, setRememberChatOnDevice] = useState(true);
 
   // Status states
   const [loading, setLoading] = useState(false);
@@ -43,10 +41,10 @@ export default function RegisterPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("mode") === "login") {
-        setView("login");
+        router.replace("/login");
       }
     }
-  }, []);
+  }, [router]);
 
   const handleNext = () => {
     setErrorMsg("");
@@ -167,40 +165,6 @@ export default function RegisterPage() {
     }
   };
 
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) {
-      setErrorMsg("Email and password are required");
-      return;
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setErrorMsg("Please enter a valid email address (e.g. name@domain.com)");
-      return;
-    }
-    setLoading(true);
-    setErrorMsg("");
-    setSuccessMsg("");
-
-    try {
-      const { data, error } = await neon.auth.signInWithPassword({ email, password });
-      if (error) {
-        setErrorMsg(error.message ?? "Unable to sign in");
-      } else {
-        if (data.session?.user) {
-          await unlockAndMigrateChat(data.session.user.id, password, rememberChatOnDevice);
-          await syncPendingProfile(data.session.user);
-        }
-        setSuccessMsg("Signed in! Redirecting...");
-        setTimeout(() => router.push("/chat"), 1200);
-      }
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "An unexpected error occurred");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleGoogleLogin = async () => {
     setLoading(true);
     setErrorMsg("");
@@ -267,7 +231,7 @@ export default function RegisterPage() {
             <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#e4e2fb] bg-white px-8 py-4 text-base font-extrabold tracking-wider text-[#3c3489] transition-all hover:border-[#635bdf] disabled:cursor-wait disabled:opacity-70">
               <GoogleLogo size={21} weight="bold" /> SIGN UP WITH GOOGLE
             </button>
-            <button onClick={() => setView("login")} className="bg-transparent border-none text-[#5148cf] text-sm font-bold tracking-wider uppercase hover:text-[#3c3489] transition-all cursor-pointer py-2">
+            <button onClick={() => router.push("/login")} className="bg-transparent border-none text-[#5148cf] text-sm font-bold tracking-wider uppercase hover:text-[#3c3489] transition-all cursor-pointer py-2">
               I ALREADY HAVE AN ACCOUNT
             </button>
           </div>
@@ -424,96 +388,6 @@ export default function RegisterPage() {
       )}
 
       {/* Login Prompt View */}
-      {view === "login" && (
-        <div key="login" className="relative z-10 w-full max-w-[460px] min-h-screen flex flex-col justify-between py-12 px-6 animate-page-entrance">
-          <header className="flex items-center justify-start w-full mb-12 min-h-[38px]">
-            <button onClick={() => setView("welcome")} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e4e2fb] text-[#3c3489] hover:border-[#635bdf] transition-all text-sm font-bold cursor-pointer">
-              <ArrowLeft weight="bold" className="w-4 h-4" />
-              <span>Back</span>
-            </button>
-          </header>
-
-          <div className="flex-1 flex flex-col justify-center w-full mb-8">
-            <Buddy who="cloud" say="Welcome back!" />
-            
-            <div className="text-center text-xl font-bold text-[#1e1b4b] mb-8 leading-relaxed max-w-[360px] mx-auto">
-              Welcome back! Enter your email and password to sign in.
-            </div>
-
-            {errorMsg && (
-              <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-700 text-sm font-semibold max-w-full text-center mb-4">
-                {errorMsg}
-              </div>
-            )}
-            {successMsg && (
-              <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-800 text-sm font-semibold max-w-full text-center mb-4">
-                {successMsg}
-              </div>
-            )}
-
-            <form onSubmit={handleLoginSubmit} className="w-full" autoComplete="off">
-              <div className="flex flex-col gap-2 mb-4">
-                <label className="text-xs font-extrabold tracking-widest text-[#6b7196] ml-2">EMAIL ADDRESS</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="yourname@email.com"
-                  required
-                  className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors"
-                  autoComplete="off"
-                />
-              </div>
-
-              <div className="flex flex-col gap-2 mb-6 relative">
-                <label className="text-xs font-extrabold tracking-widest text-[#6b7196] ml-2">PASSWORD</label>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors pr-12"
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-5 top-[62%] -translate-y-1/2 text-[#6b7196] hover:text-[#3c3489]"
-                >
-                  {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-
-              <label className="mb-2 flex items-start gap-3 px-2 text-sm text-[#3c3489]">
-                <input
-                  type="checkbox"
-                  checked={rememberChatOnDevice}
-                  onChange={(event) => setRememberChatOnDevice(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#635bdf]"
-                />
-                <span>Remember this device for private chats <span className="block text-xs text-[#6b7196]">Turn off on shared devices.</span></span>
-              </label>
-
-              <button type="submit" disabled={loading} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70 mt-4">
-                {loading ? "SIGNING IN..." : "SIGN IN SECURELY"}
-              </button>
-              <div className="my-5 flex items-center gap-3 text-xs font-bold tracking-widest text-[#8b90ad]">
-                <span className="h-px flex-1 bg-[#e4e2fb]" /> OR <span className="h-px flex-1 bg-[#e4e2fb]" />
-              </div>
-              <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#e4e2fb] bg-white px-8 py-4 text-base font-extrabold tracking-wider text-[#3c3489] transition-all hover:border-[#635bdf] disabled:cursor-wait disabled:opacity-70">
-                <GoogleLogo size={21} weight="bold" /> CONTINUE WITH GOOGLE
-              </button>
-            </form>
-          </div>
-
-          <div className="w-full text-center">
-            <button onClick={() => { setView("onboarding"); setStep(1); }} className="bg-transparent border-none text-[#5148cf] text-sm font-bold tracking-wider uppercase hover:text-[#3c3489] transition-all cursor-pointer py-2">
-              Don&apos;t have an account? Sign up
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
