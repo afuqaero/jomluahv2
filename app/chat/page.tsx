@@ -2,7 +2,7 @@
 
 import {
   Plus,
-  PaperPlaneRight,
+  ArrowUp,
   Stop,
   X,
   ArrowBendUpLeft,
@@ -11,21 +11,25 @@ import {
   PushPin,
   Check,
   XCircle,
+  Copy,
+  HandHeart,
+  Signpost,
+  ArrowRight,
+  SlidersHorizontal,
   ThumbsUp,
   ThumbsDown,
   BookOpen,
   MagnifyingGlass,
-  Sparkle,
   SidebarSimple,
-  CaretLeft,
-  CaretRight,
   SignOut,
 } from "@phosphor-icons/react";
+import Image from "next/image";
+import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAppTheme } from "../components/useAppTheme";
-import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
+import ProximaOrb from "../components/ProximaOrb";
 import { neon as neon } from "../lib/neonClient";
 import {
   decryptChatPayload,
@@ -37,7 +41,9 @@ import {
 } from "../lib/chatEncryption";
 import { upsertBotFallback } from "../lib/chatFallback";
 import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChatContext";
+import { shouldStartNewChat } from "../lib/chatLanding";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
+import { navItems } from "../components/AppSidebar";
 import PersonalizationModal from "../components/PersonalizationModal";
 
 type Message = {
@@ -132,6 +138,27 @@ const THINKING_PHRASES = [
   "Tengah cari satu jawapan yang solid…",
 ];
 
+const MOOD_STARTERS = [
+  { name: "Happy", image: "/assets/companions/mood-happy.png", text: "I’m feeling happy today because " },
+  { name: "Good", image: "/assets/companions/mood-good.png", text: "I’m feeling good today because " },
+  { name: "Okay", image: "/assets/companions/mood-neutral.png", text: "I’m feeling okay today, but " },
+  { name: "Sad", image: "/assets/companions/mood-sad.png", text: "I’m feeling sad today because " },
+];
+
+const STARTERS = [
+  { icon: HandHeart, title: "I need a safe place to say this", text: "I need a safe place to say what I have been holding in" },
+  { icon: MagnifyingGlass, title: "Help me understand what I’m feeling", text: "Help me understand what I’m feeling" },
+  { icon: Signpost, title: "Help me choose a gentle next step", text: "Help me choose a gentle next step" },
+];
+
+function getGreeting() {
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kuala_Lumpur", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  if (hour >= 4 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 18) return "Good afternoon";
+  if (hour >= 18 && hour < 22) return "Good evening";
+  return "Hello";
+}
+
 function isContextProfile(value: unknown): value is ContextProfile {
   return value === "quick" || value === "balanced" || value === "deep";
 }
@@ -147,12 +174,12 @@ export default function ChatPage() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isHistoryClosing, setIsHistoryClosing] = useState(false);
   const [isConversationSidebarCollapsed, setIsConversationSidebarCollapsed] = useState(false);
-  const [isConversationSearchOpen, setIsConversationSearchOpen] = useState(false);
   const [isPersonalizationOpen, setIsPersonalizationOpen] = useState(false);
   const [conversationSearch, setConversationSearch] = useState("");
   const [mobileChatMenu, setMobileChatMenu] = useState<RecentChat | null>(null);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
+  const scrolledSessionRef = useRef<string | null>(null);
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   // Decrypted recent chats, kept in memory only, for cross-chat context.
   const recentChatSourcesRef = useRef<RecentChatSource[]>([]);
@@ -172,6 +199,8 @@ export default function ChatPage() {
   const [contextSummary, setContextSummary] = useState("");
   const [summaryMessageCount, setSummaryMessageCount] = useState(0);
   const [contextProfile, setContextProfile] = useState<ContextProfile>(DEFAULT_CONTEXT_PROFILE);
+  const [firstName, setFirstName] = useState("");
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [chatHistoryError, setChatHistoryError] = useState("");
@@ -192,6 +221,38 @@ export default function ChatPage() {
       window.localStorage.setItem("jomluah:conversation-sidebar-collapsed", String(next));
       return next;
     });
+  };
+
+  // Grow the composer with the message, and keep the cursor in it when the
+  // composer moves from the new chat screen to the bottom of the conversation.
+  const hasMessages = messages.length > 0;
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight}px`;
+  }, [inputValue, hasMessages, isAuthReady]);
+  useEffect(() => {
+    if (isAuthReady && window.matchMedia("(min-width: 1024px)").matches) inputRef.current?.focus();
+  }, [hasMessages, isAuthReady]);
+
+  const fillComposer = (text: string) => {
+    setInputValue(text);
+    window.requestAnimationFrame(() => {
+      const input = inputRef.current;
+      input?.focus();
+      input?.setSelectionRange(input.value.length, input.value.length);
+    });
+  };
+
+  const copyMessage = async (message: Message) => {
+    try {
+      await navigator.clipboard.writeText(message.text);
+      setCopiedMessageId(message.id);
+      window.setTimeout(() => setCopiedMessageId((current) => current === message.id ? null : current), 1600);
+    } catch (error) {
+      console.warn("Could not copy the message:", error);
+    }
   };
 
   const conversationTopics = messages
@@ -325,7 +386,7 @@ export default function ChatPage() {
     }
   };
 
-  const loadMostRecentChatId = async (uid: string): Promise<string | null> => {
+  const loadMostRecentChat = async (uid: string): Promise<{ id: string; lastMessageAt: string | null } | null> => {
     try {
       const { data: latestMessage, error } = await neon
         .from("chat_messages")
@@ -335,7 +396,7 @@ export default function ChatPage() {
         .limit(1)
         .maybeSingle();
 
-      if (!error && latestMessage?.session_id) return latestMessage.session_id;
+      if (!error && latestMessage?.session_id) return { id: latestMessage.session_id, lastMessageAt: latestMessage.created_at };
 
       const { data: latestSession, error: sessionError } = await neon
         .from("chat_sessions")
@@ -346,7 +407,7 @@ export default function ChatPage() {
         .maybeSingle();
 
       if (sessionError) throw sessionError;
-      return latestSession?.id || null;
+      return latestSession?.id ? { id: latestSession.id, lastMessageAt: null } : null;
     } catch (error) {
       console.warn("Could not identify the latest conversation quickly:", error);
       return null;
@@ -441,7 +502,7 @@ export default function ChatPage() {
         setPinningChatId((current) => current === chatId ? null : current);
       }, 700);
       window.requestAnimationFrame(() => {
-        document.querySelectorAll<HTMLElement>('[aria-label="Conversation history"]').forEach((element) => {
+        document.querySelectorAll<HTMLElement>("[data-chat-list]").forEach((element) => {
           element.scrollTo({ top: 0, behavior: "smooth" });
         });
       });
@@ -554,8 +615,11 @@ export default function ChatPage() {
   // Auto-scroll to bottom of messages
   useEffect(() => {
     const messagePane = messagesScrollRef.current;
-    messagePane?.scrollTo({ top: messagePane.scrollHeight, behavior: "smooth" });
-  }, [messages, isTyping]);
+    // Opening a conversation jumps to its latest message; new messages glide in.
+    const justOpened = scrolledSessionRef.current !== currentSessionId;
+    if (messagePane) scrolledSessionRef.current = currentSessionId;
+    messagePane?.scrollTo({ top: messagePane.scrollHeight, behavior: justOpened ? "auto" : "smooth" });
+  }, [messages, isTyping, isAuthReady, currentSessionId]);
 
   const getFormattedTime = () => {
     return new Date().toLocaleTimeString("en-US", {
@@ -866,6 +930,8 @@ export default function ChatPage() {
         return;
       }
       setChatUserId(session.user.id);
+      const accountName = session.user.name?.trim() || "";
+      if (accountName && !accountName.includes("@")) setFirstName(accountName.split(/\s+/)[0]);
       try {
         const savedPins = JSON.parse(window.localStorage.getItem(`jomluah:pinned-chats:${session.user.id}`) || "[]");
         if (Array.isArray(savedPins)) setPinnedChatIds(savedPins.filter((id): id is string => typeof id === "string"));
@@ -887,8 +953,13 @@ export default function ChatPage() {
       if (hasInitialEntry) {
         await handleInitialEntry(session.user.id);
       } else {
-        const mostRecentChatId = await loadMostRecentChatId(session.user.id);
-        if (mostRecentChatId) await handleLoadChat(mostRecentChatId, session.user.id);
+        const mostRecentChat = await loadMostRecentChat(session.user.id);
+        const startNew = shouldStartNewChat({
+          signedInAt: session.createdAt,
+          lastMessageAt: mostRecentChat?.lastMessageAt,
+          now: Date.now(),
+        });
+        if (mostRecentChat && !startNew) await handleLoadChat(mostRecentChat.id, session.user.id);
       }
       setIsAuthReady(true);
       void recentChatsPromise;
@@ -1004,6 +1075,8 @@ export default function ChatPage() {
   };
 
   const startNewChat = () => {
+    setReplyingTo(null);
+    setStoppedNotice("");
     setMessages([]);
     setCurrentSessionId(null);
     setContextSummary("");
@@ -1023,412 +1096,310 @@ export default function ChatPage() {
     }
   };
 
-  const promptDockHistory = (
-    <>
-      <div className="relative flex items-center justify-between">
-        {isConversationSearchOpen ? (
-          <div className="flex w-full items-center gap-2 rounded-xl border border-[#e7e5ef] bg-[#fbfbfd] px-3 py-2">
-            <MagnifyingGlass size={18} weight="bold" className="text-[#635bdf]" aria-hidden="true" />
-            <input
-              autoFocus
-              value={conversationSearch}
-              onChange={(event) => setConversationSearch(event.target.value)}
-              onKeyDown={(event) => { if (event.key === "Escape") { setConversationSearch(""); setIsConversationSearchOpen(false); } }}
-              placeholder="Search conversations"
-              aria-label="Search conversations"
-              className="min-w-0 flex-1 bg-transparent text-xs text-[#1d2030] outline-none placeholder:text-[#aaa8b3]"
-            />
-            <button type="button" onClick={() => { setConversationSearch(""); setIsConversationSearchOpen(false); }} aria-label="Close conversation search" className="text-[#9998a5] hover:text-[#635bdf]"><X size={15} weight="bold" /></button>
-          </div>
+  const renderChatRow = (chat: RecentChat) => {
+    const isPinned = pinnedChatIds.includes(chat.id);
+    const isCurrent = currentSessionId === chat.id;
+    return (
+      <div key={chat.id} className={`group flex w-full items-center rounded-xl ${isCurrent ? "bg-[#e8e6fd]" : "hover:bg-[#ecebf5]"}`}>
+        {editingChatId === chat.id ? (
+          <>
+            <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-[15px] text-[#1d2030] outline-none" aria-label="Conversation title" />
+            <button type="button" onClick={() => void saveRenameChat(chat.id)} aria-label="Save name" className="grid h-9 w-8 place-items-center text-[#635bdf]"><Check size={16} weight="bold" /></button>
+            <button type="button" onClick={cancelRenameChat} aria-label="Cancel rename" className="mr-1 grid h-9 w-8 place-items-center text-[#5d5f72]"><XCircle size={17} /></button>
+          </>
         ) : (
           <>
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#efeeff] text-[#5b54d4]" aria-hidden="true">
-                <Sparkle size={18} weight="fill" />
-              </span>
-              <p className="text-lg font-semibold tracking-tight" style={{ color: "#1d2030" }}>JomLuah</p>
-            </div>
-            <div className="flex items-center gap-1">
-              <button type="button" onClick={() => setIsConversationSearchOpen(true)} aria-label="Search conversations" title="Search conversations" className="rounded-lg p-1.5 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf]"><MagnifyingGlass size={27} weight="bold" /></button>
-              <button type="button" onClick={toggleConversationSidebar} aria-label="Collapse conversation sidebar" title="Collapse conversation sidebar" className="hidden rounded-lg p-1.5 text-[#777887] transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretLeft size={22} weight="bold" /></button>
+            <button type="button" onClick={() => handleChatRowClick(chat)} onPointerDown={() => startChatLongPress(chat)} onPointerUp={clearChatLongPress} onPointerCancel={clearChatLongPress} onContextMenu={(event) => event.preventDefault()} aria-current={isCurrent ? "true" : undefined} className={`min-w-0 flex-1 touch-pan-y select-none truncate px-3 py-2.5 text-left text-[15px] text-[#1d2030] ${isCurrent ? "font-semibold" : ""}`}>{chat.title}</button>
+            <div className="hidden shrink-0 items-center pr-1 lg:group-focus-within:flex lg:group-hover:flex">
+              <button type="button" onClick={() => togglePinChat(chat.id)} aria-label={`${isPinned ? "Unpin" : "Pin"} ${chat.title}`} title={isPinned ? "Unpin conversation" : "Pin conversation"} className="grid h-9 w-7 place-items-center text-[#5d5f72] hover:text-[#635bdf]"><PushPin size={16} weight={isPinned ? "fill" : "regular"} /></button>
+              <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} title="Rename conversation" className="grid h-9 w-7 place-items-center text-[#5d5f72] hover:text-[#635bdf]"><PencilSimple size={16} /></button>
+              <button type="button" onClick={async () => { if (window.confirm(`Delete chat "${chat.title}"?`)) await handleDeleteChat(chat.id); }} aria-label={`Delete ${chat.title}`} title="Delete conversation" className="grid h-9 w-7 place-items-center text-[#5d5f72] hover:text-rose-600"><Trash size={16} /></button>
             </div>
           </>
         )}
-        {isConversationSearchOpen && conversationSearch.trim() && (
-          <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-[#e7e5ef] bg-white p-2 shadow-[0_16px_36px_rgba(39,41,54,0.14)]">
-            {recentChats.filter((chat) => `${chat.title} ${chat.preview} ${chat.searchText}`.toLowerCase().includes(conversationSearch.trim().toLowerCase())).length === 0 ? (
-              <p className="px-3 py-4 text-center text-xs text-[#9998a5]">No matching conversations</p>
-            ) : recentChats.filter((chat) => `${chat.title} ${chat.preview} ${chat.searchText}`.toLowerCase().includes(conversationSearch.trim().toLowerCase())).map((chat) => (
-              <button key={chat.id} type="button" onClick={() => { handleLoadChat(chat.id); setConversationSearch(""); setIsConversationSearchOpen(false); }} className="w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-[#f7f6ff]">
-                <span className="block truncate text-xs font-semibold text-[#1d2030]">{chat.title}</span>
-                <span className="mt-1 block truncate text-[11px] text-[#9998a5]">{chat.preview}</span>
+      </div>
+    );
+  };
+
+  const searchTerm = conversationSearch.trim().toLowerCase();
+  const visibleChats = searchTerm
+    ? recentChats.filter((chat) => `${chat.title} ${chat.preview} ${chat.searchText}`.toLowerCase().includes(searchTerm))
+    : recentChats;
+  const pinnedChats = visibleChats.filter((chat) => pinnedChatIds.includes(chat.id));
+  const otherChats = visibleChats.filter((chat) => !pinnedChatIds.includes(chat.id));
+  const sideRow = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium text-[#1d2030] transition-colors hover:bg-[#ecebf5]";
+
+  const chatSidebar = (
+    <div className="flex h-full min-h-0 flex-col px-3 pb-3 pt-4">
+      <div className="flex items-center justify-between pb-3 pl-3">
+        <p className="text-lg font-bold tracking-tight text-[#1d2030]">JomLuah</p>
+        <button type="button" onClick={toggleConversationSidebar} aria-label="Collapse conversation sidebar" title="Collapse conversation sidebar" className="hidden h-10 w-10 place-items-center rounded-xl text-[#5d5f72] transition-colors hover:bg-[#ecebf5] hover:text-[#635bdf] lg:grid"><SidebarSimple size={21} /></button>
+        <button type="button" onClick={closeHistory} aria-label="Close conversation history" className="grid h-10 w-10 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#ecebf5] lg:hidden"><X size={19} weight="bold" /></button>
+      </div>
+      <nav className="hidden space-y-0.5 lg:block" aria-label="Main navigation">
+        {navItems.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} aria-current={href === "/chat" ? "page" : undefined} className={`${sideRow} ${href === "/chat" ? "bg-[#e8e6fd] font-semibold hover:bg-[#e8e6fd]" : ""}`}>
+            <Icon size={21} weight="duotone" className={href === "/chat" ? "text-[#635bdf]" : "text-[#5d5f72]"} />
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <button type="button" onClick={startNewChat} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#635bdf] py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] lg:mt-4">
+        <Plus size={18} weight="bold" /> New chat
+      </button>
+      <label className="mt-2 flex items-center gap-3 rounded-xl px-3 text-[#5d5f72] focus-within:ring-2 focus-within:ring-[#635bdf]">
+        <MagnifyingGlass size={20} aria-hidden="true" />
+        <input value={conversationSearch} onChange={(event) => setConversationSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setConversationSearch(""); }} placeholder="Search conversations" aria-label="Search conversations" className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-[#1d2030] outline-none placeholder:text-[#5d5f72] lg:text-[15px]" />
+      </label>
+      <div data-chat-list className="scrollbar-thin -mx-3 mt-1 min-h-0 flex-1 overflow-y-auto px-3">
+        {pinnedChats.length > 0 && <>
+          <h2 className="px-3 pb-1.5 pt-4 text-[13px] font-semibold text-[#5d5f72]">Pinned</h2>
+          <div className="space-y-0.5">{pinnedChats.map(renderChatRow)}</div>
+        </>}
+        {otherChats.length > 0 && <>
+          <h2 className="px-3 pb-1.5 pt-4 text-[13px] font-semibold text-[#5d5f72]">Recent</h2>
+          <div className="space-y-0.5">{otherChats.map(renderChatRow)}</div>
+        </>}
+        {chatHistoryError ? (
+          <p role="alert" className="px-3 py-4 text-sm leading-relaxed text-rose-600">{chatHistoryError}</p>
+        ) : visibleChats.length === 0 && (
+          <p className="px-3 py-4 text-sm leading-relaxed text-[#5d5f72]">{searchTerm ? "No matching conversations" : "Your conversations will appear here."}</p>
+        )}
+      </div>
+      <div className="mt-2 border-t border-[#e4e2ee] pt-2">
+        <button type="button" onClick={() => setIsPersonalizationOpen(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
+        <button type="button" onClick={handleChatLogout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
+      </div>
+    </div>
+  );
+
+  const composer = (
+    <div className="w-full">
+      {replyingTo && (
+        <div className="mb-2 flex items-center justify-between gap-3 rounded-2xl bg-[#f3f2fe] py-2 pl-4 pr-2 text-left text-sm text-[#1d2030]">
+          <span className="min-w-0 truncate"><span className="font-semibold text-[#5148cf]">Replying to Proxima: </span>{replyingTo.text}</span>
+          <button type="button" onClick={() => setReplyingTo(null)} aria-label="Cancel reply" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#5d5f72] hover:bg-white"><X size={16} weight="bold" /></button>
+        </div>
+      )}
+      <div className="rounded-[28px] border border-[#dcd9ee] bg-white p-2 shadow-[0_10px_32px_rgba(78,71,199,0.10)] transition-colors focus-within:border-[#635bdf]">
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                handleSendMessage();
+              }
+            }}
+            rows={1}
+            aria-label="Message Proxima"
+            placeholder={hasMessages ? "Reply to Proxima…" : "Share what’s on your mind…"}
+            className={`scrollbar-thin max-h-48 flex-1 resize-none bg-transparent px-3 py-2 text-left text-[17px] leading-7 text-[#1d2030] outline-none placeholder:text-[#6f7183] ${hasMessages ? "min-h-11" : "min-h-[72px]"}`}
+          />
+          <button type="button" onClick={() => isTyping ? handleStopMessage() : handleSendMessage()} disabled={!isTyping && !inputValue.trim()} aria-label={isTyping ? "Stop message" : "Send message"} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-colors hover:bg-[#524ac9] disabled:bg-[#ebe9f8] disabled:text-[#8c88b8]">
+            {isTyping ? <Stop size={17} weight="fill" /> : <ArrowUp size={20} weight="bold" />}
+          </button>
+        </div>
+        {!hasMessages && (
+          <div className="mt-1 grid grid-cols-4 gap-1.5 px-1 pb-1 sm:flex sm:items-center" role="group" aria-label="Start with how you feel">
+            <span className="mr-1 hidden pl-2 text-sm text-[#5d5f72] sm:inline">I’m feeling</span>
+            {MOOD_STARTERS.map((mood) => (
+              <button key={mood.name} type="button" onClick={() => fillComposer(mood.text)} className="flex h-10 items-center justify-center gap-1 rounded-full bg-[#f3f2fe] text-[13px] sm:gap-1.5 sm:pl-1.5 sm:pr-3 sm:text-sm font-medium text-[#1d2030] transition-colors hover:bg-[#e3e0fd]">
+                <Image src={mood.image} alt="" width={28} height={26} className="h-[22px] w-6 object-contain sm:h-[26px] sm:w-7" />
+                {mood.name}
               </button>
             ))}
           </div>
         )}
       </div>
-      <button
-        type="button"
-        onClick={startNewChat}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#25283b]"
-        style={{ background: "#111322" }}
-      >
-        <Plus size={18} /> New chat
-      </button>
-      <button type="button" onClick={() => setIsPersonalizationOpen(true)} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#777887] transition-colors hover:bg-[#f7f6ff] hover:text-[#635bdf]">
-        <BookOpen size={21} weight="duotone" />
-        User personalisation
-      </button>
-      <p className="mt-9 text-sm font-bold tracking-tight text-[#635bdf]">Pinned</p>
-      <div className="mt-3 space-y-1.5">
-        {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).map((chat) => (
-          <div key={chat.id} className={`group flex w-full items-center justify-between rounded-md px-2 py-2.5 text-left ${currentSessionId === chat.id ? "bg-[#efeeff]" : "hover:bg-[#f7f6ff]"}`}>
-            {editingChatId === chat.id ? (
-              <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
-            ) : (
-              <button type="button" onClick={() => handleChatRowClick(chat)} onPointerDown={() => startChatLongPress(chat)} onPointerUp={clearChatLongPress} onPointerCancel={clearChatLongPress} onContextMenu={(event) => event.preventDefault()} className={`min-w-0 flex-1 touch-pan-y select-none line-clamp-2 text-left text-sm leading-5 ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
-            )}
-            <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-              {editingChatId === chat.id ? (
-                <>
-                  <button type="button" onClick={() => void saveRenameChat(chat.id)} aria-label="Save name" className="rounded p-1 text-[#635bdf] hover:bg-[#efeeff]"><Check size={13} weight="bold" /></button>
-                  <button type="button" onClick={cancelRenameChat} aria-label="Cancel rename" className="rounded p-1 text-[#9998a5] hover:bg-[#f0eff4]"><XCircle size={13} /></button>
-                </>
-              ) : (
-                <>
-                  <button type="button" onClick={() => togglePinChat(chat.id)} aria-label={`Unpin ${chat.title}`} title="Unpin conversation" className="rounded p-1 text-[#635bdf] hover:bg-[#efeeff]"><PushPin size={13} weight="fill" /></button>
-                  <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} title="Rename conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#efeeff] hover:text-[#635bdf]"><PencilSimple size={13} /></button>
-                  <button type="button" onClick={async () => { if (window.confirm(`Delete chat \"${chat.title}\"?`)) await handleDeleteChat(chat.id); }} aria-label={`Delete ${chat.title}`} title="Delete conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#fff0f0] hover:text-rose-500"><Trash size={13} /></button>
-                </>
-              )}
-            </div>
-          </div>
-        ))}
-        {recentChats.filter((chat) => pinnedChatIds.includes(chat.id)).length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Pinned conversations appear here</p>}
-      </div>
-      <p className="mt-9 text-sm font-bold tracking-tight text-[#4f5060]">Recents</p>
-      <div className="mt-3 space-y-1.5">
-        {recentChats.filter((chat) => !pinnedChatIds.includes(chat.id)).slice(0, 6).map((chat) => (
-          <div key={chat.id} className={`group flex w-full items-center justify-between rounded-md px-2 py-2 text-left ${currentSessionId === chat.id ? "bg-[#efeeff]" : "hover:bg-[#f7f6ff]"}`}>
-            {editingChatId === chat.id ? (
-              <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent text-xs outline-none" aria-label="Conversation title" />
-            ) : (
-              <button type="button" onClick={() => handleChatRowClick(chat)} onPointerDown={() => startChatLongPress(chat)} onPointerUp={clearChatLongPress} onPointerCancel={clearChatLongPress} onContextMenu={(event) => event.preventDefault()} className={`min-w-0 flex-1 touch-pan-y select-none line-clamp-2 text-left text-sm leading-5 ${currentSessionId === chat.id ? "text-[#635bdf]" : "text-[#777887]"}`}>{chat.title}</button>
-            )}
-            <div className="ml-2 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-              {editingChatId === chat.id ? (
-                <>
-                  <button type="button" onClick={() => void saveRenameChat(chat.id)} aria-label="Save name" className="rounded p-1 text-[#635bdf] hover:bg-[#efeeff]"><Check size={13} weight="bold" /></button>
-                  <button type="button" onClick={cancelRenameChat} aria-label="Cancel rename" className="rounded p-1 text-[#9998a5] hover:bg-[#f0eff4]"><XCircle size={13} /></button>
-                </>
-              ) : (
-                <>
-                  <button type="button" onClick={() => togglePinChat(chat.id)} aria-label={`Pin ${chat.title}`} title="Pin conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#efeeff] hover:text-[#635bdf]"><PushPin size={13} weight="regular" /></button>
-                  <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} title="Rename conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#efeeff] hover:text-[#635bdf]"><PencilSimple size={13} /></button>
-                  <button type="button" onClick={async () => { if (window.confirm(`Delete chat \"${chat.title}\"?`)) await handleDeleteChat(chat.id); }} aria-label={`Delete ${chat.title}`} title="Delete conversation" className="rounded p-1 text-[#9998a5] hover:bg-[#fff0f0] hover:text-rose-500"><Trash size={13} /></button>
-                </>
-              )}
-            </div>
-          </div>
-        ))}
-        {chatHistoryError ? (
-          <p role="alert" className="px-2 py-2 text-[10px] leading-relaxed text-rose-500">{chatHistoryError}</p>
-        ) : recentChats.length === 0 && <p className="px-2 py-2 text-[10px] text-[#aaa8b3]">Your recent check-ins will appear here</p>}
-      </div>
-    </>
+      {stoppedNotice && (
+        <div role="status" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-[#f3f2fe] px-4 py-2.5 text-left text-sm text-[#1d2030]">
+          <span>{stoppedNotice}</span>
+          <button type="button" onClick={() => { setStoppedNotice(""); inputRef.current?.focus(); }} className="font-semibold text-[#5148cf] hover:underline">Try again</button>
+        </div>
+      )}
+    </div>
+  );
+
+  const safetyNotice = (
+    <p className="mx-auto max-w-[680px] pt-2.5 text-center text-xs leading-[1.5] text-[#5d5f72]">AI reviews possible signs of suicide risk in your chat. If it identifies current risk to you, your assigned counsellor may receive an alert without your message or diary. Alerts can be missed or delayed.</p>
   );
 
   if (!isAuthReady) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#f5f6ff] px-5 py-10 text-slate-600">
-        <section role="status" aria-live="polite" className="flex flex-col items-center gap-5 text-sm">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#635bdf] [animation-delay:-0.24s]" />
-            <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#8178e8] [animation-delay:-0.12s]" />
-            <span className="h-2.5 w-2.5 animate-bounce rounded-full bg-[#aaa4f3]" />
-          </div>
+      <main className="min-h-screen flex items-center justify-center bg-white px-5 py-10 text-[#5d5f72]">
+        <section role="status" aria-live="polite" className="flex flex-col items-center gap-4 text-[15px]">
+          <ProximaOrb size={72} state="composing" />
           <span>Checking your secure session…</span>
         </section>
       </main>
     );
   }
 
+  const shownMessages = messages.filter((msg) => !(isTyping && msg.sender === "bot" && !msg.text.trim()));
+  const lastBotMessageId = [...shownMessages].reverse().find((msg) => msg.sender === "bot")?.id;
+  const currentTitle = recentChats.find((chat) => chat.id === currentSessionId)?.title;
+  const latestChat = [...recentChats].sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime())[0];
+  const actionButton = "grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f3f2fe] hover:text-[#635bdf]";
+
   return (
-    <div className="h-dvh overflow-clip bg-[#fbfbfd] font-sans antialiased">
-      <div className={`chat-shell-grid grid h-full min-h-0 overflow-hidden bg-[#f6f7fb] ${isConversationSidebarCollapsed ? "is-collapsed" : ""}`}>
-      <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} hideHomeLogo />
+    <div className="h-dvh overflow-clip bg-white font-sans antialiased">
+      <div className={`chat-shell-grid grid h-full min-h-0 overflow-hidden ${isConversationSidebarCollapsed ? "is-collapsed" : ""}`}>
+      {/* The icon rail shows only when collapsed. It stays mounted because it also runs the idle sign-out. */}
+      <div className="hidden min-h-0 overflow-hidden border-r border-[#ebe9f3] bg-[#f7f7fb] lg:block">
+        <div className={isConversationSidebarCollapsed ? "h-full" : "hidden"}>
+          <AppSidebar isDarkMode={isDarkMode} isSidebarOpen={false} onCloseSidebar={() => {}} theme={theme} hideHomeLogo />
+        </div>
+        {!isConversationSidebarCollapsed && <aside className="h-full w-[280px]" aria-label="Conversation history">{chatSidebar}</aside>}
+      </div>
 
-      <aside className={`hidden min-h-0 border-r bg-white transition-[opacity,padding] duration-200 ease-out lg:block ${isConversationSidebarCollapsed ? "pointer-events-none overflow-hidden p-0 opacity-0" : "overflow-y-auto p-6 opacity-100"}`} style={{ borderColor: "#e8e7ee" }} aria-label="Conversation history">
-        {promptDockHistory}
-      </aside>
-
-      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#fbfbfd] transition-colors duration-500">
+      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-white">
         <div className="relative z-10 flex-1 h-full min-h-0 overflow-clip flex">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* Chat Area Viewport */}
-        <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-          <header className="pointer-events-auto absolute inset-x-0 top-0 z-30 flex items-center justify-between px-5 pt-4 lg:hidden">
-            <button
-              type="button"
-              onClick={openHistory}
-              aria-label="Open conversation history"
-              title="Open conversation history"
-              className="grid h-10 w-10 place-items-center rounded-full border border-[#e4e2e9] bg-white/90 text-[#777887] shadow-sm backdrop-blur transition-colors hover:bg-white hover:text-[#635bdf]"
-            >
-              <SidebarSimple size={19} weight="duotone" />
+        <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden pb-[84px] lg:pb-0">
+          {!hasMessages && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[62%] bg-[radial-gradient(ellipse_at_50%_18%,#e9e6ff_0%,#f6f5ff_42%,transparent_72%)]" />}
+          <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 px-3">
+            <button type="button" onClick={openHistory} aria-label="Open conversation history" title="Open conversation history" className="grid h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] lg:hidden">
+              <SidebarSimple size={22} />
             </button>
+            {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="hidden h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] lg:grid"><SidebarSimple size={22} /></button>}
+            <p className="min-w-0 flex-1 truncate px-2 text-[15px] font-semibold text-[#1d2030]">{hasMessages ? currentTitle : ""}</p>
+            {hasMessages && <button type="button" onClick={startNewChat} aria-label="Start a new chat" title="New chat" className={`h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] ${isConversationSidebarCollapsed ? "grid" : "grid lg:hidden"}`}><Plus size={22} /></button>}
           </header>
-          {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="absolute left-4 top-4 z-30 hidden animate-fade-in-up rounded-full border border-[#e7e5ef] bg-white p-2 text-[#777887] shadow-sm transition hover:bg-[#f7f6ff] hover:text-[#635bdf] lg:inline-flex"><CaretRight size={18} weight="bold" /></button>}
-          {messages.length > 0 && conversationTopics.length > 1 && (
-            <aside className="pointer-events-auto absolute right-2 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-end opacity-50 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
+          {hasMessages && conversationTopics.length > 1 && (
+            <aside className="pointer-events-auto absolute right-2 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-end opacity-60 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
               <div className="flex max-h-[44vh] flex-col items-end gap-2 overflow-y-auto px-1 py-2 scrollbar-none">
-                {conversationTopics.map((topic) => (
-                  <button
-                    key={topic.id}
-                    type="button"
-                    onClick={() => scrollToTopic(topic.id)}
-                    onPointerEnter={(event) => {
-                      const rect = event.currentTarget.getBoundingClientRect();
-                      setHoveredTopic({
-                        id: topic.id,
-                        label: topic.label,
-                        top: rect.top + rect.height / 2,
-                        right: window.innerWidth - rect.left + 8,
-                      });
-                    }}
-                    onPointerLeave={() => setHoveredTopic(null)}
-                    onFocus={(event) => {
-                      const rect = event.currentTarget.getBoundingClientRect();
-                      setHoveredTopic({
-                        id: topic.id,
-                        label: topic.label,
-                        top: rect.top + rect.height / 2,
-                        right: window.innerWidth - rect.left + 8,
-                      });
-                    }}
-                    onBlur={() => setHoveredTopic(null)}
-                    aria-label={`Go to topic ${topic.number}: ${topic.label}`}
-                    className="group relative flex items-center rounded-full px-1.5 py-1 transition"
-                  >
-                    <span className={`block h-1 rounded-full transition-all duration-200 ${activeTopicId === topic.id ? "w-6 bg-[#635bdf]" : "w-3 bg-[#b8b7c2] group-hover:w-5 group-hover:bg-[#817be0]"}`} />
-                  </button>
-                ))}
+                {conversationTopics.map((topic) => {
+                  const showLabel = (element: HTMLElement) => {
+                    const rect = element.getBoundingClientRect();
+                    setHoveredTopic({ id: topic.id, label: topic.label, top: rect.top + rect.height / 2, right: window.innerWidth - rect.left + 8 });
+                  };
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      onClick={() => scrollToTopic(topic.id)}
+                      onPointerEnter={(event) => showLabel(event.currentTarget)}
+                      onPointerLeave={() => setHoveredTopic(null)}
+                      onFocus={(event) => showLabel(event.currentTarget)}
+                      onBlur={() => setHoveredTopic(null)}
+                      aria-label={`Go to topic ${topic.number}: ${topic.label}`}
+                      className="group relative flex items-center rounded-full px-1.5 py-1"
+                    >
+                      <span className={`block h-1 rounded-full transition-all duration-200 ${activeTopicId === topic.id ? "w-6 bg-[#635bdf]" : "w-3 bg-[#b8b7c2] group-hover:w-5 group-hover:bg-[#817be0]"}`} />
+                    </button>
+                  );
+                })}
               </div>
             </aside>
           )}
           {hoveredTopic && typeof document !== "undefined" && createPortal(
-            <span role="tooltip" className="pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-lg bg-white/95 px-3 py-2 text-xs leading-5 text-[#555664] shadow-[0_8px_24px_rgba(39,41,54,0.14)] ring-1 ring-[#e5e4eb]/80 backdrop-blur-sm" style={{ top: hoveredTopic.top, right: hoveredTopic.right }}>
+            <span role="tooltip" className="pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-lg bg-white px-3 py-2 text-[13px] text-[#1d2030] shadow-[0_8px_24px_rgba(39,41,54,0.14)] ring-1 ring-[#e5e4eb]" style={{ top: hoveredTopic.top, right: hoveredTopic.right }}>
               {hoveredTopic.label}
             </span>,
             document.body,
           )}
-          
-          {messages.length === 0 ? (
-            /* --- LANDING PROMPT VIEW --- */
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-start px-5 pt-24 text-center sm:px-6 sm:pt-28">
-              <InteractiveLiquidOrb size={84} />
-              <p className="mt-6 text-sm text-[#777581]">Hi, there</p>
-              <h1 className="mt-3 max-w-[330px] text-[30px] font-semibold leading-[1.12] tracking-[-0.04em] sm:max-w-none sm:text-[46px] sm:tracking-[-0.06em]" style={{ color: "#1d2030" }}>
-                Tell Proxima what you need,<br /><span style={{ color: "#635bdf" }}>and we’ll handle the rest.</span>
-              </h1>
-              <div className="mt-10 grid w-full max-w-[760px] gap-4 md:grid-cols-3">
-                <button type="button" onClick={() => setInputValue("I need a safe place to say what I have been holding in")} className="group min-h-[142px] rounded-[24px] border bg-[#272936] p-5 text-left text-white shadow-sm transition-[background-color,border-color] duration-200 ease-out hover:bg-[#303142]" style={{ borderColor: "#272936" }}>
-                  <p className="text-base font-medium">I need a safe place to say this</p>
-                  <p className="mt-5 max-w-[240px] text-xs leading-5 text-[#d5d5df]">Start with the part you have not been able to say out loud.</p>
-                </button>
-                {[
-                  ["Help me understand what I’m feeling", "Sort through the feeling without needing the perfect words."],
-                  ["Help me choose a gentle next step", "Turn what is on your mind into one manageable next move."],
-                ].map(([title, description]) => (
-                  <button type="button" key={title} onClick={() => setInputValue(title)} className="group min-h-[142px] rounded-[24px] border bg-white p-5 text-left shadow-sm transition-[background-color,border-color] duration-200 ease-out hover:border-[#c7c1ff] hover:bg-[#fdfdff]" style={{ borderColor: "#e8e7ee" }}>
-                    <p className="text-base font-medium leading-6" style={{ color: "#1d2030" }}>{title}</p>
-                    <p className="mt-5 text-xs leading-5 text-[#9998a5]">{description}</p>
+
+          {!hasMessages ? (
+            /* --- NEW CHAT --- */
+            <div className="scrollbar-thin relative z-10 min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto flex min-h-full w-full max-w-[776px] flex-col items-center justify-center px-4 pb-6 text-center sm:px-6 lg:pb-10">
+                <ProximaOrb size={124} state={inputValue.trim() ? "listening" : "composing"} />
+                <h1 className="mb-6 mt-4 text-balance text-[30px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#1d2030] sm:text-[42px]">
+                  {getGreeting()}{firstName ? `, ${firstName}` : ""}
+                  <span className="block text-[#635bdf]">What’s on your mind?</span>
+                </h1>
+                {composer}
+                {safetyNotice}
+                <div className="mt-5 grid w-full gap-2.5 text-left md:grid-cols-3 md:gap-3">
+                  {STARTERS.map(({ icon: Icon, title, text }) => (
+                    <button type="button" key={title} onClick={() => fillComposer(text)} className="flex items-center gap-3 rounded-[20px] border border-[#e4e1f5] bg-white p-3.5 text-left transition-colors hover:border-[#a9a3f0] hover:bg-[#faf9ff]">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#efedfe] text-[#635bdf]"><Icon size={21} weight="duotone" /></span>
+                      <span className="text-[15px] font-semibold leading-snug text-[#1d2030]">{title}</span>
+                    </button>
+                  ))}
+                </div>
+                {latestChat && (
+                  <button type="button" onClick={() => handleLoadChat(latestChat.id)} className="mt-5 flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-[15px] text-[#5d5f72] transition-colors hover:bg-[#f3f2fe] hover:text-[#5148cf]">
+                    <span className="shrink-0">Continue last chat:</span>
+                    <span className="truncate font-semibold text-[#5148cf]">{latestChat.title}</span>
+                    <ArrowRight size={16} weight="bold" className="shrink-0 text-[#5148cf]" />
                   </button>
-                ))}
+                )}
               </div>
             </div>
           ) : (
-            /* --- ACTIVE CHAT MESSAGE HISTORY --- */
-            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-4 sm:px-8">
-              <div ref={messagesScrollRef} className={`flex-1 overflow-y-auto px-1 pb-8 scrollbar-none ${isConversationSidebarCollapsed ? "space-y-10 pt-20 sm:pt-16" : "space-y-8 pt-20 sm:pt-10"}`}>
-              {messages.filter((msg) => !(isTyping && msg.sender === "bot" && !msg.text.trim())).map((msg) => (
-                <div
-                  key={msg.id}
-                  ref={(node) => { messageRefs.current[msg.id] = node; }}
-                  className={`mx-auto flex w-full items-start gap-4 px-2 animate-fade-slide-up group ${isConversationSidebarCollapsed ? "max-w-[1120px]" : "max-w-[1440px]"} ${
-                    msg.sender === "user" ? "justify-end" : "justify-start"
-                  }`}
-                >
-                  {/* Bot Avatar */}
-                  {msg.sender === "bot" && (
-                    <div className="w-9 h-9 shrink-0 flex items-center justify-center">
-                      <InteractiveLiquidOrb size={36} />
-                    </div>
-                  )}
- 
-                  {/* Message Bubble Container */}
-                  <div className={`flex flex-col gap-1.5 text-left ${msg.sender === "user" ? (isConversationSidebarCollapsed ? "max-w-[92%] items-end sm:max-w-[760px]" : "max-w-[92%] items-end sm:max-w-[78%] lg:max-w-[68%]") : (isConversationSidebarCollapsed ? "max-w-[92%] items-start sm:max-w-[860px]" : "max-w-[92%] items-start sm:max-w-[82%] lg:max-w-[72%]")}`}>
-                    <div
-                      className={`break-words rounded-3xl px-4 py-3 sm:px-5 sm:py-3.5 ${isConversationSidebarCollapsed ? "text-[15px] leading-[1.7] sm:text-[17px]" : "text-[15px] leading-[1.65] sm:text-base"} ${
-                        msg.sender === "user"
-                          ? "bg-[#6366F1] text-white rounded-tr-none shadow-lg shadow-indigo-500/10 border border-indigo-400/20 dark:border-indigo-800/35"
-                          : isDarkMode
-                            ? "bg-stone-900/50 text-stone-200 border border-white/10 shadow-lg shadow-black/10 rounded-tl-none"
-                            : "bg-white/85 text-[#20202a] border border-[#ecebfa] shadow-[0_10px_30px_rgba(99,91,223,0.08)] rounded-tl-none"
-                      }`}
-                    >
-                      {msg.sender === "bot" && msg.memorySaved && (
-                        <div role="status" className="mb-4 flex items-center gap-2 text-base text-[#8f8f96]">
-                          <BookOpen size={21} weight="regular" />
+            <>
+            {/* --- CONVERSATION --- */}
+            <div ref={messagesScrollRef} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto w-full max-w-[776px] px-4 pb-8 pt-2 sm:px-6">
+              {shownMessages.map((msg) => (
+                <div key={msg.id} ref={(node) => { messageRefs.current[msg.id] = node; }} className={`flex w-full flex-col py-4 text-left animate-fade-slide-up ${msg.sender === "user" ? "items-end" : "items-start"}`}>
+                  {msg.sender === "user" ? (
+                    <>
+                      <div className="max-w-[88%] break-words rounded-[22px] rounded-br-md bg-[#635bdf] px-[18px] py-3 text-[17px] leading-[1.6] text-white sm:max-w-[80%]">
+                        {msg.replyToText && (
+                          <div className="mb-2 border-l-2 border-white/60 pl-3 text-sm text-white/90">
+                            <span className="block font-semibold">Replying to {msg.replyToSender === "bot" ? "Proxima" : "You"}</span>
+                            <span className="line-clamp-1">{msg.replyToText}</span>
+                          </div>
+                        )}
+                        {renderFormattedText(msg.text)}
+                      </div>
+                      <span className="mt-1.5 px-1 text-[13px] text-[#5d5f72]">{msg.timestamp}</span>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mb-1.5 flex items-center gap-2.5 text-[15px] font-semibold text-[#1d2030]">
+                        <ProximaOrb size={34} state="composing" paused={msg.id !== lastBotMessageId || isTyping} />
+                        Proxima
+                      </div>
+                      {msg.memorySaved && (
+                        <div role="status" className="mb-2 flex items-center gap-2 text-sm text-[#5d5f72]">
+                          <BookOpen size={18} />
                           <span>Memory updated</span>
                         </div>
                       )}
-                      {/* Replying to preview quote inside user bubble */}
-                      {msg.replyToText && (
-                        <div className="mb-2 p-2 rounded-lg bg-black/10 dark:bg-black/20 border-l-2 border-white/40 text-xs text-indigo-100 dark:text-indigo-200 max-w-full text-left">
-                          <span className="font-bold block opacity-75 mb-0.5">
-                            Replying to {msg.replyToSender === "bot" ? "Companion AI" : "You"}
-                          </span>
-                          <span className="opacity-90 line-clamp-1 truncate block max-w-full">{msg.replyToText}</span>
-                        </div>
-                      )}
-
-                      <div className="space-y-1">
-                        {renderFormattedText(msg.text)}
-                      </div>
-                      
-                      {/* Optional Interactive Action Pills (Quick Replies) */}
-                      {msg.sender === "bot" && msg.options && (
-                        <div className="flex flex-wrap gap-2 mt-4 pt-1">
+                      <div className="w-full break-words text-[17px] leading-[1.75] text-[#1d2030]">{renderFormattedText(msg.text)}</div>
+                      {msg.options && (
+                        <div className="mt-4 flex flex-wrap gap-2">
                           {msg.options.map((option) => (
-                            <button
-                              key={option}
-                              onClick={() => handleOptionClick(option)}
-                              className={`text-xs font-semibold px-4 py-2 rounded-full border transition-all duration-300 hover:scale-[1.03] active:scale-[0.98] ${
-                                isDarkMode
-                                  ? "bg-white/5 border-white/10 hover:bg-white/10 text-neutral-300 hover:text-white"
-                                  : "bg-neutral-50 border-neutral-200 hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900"
-                              }`}
-                            >
-                              {option}
-                            </button>
+                            <button key={option} type="button" onClick={() => handleOptionClick(option)} className="rounded-full border border-[#dcd9ee] px-4 py-2 text-[15px] font-medium text-[#1d2030] transition-colors hover:border-[#a9a3f0] hover:bg-[#f3f2fe]">{option}</button>
                           ))}
                         </div>
                       )}
-                    </div>
-                    {/* Timestamp */}
-                    <span className={`text-[9px] font-bold uppercase tracking-wider block px-2 ${theme.textMuted} ${msg.sender === "user" ? "text-right" : "text-left"}`}>
-                      {msg.timestamp}
-                    </span>
-                    {msg.sender === "bot" && msg.text && (
-                      <div className="flex items-center gap-1 px-1" aria-label="Rate this response">
-                        <button
-                          type="button"
-                          onClick={() => submitFeedback(msg.id, 1)}
-                          className={`p-1.5 rounded-full transition ${msg.feedback === 1 ? "text-emerald-500 bg-emerald-500/10" : "text-neutral-400 hover:text-emerald-500 hover:bg-emerald-500/10"}`}
-                          title="Helpful response"
-                          aria-label="Helpful response"
-                        >
-                          <ThumbsUp size={14} weight={msg.feedback === 1 ? "fill" : "regular"} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => submitFeedback(msg.id, -1)}
-                          className={`p-1.5 rounded-full transition ${msg.feedback === -1 ? "text-rose-500 bg-rose-500/10" : "text-neutral-400 hover:text-rose-500 hover:bg-rose-500/10"}`}
-                          title="Unhelpful response"
-                          aria-label="Unhelpful response"
-                        >
-                          <ThumbsDown size={14} weight={msg.feedback === -1 ? "fill" : "regular"} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Hover Reply Button (Bot messages only) */}
-                  {msg.sender === "bot" && (
-                    <button
-                      onClick={() => {
-                        setReplyingTo(msg);
-                        inputRef.current?.focus();
-                      }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-2 rounded-full hover:bg-neutral-200/50 dark:hover:bg-white/5 text-neutral-400 hover:text-neutral-700 dark:hover:text-stone-300 self-center"
-                      title="Reply to this message"
-                    >
-                      <ArrowBendUpLeft size={16} weight="bold" />
-                    </button>
+                      {msg.text && (
+                        <div className="-ml-2 mt-2 flex items-center text-[#5d5f72]">
+                          <button type="button" onClick={() => void copyMessage(msg)} className={actionButton} title="Copy" aria-label={copiedMessageId === msg.id ? "Copied" : "Copy message"}>{copiedMessageId === msg.id ? <Check size={18} weight="bold" className="text-[#635bdf]" /> : <Copy size={18} />}</button>
+                          <button type="button" onClick={() => submitFeedback(msg.id, 1)} className={`${actionButton} ${msg.feedback === 1 ? "text-[#635bdf]" : ""}`} title="Helpful response" aria-label="Helpful response" aria-pressed={msg.feedback === 1}><ThumbsUp size={18} weight={msg.feedback === 1 ? "fill" : "regular"} /></button>
+                          <button type="button" onClick={() => submitFeedback(msg.id, -1)} className={`${actionButton} ${msg.feedback === -1 ? "text-[#635bdf]" : ""}`} title="Unhelpful response" aria-label="Unhelpful response" aria-pressed={msg.feedback === -1}><ThumbsDown size={18} weight={msg.feedback === -1 ? "fill" : "regular"} /></button>
+                          <button type="button" onClick={() => { setReplyingTo(msg); inputRef.current?.focus(); }} className={actionButton} title="Reply to this message" aria-label="Reply to this message"><ArrowBendUpLeft size={18} /></button>
+                          <span className="pl-1.5 text-[13px]">{msg.timestamp}</span>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               ))}
 
-              {/* Bot typing simulation */}
               {isTyping && (
-                <div className={`mx-auto flex w-full items-start gap-4 px-2 animate-fade-slide-up ${isConversationSidebarCollapsed ? "max-w-[1120px]" : "max-w-[1440px]"}`}>
-                  <div className="w-9 h-9 shrink-0 flex items-center justify-center">
-                    <InteractiveLiquidOrb size={36} />
-                  </div>
-                  <div className={`flex items-center gap-3 px-5 py-3.5 rounded-3xl backdrop-blur-md ${isDarkMode ? "bg-stone-900/50 border border-white/10" : "bg-white/85 border border-[#ecebfa] shadow-[0_10px_30px_rgba(99,91,223,0.08)]"} rounded-tl-none`}>
-                    <div className="flex gap-1 items-center justify-center" aria-hidden="true">
-                      <span className="w-1.5 h-1.5 bg-[#6366F1] rounded-full animate-bounce" />
-                      <span className="w-1.5 h-1.5 bg-[#6366F1] rounded-full animate-bounce [animation-delay:0.2s]" />
-                      <span className="w-1.5 h-1.5 bg-[#6366F1] rounded-full animate-bounce [animation-delay:0.4s]" />
-                    </div>
-                    <span key={THINKING_PHRASES[thinkingPhraseIndex]} role="status" className={`text-sm ${isDarkMode ? "text-stone-300" : "text-[#777581]"} animate-fade-in-up`}>
-                      {THINKING_PHRASES[thinkingPhraseIndex]}
-                    </span>
-                  </div>
+                <div className="flex items-center gap-3 py-4 animate-fade-slide-up">
+                  <ProximaOrb size={48} state="solving" />
+                  <span key={THINKING_PHRASES[thinkingPhraseIndex]} role="status" className="text-base text-[#5d5f72] animate-fade-in-up">
+                    {THINKING_PHRASES[thinkingPhraseIndex]}
+                  </span>
                 </div>
               )}
-
+              </div>
             </div>
+            <div className="mx-auto w-full max-w-[776px] shrink-0 px-4 pb-3 pt-1 sm:px-6">
+              {composer}
+              {safetyNotice}
             </div>
+            </>
           )}
-
-          {/* Floating Pill Input Bar */}
-          <div className={`w-full shrink-0 px-4 pb-6 pt-4 sm:px-5 sm:pt-5 lg:px-8 lg:pb-8 mx-auto flex flex-col gap-2 ${isConversationSidebarCollapsed ? "max-w-[980px]" : "max-w-[900px]"}`}>
-            {/* Replying to Context Bar Preview */}
-            {replyingTo && (
-              <div className="w-full px-4 py-2.5 bg-white/60 dark:bg-stone-900/60 backdrop-blur-md rounded-2xl border border-neutral-200/30 dark:border-white/5 flex items-center justify-between text-xs animate-fade-in-up">
-                <div className="flex flex-col border-l-2 border-[#6366F1] pl-2 text-left truncate">
-                  <span className="font-bold text-[#6366F1]">Replying to Companion AI</span>
-                  <span className="text-neutral-500 dark:text-stone-400 truncate line-clamp-1 block max-w-lg">{replyingTo.text}</span>
-                </div>
-                <button 
-                  onClick={() => setReplyingTo(null)}
-                  className="p-1 rounded-full hover:bg-neutral-100 dark:hover:bg-white/5 text-neutral-400 hover:text-neutral-700 dark:hover:text-stone-300 transition shrink-0 ml-4"
-                >
-                  <X size={14} weight="bold" />
-                </button>
-              </div>
-            )}
-
-            <div className="flex w-full items-end gap-3 rounded-[34px] border bg-white px-4 py-3 shadow-[0_12px_32px_rgba(78,71,199,0.10)]" style={{ borderColor: "#e7e5ef" }}>
-              <textarea
-                ref={inputRef}
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
-                }}
-                rows={1}
-                placeholder={messages.length === 0 ? "Share what’s on your mind…" : "Reply to Proxima…"}
-                className="min-h-9 max-h-32 flex-1 resize-none bg-transparent px-1 py-2 text-base leading-6 outline-none placeholder:text-[#aaa8b6]"
-              />
-              <button type="button" onClick={() => isTyping ? handleStopMessage() : handleSendMessage()} disabled={!isTyping && !inputValue.trim()} aria-label={isTyping ? "Stop message" : "Send message"} className={`mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition-all duration-200 hover:scale-105 disabled:opacity-40 ${isTyping ? "bg-[#3d3f50]" : "bg-[#635bdf]"}`}>
-                {isTyping ? <Stop size={16} weight="fill" className="animate-pulse" /> : <PaperPlaneRight size={17} weight="fill" className="transition-transform duration-200" />}
-              </button>
-            </div>
-            <p className="px-3 text-[10px] leading-relaxed text-[#858393]">AI reviews possible signs of suicide risk in your chat. If it identifies current risk to you, your assigned counsellor may receive an alert without your message or diary. Alerts can be missed or delayed.</p>
-            {stoppedNotice && (
-              <div role="status" className="flex items-center justify-between gap-3 rounded-2xl border border-[#e7e5ef] bg-white/80 px-4 py-2.5 text-xs text-[#777887] shadow-sm animate-fade-in-up">
-                <span>{stoppedNotice}</span>
-                <button type="button" onClick={() => { setStoppedNotice(""); inputRef.current?.focus(); }} className="font-semibold text-[#635bdf] hover:underline">Try again</button>
-              </div>
-            )}
-          </div>
-
         </main>
 
         </section>
@@ -1437,21 +1408,8 @@ export default function ChatPage() {
         {(isHistoryOpen || isHistoryClosing) && (
           <div className={`lg:hidden fixed inset-0 z-50 transition-opacity duration-280 ${isHistoryClosing ? "pointer-events-none opacity-0" : "animate-backdrop-fade opacity-100"}`}>
             <button onClick={closeHistory} className="absolute inset-0 h-full w-full bg-black/30 backdrop-blur-xs" aria-label="Close conversation history" />
-            <aside id="conversation-history-mobile" className={`absolute bottom-0 left-0 top-0 flex w-84 max-w-[88vw] flex-col overflow-hidden rounded-r-[28px] bg-white shadow-[18px_0_40px_rgba(39,41,54,0.18)] transition-[transform,opacity] duration-280 ease-out ${isHistoryClosing ? "-translate-x-full opacity-0" : "animate-chat-history-in translate-x-0 opacity-100"}`} aria-label="Conversation history">
-              <div className="min-h-0 flex-1 overflow-y-auto p-4">
-                <div className="mb-2 flex justify-end">
-                  <button onClick={closeHistory} className={`rounded-md p-2 text-[#777887] transition-transform duration-200 hover:rotate-90 hover:bg-[#f7f6ff] ${isHistoryClosing ? "rotate-90" : ""}`} aria-label="Close conversation history">
-                    <X size={17} weight="bold" />
-                  </button>
-                </div>
-                {promptDockHistory}
-              </div>
-              <div className="shrink-0 border-t border-[#eeeef4] bg-white px-4 py-3">
-                <button type="button" onClick={handleChatLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-600">
-                  <SignOut size={19} weight="duotone" />
-                  Logout
-                </button>
-              </div>
+            <aside id="conversation-history-mobile" className={`absolute bottom-0 left-0 top-0 flex w-80 max-w-[88vw] flex-col overflow-hidden rounded-r-[24px] bg-[#f7f7fb] shadow-[18px_0_40px_rgba(39,41,54,0.18)] transition-[transform,opacity] duration-280 ease-out ${isHistoryClosing ? "-translate-x-full opacity-0" : "animate-chat-history-in translate-x-0 opacity-100"}`} aria-label="Conversation history">
+              {chatSidebar}
             </aside>
           </div>
         )}
@@ -1492,7 +1450,7 @@ function parseInlineMarkdown(text: string) {
   const parts = text.split(/(\*\*.*?\*\*|\*.*?\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**")) {
-      return <strong key={idx} className="font-extrabold text-[#6366F1] dark:text-indigo-300">{part.slice(2, -2)}</strong>;
+      return <strong key={idx} className="font-bold">{part.slice(2, -2)}</strong>;
     }
     if (part.startsWith("*") && part.endsWith("*")) {
       return <em key={idx} className="italic">{part.slice(1, -1)}</em>;
@@ -1575,15 +1533,15 @@ function renderFormattedText(text: string) {
   return blocks.map((block, blockIdx) => {
     switch (block.type) {
       case "rule":
-        return <hr key={blockIdx} className="my-3 border-t border-neutral-200/20" />;
+        return <hr key={blockIdx} className="my-6 border-t border-[#e7e5ef]" />;
 
       case "heading": {
         const level = block.level || 3;
         const headingMatch = block.lines[0].match(/^(#{1,6})\s+(.*)$/);
         const content = headingMatch ? headingMatch[2] : block.lines[0];
-        const headingClass = level === 1 ? "text-xl font-black my-2 block" 
-                             : level === 2 ? "text-lg font-extrabold my-2 block"
-                             : "text-sm font-bold my-1.5 uppercase tracking-wide block";
+        const headingClass = level === 1 ? "mt-6 mb-2 block text-[21px] font-semibold leading-snug first:mt-0" 
+                             : level === 2 ? "mt-6 mb-2 block text-[19px] font-semibold leading-snug first:mt-0"
+                             : "mt-5 mb-2 block text-[17px] font-semibold leading-snug first:mt-0";
         return (
           <span key={blockIdx} className={headingClass}>
             {parseInlineMarkdown(content)}
@@ -1595,7 +1553,7 @@ function renderFormattedText(text: string) {
         const bulletMatch = block.lines[0].match(/^[\*\-\+]\s+(.*)$/);
         const content = bulletMatch ? bulletMatch[1] : block.lines[0];
         return (
-          <ul key={blockIdx} className="list-disc pl-5 my-1 text-sm sm:text-base leading-relaxed">
+          <ul key={blockIdx} className="my-2 list-disc pl-6 marker:text-[#777887]">
             <li>{parseInlineMarkdown(content)}</li>
           </ul>
         );
@@ -1605,7 +1563,7 @@ function renderFormattedText(text: string) {
         const numberMatch = block.lines[0].match(/^\d+\.\s+(.*)$/);
         const content = numberMatch ? numberMatch[1] : block.lines[0];
         return (
-          <ol key={blockIdx} start={Number.parseInt(block.lines[0], 10) || 1} className="list-decimal pl-5 my-1 text-sm sm:text-base leading-relaxed">
+          <ol key={blockIdx} start={Number.parseInt(block.lines[0], 10) || 1} className="my-2 list-decimal pl-6 marker:text-[#777887]">
             <li>{parseInlineMarkdown((numberMatch && numberMatch[1]) || content)}</li>
           </ol>
         );
@@ -1628,8 +1586,8 @@ function renderFormattedText(text: string) {
         const bodyRows = parsedRows.slice(1);
 
         return (
-          <div key={blockIdx} className="overflow-x-auto my-3 rounded-xl border border-neutral-200/20 dark:border-white/5 shadow-sm">
-            <table className="min-w-full divide-y divide-neutral-200/20 dark:divide-white/5 text-xs sm:text-sm text-left">
+          <div key={blockIdx} className="overflow-x-auto my-3 rounded-xl border border-[#e7e5ef]">
+            <table className="min-w-full divide-y divide-neutral-200/20 dark:divide-white/5 text-left text-[15px]">
               <thead className="bg-neutral-100/50 dark:bg-white/5 font-extrabold text-neutral-800 dark:text-neutral-200">
                 <tr>
                   {headers.map((h, hIdx) => (
@@ -1657,8 +1615,9 @@ function renderFormattedText(text: string) {
 
       case "paragraph":
       default:
+        if (!block.lines[0].trim()) return null;
         return (
-          <p key={blockIdx} className="mb-2 leading-relaxed text-sm sm:text-base">
+          <p key={blockIdx} className="my-3.5 first:mt-0 last:mb-0">
             {parseInlineMarkdown(block.lines[0])}
           </p>
         );

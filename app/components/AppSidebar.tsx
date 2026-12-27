@@ -20,7 +20,7 @@ import {
 import type { ThemeTokens } from "./useAppTheme";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 
-const navItems = [
+export const navItems = [
   { href: "/chat", label: "Companion AI", icon: ChatCircleDots },
   { href: "/journal", label: "Journal", icon: Notebook },
   { href: "/memories", label: "Memories", icon: ClockCounterClockwise },

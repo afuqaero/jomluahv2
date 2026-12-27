@@ -85,7 +85,8 @@ test("homepage Companion AI action stays in the card heading", () => {
 });
 
 test("mobile chat composer has a safe viewport inset", () => {
-  assert.match(chatSource, /w-full shrink-0 px-4 pb-6 pt-4 sm:px-5 sm:pt-5 lg:px-8/);
+  // Leaves room for the floating bottom navigation on phones and tablets.
+  assert.match(chatSource, /<main className="[^"]*pb-\[84px\] lg:pb-0/);
 });
 
 test("mobile conversation rows support long-press actions", () => {
