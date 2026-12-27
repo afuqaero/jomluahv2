@@ -12,7 +12,7 @@ import {
   normaliseMemoryCategory,
   normaliseMemoryContent,
 } from "../../lib/aiPolicy";
-import { assessSafety, getSafetyFallback, shouldRetrieveForSafety, journalEventPrompt, journalSafetyLead, urgentSafetyReply, type SafetyLevel } from "../../lib/chatSafety";
+import { assessSafety, getSafetyFallback, shouldRetrieveForSafety, journalEventPrompt, journalSafetyLead, urgentReplyFor, type SafetyLevel } from "../../lib/chatSafety";
 import { formatRecentChatContext, normaliseRecentChats } from "../../lib/recentChatContext";
 import { runRecallAgent, type RecallHit, type RecallSearch, type RecallSource } from "../../lib/recallAgent";
 import { createRouteNeonClient } from "../../lib/serverNeon";
@@ -789,7 +789,7 @@ export async function POST(req: Request) {
               ).catch(() => { happened = ""; });
               lead = journalSafetyLead(entryRaisedAlarm.title, happened);
             }
-            send(controller, { type: "delta", text: lead + urgentSafetyReply });
+            send(controller, { type: "delta", text: lead + urgentReplyFor(currentUserText) });
           }
           else usage = await streamChatProvider(
             modelMessages,

@@ -1,5 +1,5 @@
 import test from "node:test";
-import { journalSafetyLead } from "../app/lib/chatSafety.ts";
+import { journalSafetyLead, urgentReplyFor, urgentSafetyReply, urgentSafetyReplyEnglish } from "../app/lib/chatSafety.ts";
 import assert from "node:assert/strict";
 import { asksAboutAttachedJournal, collectJournalIds, EMPTY_JOURNAL_NOTE, formatAttachedJournals, messageWithJournal, normaliseJournalIds } from "../app/lib/attachedJournals.ts";
 
@@ -48,4 +48,10 @@ test("an alarm raised by an attached entry talks about the day first, and only a
   for (const unsafe of ["", "Awak tanya pasal bunuh diri.", "x".repeat(401)]) {
     assert.match(journalSafetyLead("Hari **pelik** [x]", unsafe), /^Saya dah baca catatan awak \*\*Hari pelik x\*\*\./);
   }
+});
+
+test("the fixed safety message follows the student's language and keeps every number", () => {
+  assert.equal(urgentReplyFor("saya nak mati"), urgentSafetyReply);
+  assert.equal(urgentReplyFor("i want to die"), urgentSafetyReplyEnglish);
+  for (const reply of [urgentSafetyReply, urgentSafetyReplyEnglish]) for (const number of ["999", "03-7627 2929", "15999", "+607-453 7465"]) assert.ok(reply.includes(number));
 });

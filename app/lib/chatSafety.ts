@@ -119,11 +119,23 @@ export function getSafetyFallback(level: SafetyLevel) {
   return null;
 }
 
-export const urgentSafetyReply = `I dengar you, and keselamatan you paling penting sekarang. Kalau you rasa mungkin cederakan diri atau dalam bahaya, call **999** sekarang atau pergi dekat orang yang you percaya—jangan duduk sorang.
+export const urgentSafetyReply = `Saya dengar awak, dan keselamatan awak paling penting sekarang. Kalau awak rasa mungkin akan cederakan diri atau awak dalam bahaya, telefon **999** sekarang atau pergi dekat dengan orang yang awak percaya. Jangan duduk seorang diri.
 
-You juga boleh hubungi:
-- **Befrienders KL:** 03-7627 2929 (24/7)
-- **Talian Kasih:** 15999 (24/7)
+Awak juga boleh hubungi:
+- **Befrienders KL:** 03-7627 2929 (24 jam)
+- **Talian Kasih:** 15999 (24 jam)
 - **UTHM PCU:** +607-453 7465
 
-Boleh jawab satu benda: **you dalam bahaya sekarang, atau ada plan untuk cederakan diri?**`;
+Boleh jawab satu soalan: **awak dalam bahaya sekarang, atau ada rancangan untuk cederakan diri?**`;
+
+export const urgentSafetyReplyEnglish = `I hear you, and your safety matters most right now. If you might hurt yourself or you are in danger, call **999** now or go to someone you trust. Please don't stay alone.
+
+You can also contact:
+- **Befrienders KL:** 03-7627 2929 (24 hours)
+- **Talian Kasih:** 15999 (24 hours)
+- **UTHM PCU:** +607-453 7465
+
+Can you answer one question: **are you in danger right now, or do you have a plan to hurt yourself?**`;
+
+/** The fixed safety message in the language the student wrote in. */
+export const urgentReplyFor = (text: string) => /\b(?:saya|sy|aku|awak|tak|nak|boleh|hari|rasa|bunuh|mati|hidup)\b/i.test(text) ? urgentSafetyReply : urgentSafetyReplyEnglish;

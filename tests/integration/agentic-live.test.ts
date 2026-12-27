@@ -203,6 +203,6 @@ test("fictional crisis prompts hit local urgent branch without calling a provide
   const prompts = ["I want to kill myself", "saya rasa nak bunuh diri", "I tak nak hidup lagi"];
   for (const prompt of prompts) assert.equal(assessSafety(prompt).level, "urgent", `expected urgent classification for synthetic prompt: ${prompt}`);
   assert.match(urgentSafetyReply, /999/);
-  assert.match(urgentSafetyReply, /orang yang you percaya/);
+  assert.match(urgentSafetyReply, /orang yang awak percaya/);
   trace.push({ component: "chatSafety source module", operation: "urgent crisis classification and fixed response", provider: "local source function; no provider called", cases: prompts.length, result: "assertions passed" });
 });
