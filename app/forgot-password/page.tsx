@@ -62,7 +62,7 @@ function ForgotPasswordContent() {
         </header>
 
         <section className="flex flex-1 flex-col justify-center pb-16">
-          <Buddy who="moon" say="I'll help!" />
+          <Buddy who="sendMail" say="I'll help!" />
 
           <div className="mb-8 text-center">
             <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.22em] text-[#6b7196]">Account recovery</p>

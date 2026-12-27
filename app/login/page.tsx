@@ -295,7 +295,7 @@ function LoginPageContent() {
         </header>
 
         <div className="flex-1 flex flex-col justify-center w-full mb-8 animate-fade-slide-up">
-           <Buddy who="cloud" say="Welcome back!" />
+           <Buddy who="welcomeDoor" say="Welcome back!" />
 
           <div className="text-center text-xl font-bold text-[#1e1b4b] mb-8 leading-relaxed max-w-[360px] mx-auto">
             Welcome back! Enter your email and password to sign in.

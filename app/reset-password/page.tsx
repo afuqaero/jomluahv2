@@ -67,7 +67,7 @@ function ResetPasswordContent() {
         </header>
 
         <section className="flex flex-1 flex-col justify-center pb-16">
-          <Buddy who={complete ? "cheer" : "moon"} say={complete ? "All done!" : "New password!"} />
+          <Buddy who={complete ? "checkLock" : "holdKey"} say={complete ? "All done!" : "New password!"} />
           <div className="mb-8 text-center">
             <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.22em] text-[#6b7196]">Account recovery</p>
             <h1 className="text-3xl font-extrabold tracking-tight">{complete ? "Password updated" : "Create a new password"}</h1>

@@ -249,7 +249,7 @@ export default function RegisterPage() {
           </header>
 
           <div key={step} className="text-center flex-1 flex flex-col justify-center mb-8 animate-slide-step">
-            <Buddy who={(["wave", "sprout", "drop", "moon", "heart"] as const)[step - 1]} say={["What's your name?", "Student ID, please!", "I'll send it here!", "Lock it up!", "One more time!"][step - 1]} />
+            <Buddy who={(["nameTag", "studentCard", "sendMail", "holdKey", "checkLock"] as const)[step - 1]} say={["What's your name?", "Student ID, please!", "I'll send it here!", "Lock it up!", "One more time!"][step - 1]} />
             
             <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-[#1e1b4b] mb-8 max-w-[380px] mx-auto text-center">
               {step === 1 && "So nice to meet you! What do your friends call you?"}
