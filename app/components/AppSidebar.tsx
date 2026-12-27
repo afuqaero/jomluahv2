@@ -50,17 +50,17 @@ export function useSidebarCollapsed() {
   return [collapsed, toggle] as const;
 }
 
-export const sideRow = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium text-[#1d2030] transition-colors hover:bg-[#ecebf5]";
+export const sideRow = "flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 lg:py-[7px] text-left text-[15px] font-medium text-[#1d2030] transition-colors hover:bg-[#ecebf5]";
 
 /** The labelled tabs at the top of the sidebar, the same on every page. */
 export function SidebarTabs() {
   const pathname = usePathname();
   return (
-    <nav className="hidden space-y-0.5 lg:block" aria-label="Main navigation">
+    <nav className="hidden space-y-px lg:block" aria-label="Main navigation">
       {navItems.map(({ href, label, icon: Icon }) => {
         const active = pathname === href;
         return (
-          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${sideRow} ${active ? "bg-[#e8e6fd] font-semibold hover:bg-[#e8e6fd]" : ""}`}>
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${sideRow} ${active ? "bg-[#e8e6fd] font-semibold !text-[#5148cf] hover:bg-[#e8e6fd]" : ""}`}>
             <Icon size={21} weight="duotone" className={active ? "text-[#635bdf]" : "text-[#5d5f72]"} />
             {label}
           </Link>
@@ -155,13 +155,13 @@ export default function AppSidebar({
     <>
       {/* Wide screens: the same labelled tabs as Companion AI. */}
       {!hideHomeLogo && !collapsed && (
-        <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col self-start overflow-y-auto bg-[#f7f7fb] px-3 pb-3 pt-4 xl:flex">
-          <div className="flex items-center justify-between pb-3 pl-3">
-            <p className="text-lg font-bold tracking-tight text-[#1d2030]">JomLuah</p>
+        <aside className="sticky top-0 hidden h-screen w-[280px] shrink-0 flex-col self-start overflow-y-auto bg-[#f7f7fb] px-2 pb-2 pt-2 xl:flex">
+          <div className="flex items-center justify-between pb-1.5 pl-3">
+            <p className="text-lg font-bold tracking-tight text-[#5148cf]">JomLuah</p>
             <button type="button" onClick={toggleCollapsed} aria-label="Collapse sidebar" title="Collapse sidebar" className="grid h-10 w-10 place-items-center rounded-xl text-[#5d5f72] transition-colors hover:bg-[#ecebf5] hover:text-[#635bdf]"><SidebarSimple size={21} /></button>
           </div>
           <SidebarTabs />
-          <div className="mt-auto border-t border-[#e4e2ee] pt-2">
+          <div className="mt-auto border-t border-[#e4e2ee] pt-1.5">
             <button type="button" onClick={startGuide} className={sideRow}><Star size={21} className="text-[#5d5f72]" /> Take the tour</button>
             <button type="button" onClick={() => setPersonalising(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
             <button type="button" onClick={logout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>

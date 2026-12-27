@@ -1268,7 +1268,7 @@ export default function ChatPage() {
     const isPinned = pinnedChatIds.includes(chat.id);
     const isCurrent = currentSessionId === chat.id;
     return (
-      <div key={chat.id} className={`group flex w-full items-center rounded-xl ${isCurrent ? "bg-[#e8e6fd]" : "hover:bg-[#ecebf5]"}`}>
+      <div key={chat.id} className={`group flex w-full items-center rounded-[10px] ${isCurrent ? "bg-[#e8e6fd]" : "hover:bg-[#ecebf5]"}`}>
         {editingChatId === chat.id ? (
           <>
             <input autoFocus value={editingChatTitle} onChange={(event) => setEditingChatTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRenameChat(chat.id); if (event.key === "Escape") cancelRenameChat(); }} className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-[15px] text-[#1d2030] outline-none" aria-label="Conversation title" />
@@ -1277,11 +1277,11 @@ export default function ChatPage() {
           </>
         ) : (
           <>
-            <button type="button" onClick={() => handleChatRowClick(chat)} onPointerDown={() => startChatLongPress(chat)} onPointerUp={clearChatLongPress} onPointerCancel={clearChatLongPress} onContextMenu={(event) => event.preventDefault()} aria-current={isCurrent ? "true" : undefined} className={`min-w-0 flex-1 touch-pan-y select-none truncate px-3 py-2.5 text-left text-[15px] text-[#1d2030] ${isCurrent ? "font-semibold" : ""}`}>{chat.title}</button>
+            <button type="button" onClick={() => handleChatRowClick(chat)} onPointerDown={() => startChatLongPress(chat)} onPointerUp={clearChatLongPress} onPointerCancel={clearChatLongPress} onContextMenu={(event) => event.preventDefault()} aria-current={isCurrent ? "true" : undefined} className={`min-w-0 flex-1 touch-pan-y select-none truncate px-3 py-2.5 text-left text-[15px] lg:py-[7px] ${isCurrent ? "font-semibold text-[#5148cf]" : "text-[#1d2030]"}`}>{chat.title}</button>
             <div className="hidden shrink-0 items-center pr-1 lg:group-focus-within:flex lg:group-hover:flex">
-              <button type="button" onClick={() => togglePinChat(chat.id)} aria-label={`${isPinned ? "Unpin" : "Pin"} ${chat.title}`} title={isPinned ? "Unpin conversation" : "Pin conversation"} className="grid h-9 w-7 place-items-center text-[#5d5f72] hover:text-[#635bdf]"><PushPin size={16} weight={isPinned ? "fill" : "regular"} /></button>
-              <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} title="Rename conversation" className="grid h-9 w-7 place-items-center text-[#5d5f72] hover:text-[#635bdf]"><PencilSimple size={16} /></button>
-              <button type="button" onClick={async () => { if (window.confirm(`Delete chat "${chat.title}"?`)) await handleDeleteChat(chat.id); }} aria-label={`Delete ${chat.title}`} title="Delete conversation" className="grid h-9 w-7 place-items-center text-[#5d5f72] hover:text-rose-600"><Trash size={16} /></button>
+              <button type="button" onClick={() => togglePinChat(chat.id)} aria-label={`${isPinned ? "Unpin" : "Pin"} ${chat.title}`} title={isPinned ? "Unpin conversation" : "Pin conversation"} className="grid h-8 w-7 place-items-center text-[#5d5f72] hover:text-[#635bdf]"><PushPin size={16} weight={isPinned ? "fill" : "regular"} /></button>
+              <button type="button" onClick={() => startRenameChat(chat)} aria-label={`Rename ${chat.title}`} title="Rename conversation" className="grid h-8 w-7 place-items-center text-[#5d5f72] hover:text-[#635bdf]"><PencilSimple size={16} /></button>
+              <button type="button" onClick={async () => { if (window.confirm(`Delete chat "${chat.title}"?`)) await handleDeleteChat(chat.id); }} aria-label={`Delete ${chat.title}`} title="Delete conversation" className="grid h-8 w-7 place-items-center text-[#5d5f72] hover:text-rose-600"><Trash size={16} /></button>
             </div>
           </>
         )}
@@ -1297,28 +1297,28 @@ export default function ChatPage() {
   const otherChats = visibleChats.filter((chat) => !pinnedChatIds.includes(chat.id));
 
   const chatSidebar = (
-    <div className="flex h-full min-h-0 flex-col px-3 pb-3 pt-4">
-      <div className="flex items-center justify-between pb-3 pl-3">
-        <p className="text-lg font-bold tracking-tight text-[#1d2030]">JomLuah</p>
+    <div className="flex h-full min-h-0 flex-col px-2 pb-2 pt-2">
+      <div className="flex items-center justify-between pb-1.5 pl-3">
+        <p className="text-lg font-bold tracking-tight text-[#5148cf]">JomLuah</p>
         <button type="button" onClick={toggleConversationSidebar} aria-label="Collapse conversation sidebar" title="Collapse conversation sidebar" className="hidden h-10 w-10 place-items-center rounded-xl text-[#5d5f72] transition-colors hover:bg-[#ecebf5] hover:text-[#635bdf] lg:grid"><SidebarSimple size={21} /></button>
         <button type="button" onClick={closeHistory} aria-label="Close conversation history" className="grid h-10 w-10 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#ecebf5] lg:hidden"><X size={19} weight="bold" /></button>
       </div>
       <SidebarTabs />
-      <button type="button" data-guide="new-chat" onClick={startNewChat} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#635bdf] py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] lg:mt-4">
+      <button type="button" data-guide="new-chat" onClick={startNewChat} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#635bdf] py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] lg:mt-2 lg:py-2">
         <Plus size={18} weight="bold" /> New chat
       </button>
-      <label className="mt-2 flex items-center gap-3 rounded-xl px-3 text-[#5d5f72] focus-within:ring-2 focus-within:ring-[#635bdf]">
+      <label className="mt-1 flex items-center gap-3 rounded-xl px-3 text-[#5d5f72] focus-within:ring-2 focus-within:ring-[#635bdf]">
         <MagnifyingGlass size={20} aria-hidden="true" />
-        <input value={conversationSearch} onChange={(event) => setConversationSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setConversationSearch(""); }} placeholder="Search conversations" aria-label="Search conversations" className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-[#1d2030] outline-none placeholder:text-[#5d5f72] lg:text-[15px]" />
+        <input value={conversationSearch} onChange={(event) => setConversationSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setConversationSearch(""); }} placeholder="Search conversations" aria-label="Search conversations" className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-[#1d2030] outline-none placeholder:text-[#5d5f72] lg:py-[7px] lg:text-[15px]" />
       </label>
-      <div data-chat-list className="scrollbar-thin -mx-3 mt-1 min-h-0 flex-1 overflow-y-auto px-3">
+      <div data-chat-list className="scrollbar-thin -mx-2 mt-1 min-h-0 flex-1 overflow-y-auto px-2">
         {pinnedChats.length > 0 && <>
-          <h2 className="px-3 pb-1.5 pt-4 text-[13px] font-semibold text-[#5d5f72]">Pinned</h2>
-          <div className="space-y-0.5">{pinnedChats.map(renderChatRow)}</div>
+          <h2 className="px-3 pb-1 pt-3 text-[13px] font-semibold text-[#5d5f72]">Pinned</h2>
+          <div className="space-y-px">{pinnedChats.map(renderChatRow)}</div>
         </>}
         {otherChats.length > 0 && <>
-          <h2 className="px-3 pb-1.5 pt-4 text-[13px] font-semibold text-[#5d5f72]">Recent</h2>
-          <div className="space-y-0.5">{otherChats.map(renderChatRow)}</div>
+          <h2 className="px-3 pb-1 pt-3 text-[13px] font-semibold text-[#5d5f72]">Recent</h2>
+          <div className="space-y-px">{otherChats.map(renderChatRow)}</div>
         </>}
         {chatHistoryError ? (
           <p role="alert" className="px-3 py-4 text-sm leading-relaxed text-rose-600">{chatHistoryError}</p>
@@ -1326,7 +1326,7 @@ export default function ChatPage() {
           <p className="px-3 py-4 text-sm leading-relaxed text-[#5d5f72]">{searchTerm ? "No matching conversations" : "Your conversations will appear here."}</p>
         )}
       </div>
-      <div className="mt-2 border-t border-[#e4e2ee] pt-2">
+      <div className="mt-1 border-t border-[#e4e2ee] pt-1.5">
         <button type="button" onClick={() => { if (isHistoryOpen) closeHistory(); startGuide(); }} className={sideRow}><Star size={21} className="text-[#5d5f72]" /> Take the tour</button>
         <button type="button" onClick={() => setIsPersonalizationOpen(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
         <button type="button" onClick={handleChatLogout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
@@ -1358,7 +1358,7 @@ export default function ChatPage() {
             rows={1}
             aria-label="Message Proxima"
             placeholder={attachedJournal ? "Add something, or just send it…" : hasMessages ? "Reply to Proxima…" : "Share what’s on your mind…"}
-            className={`scrollbar-thin max-h-48 min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-left text-[17px] leading-7 text-[#1d2030] outline-none placeholder:text-[#6f7183] ${hasMessages ? "min-h-11" : "min-h-[72px]"}`}
+            className={`scrollbar-thin max-h-48 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-left text-[16px] leading-6 text-[#1d2030] outline-none placeholder:text-[#6f7183] ${hasMessages ? "min-h-11" : "min-h-[72px]"}`}
           />
           <JournalButton onClick={() => setIsJournalPickerOpen(true)} disabled={!chatUserId} />
           <button type="button" onClick={() => isTyping ? handleStopMessage() : handleSendMessage()} disabled={!isTyping && !inputValue.trim() && !attachedJournal} aria-label={isTyping ? "Stop message" : "Send message"} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-colors hover:bg-[#524ac9] disabled:bg-[#ebe9f8] disabled:text-[#8c88b8]">
@@ -1387,7 +1387,7 @@ export default function ChatPage() {
   );
 
   const safetyNotice = (
-    <p className="mx-auto max-w-[680px] pt-2.5 text-center text-xs leading-[1.5] text-[#5d5f72]">AI reviews possible signs of suicide risk in your chat. If it identifies current risk to you, your assigned counsellor may receive an alert without your message or diary. Alerts can be missed or delayed.</p>
+    <p className="mx-auto max-w-[680px] pt-1.5 text-center text-xs leading-[1.4] text-[#5d5f72]">AI reviews possible signs of suicide risk in your chat. If it identifies current risk to you, your assigned counsellor may receive an alert without your message or diary. Alerts can be missed or delayed.</p>
   );
 
   if (!isAuthReady) {
@@ -1407,7 +1407,7 @@ export default function ChatPage() {
   const savedToJournal = Boolean(lastUserMessageId) && lastUserMessageId === journalSavedAfter;
   const currentTitle = recentChats.find((chat) => chat.id === currentSessionId)?.title;
   const latestChat = [...recentChats].sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime())[0];
-  const actionButton = "grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f3f2fe] hover:text-[#635bdf]";
+  const actionButton = "grid h-9 w-8 place-items-center rounded-lg transition-colors hover:bg-[#f3f2fe] hover:text-[#635bdf]";
 
   return (
     <div className="h-dvh overflow-clip bg-white font-sans antialiased">
@@ -1425,12 +1425,12 @@ export default function ChatPage() {
         <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         <main className="relative z-10 mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden pb-[84px] lg:pb-0">
           {!hasMessages && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[62%] bg-[radial-gradient(ellipse_at_50%_18%,#e9e6ff_0%,#f6f5ff_42%,transparent_72%)]" />}
-          <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 px-3">
+          <header className={`relative z-20 flex h-12 shrink-0 items-center gap-2 px-3 ${hasMessages ? "border-b border-[#eeecf7]" : ""}`}>
             <button type="button" onClick={openHistory} aria-label="Open conversation history" title="Open conversation history" className="grid h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] lg:hidden">
               <SidebarSimple size={22} />
             </button>
             {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="hidden h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] lg:grid"><SidebarSimple size={22} /></button>}
-            <p className="min-w-0 flex-1 truncate px-2 text-[15px] font-semibold text-[#1d2030]">{hasMessages ? currentTitle : ""}</p>
+            <p className="min-w-0 flex-1 truncate px-2 text-[15px] font-semibold text-[#5148cf]">{hasMessages ? currentTitle : ""}</p>
             {lastUserMessageId && (
               <button type="button" onClick={() => void draftJournalFromChat()} disabled={isTyping || savedToJournal || journalOffer?.status === "drafting" || journalOffer?.status === "ready"} aria-label={savedToJournal ? "Saved to journal" : "Save to journal"} title={savedToJournal ? "Saved to journal" : "Save this chat to your journal"} className="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-[#5148cf] transition-colors hover:bg-[#f3f2fe] disabled:text-[#74768a] disabled:hover:bg-transparent">
                 {savedToJournal ? <Check size={20} weight="bold" /> : <BookBookmark size={21} weight="duotone" />}
@@ -1478,7 +1478,7 @@ export default function ChatPage() {
             <div className="scrollbar-thin relative z-10 min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto flex min-h-full w-full max-w-[776px] flex-col items-center justify-center px-4 pb-6 text-center sm:px-6 lg:pb-10">
                 <ProximaOrb size={124} state={inputValue.trim() ? "listening" : "composing"} />
-                <h1 className="mb-6 mt-4 text-balance text-[30px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#1d2030] sm:text-[42px]">
+                <h1 className="mb-5 mt-3 text-balance text-[30px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#3c3489] sm:text-[42px]">
                   {getGreeting()}{firstName ? `, ${firstName}` : ""}
                   <span className="block text-[#635bdf]">What’s on your mind?</span>
                 </h1>
@@ -1488,7 +1488,7 @@ export default function ChatPage() {
                   {STARTERS.map(({ icon: Icon, title, text }) => (
                     <button type="button" key={title} onClick={() => fillComposer(text)} className="flex items-center gap-3 rounded-[20px] border border-[#e4e1f5] bg-white p-3.5 text-left transition-colors hover:border-[#a9a3f0] hover:bg-[#faf9ff]">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#efedfe] text-[#635bdf]"><Icon size={21} weight="duotone" /></span>
-                      <span className="text-[15px] font-semibold leading-snug text-[#1d2030]">{title}</span>
+                      <span className="text-[15px] font-semibold leading-snug text-[#3c3489]">{title}</span>
                     </button>
                   ))}
                 </div>
@@ -1505,13 +1505,13 @@ export default function ChatPage() {
             <>
             {/* --- CONVERSATION --- */}
             <div ref={messagesScrollRef} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto w-full max-w-[776px] px-4 pb-8 pt-2 sm:px-6">
+              <div className="mx-auto w-full max-w-[800px] px-4 pb-6 pt-2 sm:px-6">
               {shownMessages.map((msg) => (
-                <div key={msg.id} ref={(node) => { messageRefs.current[msg.id] = node; }} className={`flex w-full flex-col py-4 text-left animate-fade-slide-up ${msg.sender === "user" ? "items-end" : "items-start"}`}>
+                <div key={msg.id} ref={(node) => { messageRefs.current[msg.id] = node; }} className={`flex w-full flex-col py-2 text-left animate-fade-slide-up ${msg.sender === "user" ? "items-end" : "items-start"}`}>
                   {msg.sender === "user" ? (
                     <>
                       {msg.journal && <div className="mb-1.5 w-[340px] max-w-[88%]"><JournalCard journal={msg.journal} /></div>}
-                      <div className="max-w-[88%] break-words rounded-[22px] rounded-br-md bg-[#635bdf] px-[18px] py-3 text-[17px] leading-[1.6] text-white sm:max-w-[80%]">
+                      <div className="max-w-[88%] break-words rounded-[20px] rounded-br-md bg-[#635bdf] px-4 py-2 text-[16px] leading-[1.5] text-white sm:max-w-[80%]">
                         {msg.replyToText && (
                           <div className="mb-2 border-l-2 border-white/60 pl-3 text-sm text-white/90">
                             <span className="block font-semibold">Replying to {msg.replyToSender === "bot" ? "Proxima" : "You"}</span>
@@ -1520,7 +1520,7 @@ export default function ChatPage() {
                         )}
                         {renderFormattedText(msg.text)}
                       </div>
-                      <span className="mt-1.5 px-1 text-[13px] text-[#5d5f72]">{msg.timestamp}</span>
+                      <span className="mt-1 px-1 text-[13px] text-[#5d5f72]">{msg.timestamp}</span>
                       {moodLog?.messageId === msg.id && (
                         <div role="status" className="mt-1.5 flex max-w-full flex-wrap items-center justify-end gap-x-2.5 gap-y-1 px-1 text-sm text-[#5d5f72]">
                           {moodLog.checkin === "saving" && <span>Saving your mood…</span>}
@@ -1538,8 +1538,8 @@ export default function ChatPage() {
                     </>
                   ) : (
                     <>
-                      <div className="mb-1.5 flex items-center gap-2.5 text-[15px] font-semibold text-[#1d2030]">
-                        <ProximaOrb size={34} state="composing" paused={msg.id !== lastBotMessageId || isTyping} />
+                      <div className="mb-1 flex items-center gap-2 text-[15px] font-semibold text-[#5148cf]">
+                        <ProximaOrb size={28} state="composing" paused={msg.id !== lastBotMessageId || isTyping} />
                         Proxima
                       </div>
                       {msg.memorySaved && (
@@ -1548,7 +1548,7 @@ export default function ChatPage() {
                           <span>Memory updated</span>
                         </div>
                       )}
-                      <div className="w-full break-words text-[17px] leading-[1.75] text-[#1d2030]">{renderFormattedText(msg.text)}</div>
+                      <div className="w-full break-words text-[16px] leading-[1.55] text-[#1d2030] [&_strong]:text-[#5148cf]">{renderFormattedText(msg.text)}</div>
                       {msg.options && (
                         <div className="mt-4 flex flex-wrap gap-2">
                           {msg.options.map((option) => (
@@ -1557,7 +1557,7 @@ export default function ChatPage() {
                         </div>
                       )}
                       {msg.text && (
-                        <div className="-ml-2 mt-2 flex items-center text-[#5d5f72]">
+                        <div className="-ml-2 mt-1 flex items-center text-[#5d5f72]">
                           <button type="button" onClick={() => void copyMessage(msg)} className={actionButton} title="Copy" aria-label={copiedMessageId === msg.id ? "Copied" : "Copy message"}>{copiedMessageId === msg.id ? <Check size={18} weight="bold" className="text-[#635bdf]" /> : <Copy size={18} />}</button>
                           <button type="button" onClick={() => submitFeedback(msg.id, 1)} className={`${actionButton} ${msg.feedback === 1 ? "text-[#635bdf]" : ""}`} title="Helpful response" aria-label="Helpful response" aria-pressed={msg.feedback === 1}><ThumbsUp size={18} weight={msg.feedback === 1 ? "fill" : "regular"} /></button>
                           <button type="button" onClick={() => submitFeedback(msg.id, -1)} className={`${actionButton} ${msg.feedback === -1 ? "text-[#635bdf]" : ""}`} title="Unhelpful response" aria-label="Unhelpful response" aria-pressed={msg.feedback === -1}><ThumbsDown size={18} weight={msg.feedback === -1 ? "fill" : "regular"} /></button>
@@ -1580,8 +1580,8 @@ export default function ChatPage() {
               )}
 
               {isTyping && (
-                <div className="flex items-center gap-3 py-4 animate-fade-slide-up">
-                  <ProximaOrb size={48} state="solving" />
+                <div className="flex items-center gap-3 py-2 animate-fade-slide-up">
+                  <ProximaOrb size={40} state="solving" />
                   <span key={THINKING_PHRASES[thinkingPhraseIndex]} role="status" className="text-base text-[#5d5f72] animate-fade-in-up">
                     {THINKING_PHRASES[thinkingPhraseIndex]}
                   </span>
@@ -1589,7 +1589,7 @@ export default function ChatPage() {
               )}
               </div>
             </div>
-            <div className="mx-auto w-full max-w-[776px] shrink-0 px-4 pb-3 pt-1 sm:px-6">
+            <div className="mx-auto w-full max-w-[848px] shrink-0 px-3 pb-2 pt-1 sm:px-4">
               {composer}
               {safetyNotice}
             </div>
@@ -1739,15 +1739,15 @@ function renderFormattedText(text: string) {
   return blocks.map((block, blockIdx) => {
     switch (block.type) {
       case "rule":
-        return <hr key={blockIdx} className="my-6 border-t border-[#e7e5ef]" />;
+        return <hr key={blockIdx} className="my-4 border-t border-[#e7e5ef]" />;
 
       case "heading": {
         const level = block.level || 3;
         const headingMatch = block.lines[0].match(/^(#{1,6})\s+(.*)$/);
         const content = headingMatch ? headingMatch[2] : block.lines[0];
-        const headingClass = level === 1 ? "mt-6 mb-2 block text-[21px] font-semibold leading-snug first:mt-0" 
-                             : level === 2 ? "mt-6 mb-2 block text-[19px] font-semibold leading-snug first:mt-0"
-                             : "mt-5 mb-2 block text-[17px] font-semibold leading-snug first:mt-0";
+        const headingClass = level === 1 ? "mt-4 mb-1.5 block text-[20px] font-semibold leading-snug text-[#5148cf] first:mt-0" 
+                             : level === 2 ? "mt-4 mb-1.5 block text-[18px] font-semibold leading-snug text-[#5148cf] first:mt-0"
+                             : "mt-3.5 mb-1 block text-[16px] font-semibold leading-snug text-[#5148cf] first:mt-0";
         return (
           <span key={blockIdx} className={headingClass}>
             {parseInlineMarkdown(content)}
@@ -1759,7 +1759,7 @@ function renderFormattedText(text: string) {
         const bulletMatch = block.lines[0].match(/^[\*\-\+]\s+(.*)$/);
         const content = bulletMatch ? bulletMatch[1] : block.lines[0];
         return (
-          <ul key={blockIdx} className="my-2 list-disc pl-6 marker:text-[#777887]">
+          <ul key={blockIdx} className="my-1 list-disc pl-6 marker:text-[#777887]">
             <li>{parseInlineMarkdown(content)}</li>
           </ul>
         );
@@ -1769,7 +1769,7 @@ function renderFormattedText(text: string) {
         const numberMatch = block.lines[0].match(/^\d+\.\s+(.*)$/);
         const content = numberMatch ? numberMatch[1] : block.lines[0];
         return (
-          <ol key={blockIdx} start={Number.parseInt(block.lines[0], 10) || 1} className="my-2 list-decimal pl-6 marker:text-[#777887]">
+          <ol key={blockIdx} start={Number.parseInt(block.lines[0], 10) || 1} className="my-1 list-decimal pl-6 marker:text-[#777887]">
             <li>{parseInlineMarkdown((numberMatch && numberMatch[1]) || content)}</li>
           </ol>
         );
@@ -1823,7 +1823,7 @@ function renderFormattedText(text: string) {
       default:
         if (!block.lines[0].trim()) return null;
         return (
-          <p key={blockIdx} className="my-3.5 first:mt-0 last:mb-0">
+          <p key={blockIdx} className="my-2.5 first:mt-0 last:mb-0">
             {parseInlineMarkdown(block.lines[0])}
           </p>
         );

@@ -67,7 +67,7 @@ function ReadyCard({ offer, onEdit, onSave, onDecline }: Props) {
 
   return (
     <section data-journal-card aria-labelledby="keep-in-journal" onChange={onEdit} className="my-3 rounded-[24px] border border-[#dcd9ee] bg-[#faf9ff] p-4 text-left animate-fade-slide-up sm:p-5">
-      <h2 id="keep-in-journal" className="text-[17px] font-semibold text-[#1d2030]">Keep this in your journal?</h2>
+      <h2 id="keep-in-journal" className="text-[16px] font-semibold text-[#5148cf]">Keep this in your journal?</h2>
       <p className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[15px] text-[#5d5f72]">
         <time dateTime={new Date(timestamp).toISOString()}>{fullDate(timestamp)}</time>
         {!changingDate && <button type="button" onClick={() => setChangingDate(true)} className="py-1 font-semibold text-[#5148cf] hover:underline">Change</button>}

@@ -45,7 +45,15 @@ export default function GuideStar({ pose, flip, lookAt }: { pose: GuidePose; fli
     <div ref={ref} aria-hidden="true" className="guide-star -ml-1 w-[104px] shrink-0 sm:w-[124px]">
       <div className={flip ? "-scale-x-100" : ""}>
         <div className={`guide-body guide-body-${pose} relative`}>
-          <Image src={`/assets/guide/star-${pose}.webp`} alt="" width={art.width} height={art.height} unoptimized priority className="h-auto w-full" />
+          {pose === "wave" ? (
+            // The hello has a real waving arm, so it is an animated picture.
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" srcSet="/assets/guide/star-wave.webp" />
+              <img src="/assets/guide/star-wave-anim.webp" alt="" width={320} height={312} className="h-auto w-full" />
+            </picture>
+          ) : (
+            <Image src={`/assets/guide/star-${pose}.webp`} alt="" width={art.width} height={art.height} unoptimized priority className="h-auto w-full" />
+          )}
           {art.eyes.length > 0 && (
             <svg viewBox={`0 0 ${art.width} ${art.height}`} className="absolute inset-0 h-full w-full">
               <g className="guide-gaze" style={{ transform: `translate(${gaze.x * 5}px, ${gaze.y * 4}px)` }}>

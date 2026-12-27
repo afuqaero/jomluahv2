@@ -49,7 +49,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const theme: ThemeTokens = {
     bg: isDarkMode ? "bg-stone-950 text-stone-200" : "bg-[#F0F2F6] text-[#4a5568]",
     card: isDarkMode ? "bg-stone-900/80 border-white/5 shadow-2xl" : "bg-white border border-neutral-200/50 shadow-lg shadow-neutral-100",
-    textHeading: isDarkMode ? "text-stone-50" : "text-[#1a202c]",
+    textHeading: isDarkMode ? "text-stone-50" : "text-[#3c3489]",
     textMuted: isDarkMode ? "text-stone-400" : "text-neutral-500",
     subtleBg: isDarkMode ? "bg-white/2 border-white/5" : "bg-neutral-50 border-neutral-150",
     sidebar: isDarkMode ? "bg-stone-900 border-white/5 text-stone-200" : "bg-white border-neutral-200 text-[#4a5568]",

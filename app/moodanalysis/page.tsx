@@ -1015,7 +1015,7 @@ export default function StudentDashboard() {
         {/* Modal & Toast */}
         <MoodEntryModal isOpen={moodModalOpen} mood={activeMoodObj} isDarkMode={isDarkMode} initialEntry={modalInitialEntry} isReadOnly={modalReadOnly} isSubmitting={isSubmitting} isEditing={editingEntryId !== null} errorMessage={saveError} onClose={() => { setMoodModalOpen(false); setEditingEntryId(null); setSelectedTimestamp(null); }} onSubmit={handleMoodSubmit} onDelete={handleDeleteEntry} />
         {savedToast && (
-          <div role="status" className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 px-5 py-3 rounded-full shadow-2xl animate-toast-in ${isDarkMode ? "bg-white text-stone-950" : "bg-[#1a202c] text-white"}`}>
+          <div role="status" className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 px-5 py-3 rounded-full shadow-2xl animate-toast-in ${isDarkMode ? "bg-white text-stone-950" : "bg-[#5148cf] text-white"}`}>
             <CheckCircle weight="fill" className="w-4 h-4 text-emerald-500" />
             <span className="text-xs font-bold">{savedToast}</span>
           </div>
@@ -1070,7 +1070,7 @@ export default function StudentDashboard() {
             <button
               type="button"
               onClick={() => handleMoodSelect(activeMood)}
-              className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1] ${isDarkMode ? "bg-white text-[#27252a] hover:bg-white/90" : "bg-[#27252a] text-white hover:bg-[#3b3940]"}`}
+              className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1] ${isDarkMode ? "bg-white text-[#27252a] hover:bg-white/90" : "bg-[#635bdf] text-white hover:bg-[#524ac9]"}`}
             >
               Write today <ArrowRight weight="bold" className="h-4 w-4" />
             </button>
@@ -1117,7 +1117,7 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            <div className="rounded-[22px] bg-[#27252a] p-6 text-white sm:p-7">
+            <div className="rounded-[22px] bg-[#5148cf] p-6 text-white sm:p-7">
               <Leaf weight="duotone" className="h-6 w-6 text-[#e8bd69]" />
               <p className="mt-12 text-xs font-semibold uppercase tracking-[0.16em] text-white/45">A small reflection</p>
               <p className="mt-3 text-2xl leading-tight tracking-[-0.04em]">
@@ -1159,7 +1159,7 @@ export default function StudentDashboard() {
           onDelete={handleDeleteEntry}
         />
         {savedToast && (
-          <div role="status" className={`fixed bottom-6 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full px-5 py-3 text-xs font-bold shadow-2xl ${isDarkMode ? "bg-white text-stone-950" : "bg-[#1a202c] text-white"}`}>
+          <div role="status" className={`fixed bottom-6 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full px-5 py-3 text-xs font-bold shadow-2xl ${isDarkMode ? "bg-white text-stone-950" : "bg-[#5148cf] text-white"}`}>
             <CheckCircle weight="fill" className="h-4 w-4 text-emerald-500" />
             <span>{savedToast}</span>
           </div>
@@ -1620,7 +1620,7 @@ export default function StudentDashboard() {
         <div
           role="status"
           className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 px-5 py-3 rounded-full shadow-2xl animate-toast-in ${
-            isDarkMode ? "bg-white text-stone-950" : "bg-[#1a202c] text-white"
+            isDarkMode ? "bg-white text-stone-950" : "bg-[#5148cf] text-white"
           }`}
         >
           <CheckCircle weight="fill" className="w-4 h-4 text-emerald-500" />
