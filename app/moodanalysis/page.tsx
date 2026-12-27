@@ -1,6 +1,7 @@
 "use client";
 
 import { syncMoodOnlyCheckin } from "../lib/syncMoodOnlyCheckin";
+import Image from "next/image";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -36,7 +37,6 @@ import {
 } from "@phosphor-icons/react";
 import JournalIllustration from "../dashboard/JournalIllustration";
 import MoodEntryModal, { type MoodEntryPayload, type ModalInitialEntry } from "../dashboard/MoodEntryModal";
-import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 import AppSidebar, { MobileBottomNav, BackgroundDecor, MobileLogoutButton } from "../components/AppSidebar";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { useAppTheme } from "../components/useAppTheme";
@@ -354,10 +354,10 @@ export default function StudentDashboard() {
   }, [recentEntries]);
 
   const moods = [
-    { name: "Happy", icon: <HappyEmoji className="w-7 h-7" />, color: "bg-gradient-to-br from-amber-300 to-orange-400" },
-    { name: "Good", icon: <GoodEmoji className="w-7 h-7" />, color: "bg-gradient-to-br from-emerald-300 to-teal-400" },
-    { name: "Okay", icon: <OkayEmoji className="w-7 h-7" />, color: "bg-gradient-to-br from-sky-300 to-cyan-400" },
-    { name: "Sad", icon: <SadEmoji className="w-7 h-7" />, color: "bg-gradient-to-br from-blue-300 to-indigo-400" },
+    { name: "Happy", icon: <Image src="/assets/moods/mood-happy.svg" alt="" width={72} height={72} className="h-auto w-auto object-contain" />, color: "bg-gradient-to-br from-amber-300 to-orange-400" },
+    { name: "Good", icon: <Image src="/assets/moods/mood-good.svg" alt="" width={72} height={72} className="h-auto w-auto object-contain" />, color: "bg-gradient-to-br from-emerald-300 to-teal-400" },
+    { name: "Okay", icon: <Image src="/assets/moods/mood-neutral.svg" alt="" width={72} height={72} className="h-auto w-auto object-contain" />, color: "bg-gradient-to-br from-sky-300 to-cyan-400" },
+    { name: "Sad", icon: <Image src="/assets/moods/mood-sad.svg" alt="" width={72} height={72} className="h-auto w-auto object-contain" />, color: "bg-gradient-to-br from-blue-300 to-indigo-400" },
   ];
 
   const malaysiaHour = now
