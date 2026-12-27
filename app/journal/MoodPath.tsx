@@ -130,7 +130,7 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
         </div>
       ) : (
         <>
-          <div className="mp-land">
+          <div data-guide="mood-line" className="mp-land">
             <ul className="mp-levels" aria-hidden="true">{LEVELS.map((mood, i) => <li key={mood} style={{ top: TOP + i * DROP - 13 }}>{mood}</li>)}</ul>
             <div className="mp-scape" ref={box} tabIndex={0} role="group" aria-label="Your month as a path. Scroll sideways to see more days.">
               <div style={{ width, height: HEIGHT }} key={month}>

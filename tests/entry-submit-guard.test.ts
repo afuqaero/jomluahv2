@@ -16,5 +16,5 @@ test("journal and mood saves guard against concurrent submissions", () => {
 
 test("mood entry actions are disabled while a save is in progress", () => {
   assert.match(modalSource, /isSubmitting\?: boolean/);
-  assert.match(modalSource, /disabled=\{isSubmitting\}/);
+  assert.match(modalSource, /disabled=\{isSubmitting \|\| needsMood\}/);
 });
