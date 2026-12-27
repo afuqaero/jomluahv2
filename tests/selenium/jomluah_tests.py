@@ -491,7 +491,9 @@ def tc306(app: App) -> str:
 
 def _new_notebook(app: App, name: str, kind: str):
     app.go("/ideaboard", settle=5)
-    app.click(app.xfind("//*[normalize-space(.)='New Notebook']", 20))
+    app.click(app.find("button[aria-label='New Notebook']", 20))
+    time.sleep(1)
+    app.click(app.button("New to-do list" if kind == "To-Do List" else "New idea notebook"))
     time.sleep(1.5)
     app.find("#folder-name").send_keys(name)
     app.click(app.button(kind, exact=True))

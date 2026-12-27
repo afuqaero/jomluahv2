@@ -46,7 +46,7 @@ const highlight = (text: string) => text.split("**").map((part, index) => index 
 // The spot a mouse would go to: the first thing to press, a little off centre
 // so the words stay readable.
 const TYPING = "input:not([type=checkbox]):not([type=file]), textarea";
-const pointerSpot = (element: HTMLElement | undefined, hand?: string): PointerSpot | null => {
+const pointerSpot = (element: HTMLElement | undefined, hand?: string, hover?: boolean): PointerSpot | null => {
   if (!element) return null;
   const typing = element.matches(TYPING) ? element : element.matches('[data-guide="composer"]') ? element.querySelector<HTMLElement>("textarea") : null;
   const press = hand ? [...element.querySelectorAll<HTMLElement>(hand)].find((item) => item.offsetWidth > 0) : element.matches("button, a") ? element : null;
@@ -55,7 +55,7 @@ const pointerSpot = (element: HTMLElement | undefined, hand?: string): PointerSp
   return {
     x: Math.round(box.left + box.width * (box.width > 110 ? 0.76 : 0.55)),
     y: Math.round(box.top + Math.min(box.height * (typing ? 0.4 : 0.6), 220)),
-    act: typing ? "type" : press ? "press" : "look",
+    act: typing ? "type" : hover && window.matchMedia("(hover: hover)").matches ? "hover" : press || hover ? "press" : "look",
   };
 };
 
@@ -115,7 +115,7 @@ export default function GuideTour() {
   const goTo = useCallback((from: number, direction: 1 | -1 = 1) => {
     const next = nextGuideStep(from, direction, (item) => {
       const here = !item.on || item.on === pathname;
-      return (direction === 1 && here && Boolean(item.path) && isDone(item, pathname)) || Boolean(item.optional && here && !firstVisible(item.target));
+      return (direction === 1 && here && Boolean(item.path) && isDone(item, pathname)) || Boolean(item.optional && here && !firstVisible(item.target) && !firstVisible(item.press));
     });
     const step = GUIDE_STEPS[next];
     const open = openDialog();
@@ -226,8 +226,15 @@ export default function GuideTour() {
   // Watch the page for the student doing what was asked.
   useEffect(() => {
     if (phase === "hidden") return;
-    const aim = (element?: HTMLElement, hand?: string) => {
-      const spot = pointerSpot(element, hand);
+    let hovered: HTMLElement | undefined;
+    const rest = (element?: HTMLElement) => {
+      if (hovered !== element) hovered?.removeAttribute("data-guide-hover");
+      hovered = element;
+      hovered?.setAttribute("data-guide-hover", "");
+    };
+    const aim = (element?: HTMLElement, hand?: string, hover?: boolean) => {
+      const spot = pointerSpot(element, hand, hover);
+      rest(spot?.act === "hover" ? element : undefined);
       if (spot) setPointer((current) => current?.x === spot.x && current.y === spot.y && current.act === spot.act ? current : spot);
       // The student's own mouse has arrived, so the drawn one steps aside.
       setHandsOn(Boolean(element?.matches(":hover")));
@@ -294,11 +301,11 @@ export default function GuideTour() {
         // For a question, the mouse goes to the box, then to the send button.
         const box = step.answered ? visible('[data-guide="composer"] textarea') as HTMLTextAreaElement | undefined : undefined;
         const send = box?.value.trim() ? visible('[aria-label="Send message"]') : undefined;
-        aim(send ?? box ?? element, step.hand);
+        aim(send ?? box ?? element, step.hand, step.hover);
       }
     };
     const timer = window.setInterval(look, 120);
-    return () => window.clearInterval(timer);
+    return () => { window.clearInterval(timer); rest(); };
   }, [phase, small, step, index, pathname, goTo, show, succeed]);
 
   // Bring what we point at into view once per step.

@@ -26,6 +26,7 @@ export const GUIDE_DIALOGS = {
   personal: '[aria-labelledby="personalization-title"]',
   diary: '[aria-labelledby="mood-modal-title"]:has(#entry-description)',
   notebook: '[aria-labelledby="folder-modal-title"]',
+  behind: ".mq-dialog[open]",
 };
 export type GuideDialog = keyof typeof GUIDE_DIALOGS;
 
@@ -57,6 +58,8 @@ export type GuideStep = {
   target?: string[];
   /** What the drawn mouse goes to inside the target, when only a part of it is for pressing. */
   hand?: string;
+  /** The drawn mouse rests on the target, and the target shows its hover look. */
+  hover?: boolean;
   /** The page this step belongs to. The guide opens it when needed. */
   on?: string;
   /** The pop-up this step explains from inside. */
@@ -84,7 +87,12 @@ const EXPAND = '[aria-label="Expand conversation sidebar"]';
 const openPersonal = [guide("personalise"), EXPAND, MENU];
 const openPicker = ['[data-guide="composer"] [aria-label="Talk about a journal entry"]'];
 const openDiary = [guide("diary-add")];
-const openNotebook = [guide("new-notebook")];
+const openNotebook = [guide("add-ideas"), guide("new-notebook")];
+const BACK = guide("all-notebooks");
+// Opens a notebook of the right kind, going back to the list first when needed.
+const openIdeas = [`${guide("folder-journal")} .ib-open`, BACK];
+const openTasks = [`${guide("folder-todo")} .ib-open`, BACK];
+const openBehind = [guide("mood-common"), guide("mood-pattern")];
 
 export const GUIDE_STEPS: GuideStep[] = [
   { id: "hello", topic: "hello", on: "/chat", pose: "wave", say: "Hai! Nama saya **Proxima**. Saya **kawan AI** awak dalam JomLuah. Saya dicipta oleh **feeqazmir** untuk pelajar UTHM yang perlukan tempat meluah." },
@@ -131,13 +139,27 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "throwback", topic: "memories", pose: "heart", on: "/memories", optional: true, target: [guide("throwback")], say: "Kadang-kadang JomLuah tunjuk satu **kenangan lama** di sini. Tekan untuk baca penuh." },
 
   { id: "analysis", topic: "analysis", pose: "chart", path: "/moodanalysis", target: tab("/moodanalysis"), say: "Nak faham **corak mood** awak? Tekan **Mood analysis**.", cheer: "Bagus! Halaman ini guna **mood dari diari awak**." },
-  { id: "week-bars", topic: "analysis", pose: "chart", on: "/moodanalysis", target: [guide("week-bars")], say: "Setiap bar ialah satu hari. **Warna dan tinggi** bar ikut mood awak. Tekan satu hari untuk **baca atau tulis diari** hari itu." },
+  { id: "week-bars", topic: "analysis", pose: "chart", on: "/moodanalysis", target: [guide("week-bars")], say: "Setiap **tabung** ialah satu hari dalam minggu ni. **Warna dan tinggi** ikut mood awak, dan yang **bergaris kuning** tu hari ini. Tekan satu hari untuk **baca atau tulis diari**." },
+  { id: "mood-period", topic: "analysis", pose: "point", on: "/moodanalysis", target: [guide("mood-period")], hand: 'button[aria-pressed="false"]', say: "Nak tengok jangka masa lain? Tekan **4 weeks** atau **12 weeks**. Semua kad akan **ikut berubah**." },
+  { id: "mood-common", topic: "analysis", pose: "chart", on: "/moodanalysis", optional: true, target: [guide("mood-common")], say: "Kad besar ini tunjuk **mood yang paling kerap**. **Tekan kad** untuk tengok diari di sebaliknya." },
+  { id: "mood-behind", topic: "analysis", pose: "read", on: "/moodanalysis", inside: "behind", press: openBehind, optional: true, target: [guide("mood-entry")], say: "Ini **diari di sebalik corak tu**. Tekan satu untuk baca balik, atau tekan **X** untuk tutup.", cheer: "Bagus! Senang nak tahu **kenapa** corak tu muncul." },
+  { id: "mood-pattern", topic: "analysis", pose: "idea", on: "/moodanalysis", optional: true, hover: true, target: [guide("mood-pattern")], say: "Kad berwarna ni tunjuk **corak**: apa yang angkat awak, hari paling ringan, apa yang terasa berat dan masa paling selesa. Perlu **sekurang-kurangnya 3 diari**, dan ini **bukan diagnosis**." },
   { id: "mood-stats", topic: "analysis", pose: "chart", on: "/moodanalysis", target: [guide("mood-stats")], say: "Di sini awak nampak **berapa hari** awak menulis, **berapa hari berturut-turut**, dan jumlah perkataan." },
 
   { id: "ideas", topic: "ideas", pose: "idea", path: "/ideaboard", target: tab("/ideaboard"), say: "Yang terakhir! Tekan **Idea Board**.", cheer: "Bagus! Ini tempat simpan **idea dan tugas**." },
-  { id: "idea-filters", topic: "ideas", pose: "idea", on: "/ideaboard", optional: true, target: [guide("idea-filters")], say: "Ada dua jenis buku: **nota** untuk idea, dan **senarai tugas** untuk kerja yang perlu dibuat." },
-  { id: "notebook", topic: "ideas", on: "/ideaboard", optional: true, target: openNotebook, say: "Tekan **New Notebook** untuk buat buku baru." },
-  { id: "notebook-name", topic: "ideas", pose: "write", on: "/ideaboard", inside: "notebook", press: openNotebook, target: ["#folder-name"], say: "**Beri nama**, pilih jenis, warna dan watak. Lepas itu simpan, atau tekan X kalau nak tengok saja.", cheer: "Bagus! Buka buku itu untuk **tambah nota atau tugas**." },
+  { id: "idea-filters", topic: "ideas", pose: "idea", on: "/ideaboard", press: [BACK], optional: true, target: [guide("idea-filters")], say: "Ada dua jenis folder: **Ideas** untuk catatan, dan **To-dos** untuk kerja yang perlu dibuat. Tekan untuk tapis." },
+  { id: "idea-search", topic: "ideas", pose: "search", on: "/ideaboard", press: [BACK], optional: true, target: [guide("idea-search")], say: "Cari apa saja di sini. Saya akan jumpa **nama folder**, **idea** dan **tugas** di dalamnya." },
+  { id: "notebook", topic: "ideas", on: "/ideaboard", press: [BACK], optional: true, target: [".ib-choices button", guide("new-notebook")], say: "Tekan butang **+** yang kecil. Lepas tu pilih **New idea notebook** atau **New to-do list**." },
+  { id: "notebook-name", topic: "ideas", pose: "write", on: "/ideaboard", inside: "notebook", press: openNotebook, target: ["#folder-name"], say: "**Beri nama** dan pilih jenis. Lepas itu simpan, atau tekan X kalau nak tengok saja.", cheer: "Bagus! Folder baru awak dah siap." },
+  { id: "folder-character", topic: "ideas", pose: "heart", on: "/ideaboard", inside: "notebook", press: openNotebook, optional: true, hand: "button", target: [guide("folder-character")], say: "Setiap folder ada **watak sendiri**. Pilih yang awak suka, dan pilih **warna** juga." },
+  { id: "folder-open", topic: "ideas", pose: "point", on: "/ideaboard", press: [BACK], optional: true, hover: true, appears: ".ib-inside", target: [guide("folder-journal"), guide("folder-todo")], say: "Di komputer, **halakan mouse** pada folder, kertas di dalam akan **terangkat**. **Tekan** folder untuk buka.", cheer: "Bagus! Inilah isi folder awak." },
+  { id: "folder-rename", topic: "ideas", pose: "write", on: "/ideaboard", press: [BACK], optional: true, target: [".ib-rename input", '[aria-label^="Rename notebook"]'], say: "Nak tukar nama folder? Tekan **pensel**, taip nama baru, lepas tu tekan **✓**." },
+  { id: "idea-flip", topic: "ideas", pose: "read", on: "/ideaboard", press: openIdeas, optional: true, hand: "button:last-child", target: [guide("idea-flip"), guide("idea-card")], say: "Idea awak jadi **kad**. Tekan **anak panah** untuk selak satu demi satu." },
+  { id: "idea-rename", topic: "ideas", pose: "write", on: "/ideaboard", press: openIdeas, optional: true, target: [`${guide("idea-card")} .ib-rename input`, `${guide("idea-card")} [aria-label^="Rename idea"]`], say: "**Tajuk idea** pun boleh ditukar. Tekan **pensel** di sebelah tajuk." },
+  { id: "idea-edit", topic: "ideas", pose: "write", on: "/ideaboard", press: openIdeas, optional: true, target: [guide("idea-edit")], say: "Tekan **Edit idea** untuk tulis panjang. Ikon **tong sampah** untuk padam, dan saya akan tanya dulu." },
+  { id: "new-note", topic: "ideas", pose: "idea", on: "/ideaboard", press: openIdeas, optional: true, target: [guide("new-note")], say: "Ada idea baru? Tekan **New Note**. Tulis tajuk atau isi, lepas tu simpan." },
+  { id: "task-tick", topic: "ideas", pose: "cheer", on: "/ideaboard", press: openTasks, optional: true, hand: ".ib-tick", target: [guide("task-sheet")], say: "Untuk tugas, **tekan kotak** bila dah siap. Nama tugas pun boleh ditukar guna **pensel**." },
+  { id: "task-add", topic: "ideas", pose: "write", on: "/ideaboard", press: openTasks, optional: true, target: [`${guide("task-add")} input`], say: "Taip tugas baru di sini, lepas tu tekan **+**." },
 ];
 
 const PAGE_NAMES: Record<string, string> = { "/chat": "Companion AI", "/journal": "Journal", "/memories": "Memories", "/moodanalysis": "Mood analysis", "/ideaboard": "Idea Board" };

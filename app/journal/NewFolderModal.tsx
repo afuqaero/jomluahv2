@@ -38,11 +38,12 @@ export type NewFolderPayload = {
 interface NewFolderModalProps {
   isOpen: boolean;
   isDarkMode: boolean;
+  initialType?: "journal" | "todo";
   onClose: () => void;
   onSubmit: (folder: NewFolderPayload) => void;
 }
 
-export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }: NewFolderModalProps) {
+export default function NewFolderModal({ isOpen, isDarkMode, initialType = "journal", onClose, onSubmit }: NewFolderModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [coverId, setCoverId] = useState(coverOptions[0].id);
@@ -56,9 +57,9 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
       setDescription("");
       setCoverId(coverOptions[0].id);
       setIconId(iconOptions[0].id);
-      setType("journal");
+      setType(initialType);
     }
-  }, [isOpen]);
+  }, [isOpen, initialType]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -221,7 +222,7 @@ export default function NewFolderModal({ isOpen, isDarkMode, onClose, onSubmit }
             {/* Icon */}
             <div className="space-y-2">
               <span className={labelClass}>Character</span>
-              <div className="grid grid-cols-3 gap-2">
+              <div data-guide="folder-character" className="grid grid-cols-3 gap-2">
                 {iconOptions.map((option) => (
                   <button
                     key={option.id}

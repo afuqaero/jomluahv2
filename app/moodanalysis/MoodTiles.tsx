@@ -60,9 +60,9 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
   const close = () => dialogRef.current?.close();
 
   /** A tile that opens the diaries behind it, or says what it is still waiting for. */
-  const finding = (area: string, art: string, title: string, detail: string, list: E[] | undefined) =>
+  const finding = (area: string, art: string, title: string, detail: string, list: E[] | undefined, spot?: { "data-guide": string }) =>
     list ? (
-      <button type="button" className={`mq-tile mq-${area}`} onClick={() => setBehind({ title, entries: list })}>
+      <button type="button" {...spot} className={`mq-tile mq-${area}`} onClick={() => setBehind({ title, entries: list })}>
         <b>{title}</b><span>{detail}</span><Art name={art} />
       </button>
     ) : (
@@ -80,7 +80,7 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
           <h1>How you&apos;ve been feeling.</h1>
         </div>
         <div className="mq-tools">
-          <div className="mq-period" role="group" aria-label="Period">
+          <div data-guide="mood-period" className="mq-period" role="group" aria-label="Period">
             {[4, 12].map((value) => <button key={value} type="button" aria-pressed={weeks === value} onClick={() => setWeeks(value)}>{value} weeks</button>)}
           </div>
           <button type="button" className="mq-write" onClick={onWriteToday}>Write today <ArrowRight weight="bold" size={16} /></button>
@@ -89,7 +89,7 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
 
       <div className="mq-grid" aria-busy={loading}>
         {common
-          ? finding(`big mq-${FACES[common.key] ?? "neutral"}`, `mood-${common.key.toLowerCase()}`, COMMON[common.key] ?? common.key, `${common.entries.length} of ${recent.length} diaries`, common.entries)
+          ? finding(`big mq-${FACES[common.key] ?? "neutral"}`, `mood-${common.key.toLowerCase()}`, COMMON[common.key] ?? common.key, `${common.entries.length} of ${recent.length} diaries`, common.entries, { "data-guide": "mood-common" })
           : finding("big mq-neutral", "mood-okay", loading ? "Gathering your diaries" : recent.length ? "A bit of everything" : "Your first diary starts here", recent.length ? `No mood stands out in ${recent.length} ${recent.length === 1 ? "diary" : "diaries"}` : loading ? "" : "One honest line is enough", undefined)}
 
         <section data-guide="week-bars" className="mq-tile mq-week">
@@ -115,10 +115,10 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
         </section>
 
         {lift
-          ? finding("lift", TAGS[lift.key]?.art ?? "lift", `${doing(lift.key)} lifts you up`, `${lift.key}: ${lightCount(lift)}`, lift.entries)
+          ? finding("lift", TAGS[lift.key]?.art ?? "lift", `${doing(lift.key)} lifts you up`, `${lift.key}: ${lightCount(lift)}`, lift.entries, { "data-guide": "mood-pattern" })
           : finding("lift", "lift", "What lifts you up?", "Add tags to your diaries to find out", undefined)}
         {day
-          ? finding("day", "day", `${day.key} is your day`, lightCount(day), day.entries)
+          ? finding("day", "day", `${day.key} is your day`, lightCount(day), day.entries, { "data-guide": "mood-pattern" })
           : finding("day", "day", "Your best day", "It shows here after a few more diaries", undefined)}
         {weigh
           ? finding("weigh", TAGS[weigh.key]?.art ?? "heavy", `${doing(weigh.key)} weighs on you`, `${weigh.key}: ${heavyCount(weigh)}`, weigh.entries)
@@ -151,7 +151,7 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
           <div>
             <header><h2 id="mood-behind-title">{behind.title}</h2><button type="button" onClick={close} aria-label="Close diaries"><X weight="bold" size={18} /></button></header>
             {behind.entries.map((entry) => (
-              <button key={entry.id} type="button" className="mq-entry" onClick={() => { close(); onOpenEntry(entry); }}>
+              <button key={entry.id} type="button" data-guide="mood-entry" className="mq-entry" onClick={() => { close(); onOpenEntry(entry); }}>
                 <Face mood={entry.mood} />
                 <span><small>{entryDate(entry.timestamp)}</small><b>{entry.title}</b><em>{entry.excerpt}</em></span>
               </button>

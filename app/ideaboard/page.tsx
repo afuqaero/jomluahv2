@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CaretLeft, CaretRight, Check, MagnifyingGlass, NotePencil, Plus, TrashSimple } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, Check, CheckSquare, Lightbulb, MagnifyingGlass, NotePencil, Plus, TrashSimple } from "@phosphor-icons/react";
 import { useAppTheme } from "../components/useAppTheme";
 import AppSidebar, { MobileBottomNav, MobileLogoutButton } from "../components/AppSidebar";
 import NoteEditorModal, { type NotePayload } from "../journal/NoteEditorModal";
@@ -63,6 +63,8 @@ export default function IdeaBoardPage() {
   const [noteModalOpen, setNoteModalOpen] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<Id | null>(null);
   const [folderModalOpen, setFolderModalOpen] = useState(false);
+  const [folderType, setFolderType] = useState<IdeaFolder["type"]>("journal");
+  const [adding, setAdding] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState<(typeof filters)[number]["id"]>("all");
   const [taskText, setTaskText] = useState("");
@@ -245,20 +247,20 @@ export default function IdeaBoardPage() {
         <div className="ib-deck">
           {total > 2 && <span aria-hidden="true" className="ib-card ib-card2" />}
           {total > 1 && <span aria-hidden="true" className="ib-card ib-card1" />}
-          <article key={note.id} className="ib-card ib-card0">
+          <article key={note.id} data-guide="idea-card" className="ib-card ib-card0">
             <EditableTitle value={note.title} kind="idea" onSave={(title) => renameNote(folder.id, note.id, title)}>
               <button type="button" className="ib-open" onClick={() => openNote(note.id)}>{note.title || "Untitled"}</button>
             </EditableTitle>
             <time dateTime={new Date(note.timestamp).toISOString()}>{noteDate(note.timestamp)}</time>
             <p>{note.body || "Nothing written yet."}</p>
             <div className="ib-card-actions">
-              <button type="button" className="ib-pill ib-ink" onClick={() => openNote(note.id)}><NotePencil weight="bold" size={18} /> Edit idea</button>
+              <button type="button" data-guide="idea-edit" className="ib-pill ib-ink" onClick={() => openNote(note.id)}><NotePencil weight="bold" size={18} /> Edit idea</button>
               <button type="button" className="ib-round" onClick={() => deleteNote(note.id)} aria-label={`Delete idea ${note.title || "Untitled"}`}><TrashSimple weight="bold" size={18} /></button>
             </div>
           </article>
         </div>
         {total > 1 && (
-          <div className="ib-flip">
+          <div data-guide="idea-flip" className="ib-flip">
             <button type="button" onClick={() => setCardAt((at - 1 + total) % total)} aria-label="Previous idea"><CaretLeft weight="bold" size={20} /></button>
             <span aria-live="polite">{at + 1} of {total}</span>
             <button type="button" onClick={() => setCardAt((at + 1) % total)} aria-label="Next idea"><CaretRight weight="bold" size={20} /></button>
@@ -271,7 +273,7 @@ export default function IdeaBoardPage() {
   const renderTasks = (folder: IdeaFolder) => {
     const done = folder.notes.filter((note) => note.completed).length;
     return (
-      <div className="ib-sheet">
+      <div data-guide="task-sheet" className="ib-sheet">
         <div className="ib-sheet-head">
           <p>{folder.notes.length ? sizeOf(folder) : "No tasks yet. Add a small one."}</p>
           {done > 0 && <button type="button" onClick={() => setHideCompleted((hidden) => !hidden)}>{hideCompleted ? "Show done" : "Hide done"}</button>}
@@ -289,7 +291,7 @@ export default function IdeaBoardPage() {
             </li>
           ))}
         </ul>
-        <form className="ib-add" onSubmit={addTask}>
+        <form data-guide="task-add" className="ib-add" onSubmit={addTask}>
           <input value={taskText} onChange={(event) => { setTaskText(event.target.value); setTaskProblem(""); }} placeholder="Add a new task..." aria-label="New task" aria-invalid={Boolean(taskProblem)} />
           <button type="submit" aria-label="Add task"><Plus weight="bold" size={20} /></button>
           {taskProblem && <span role="alert" className="ib-problem">{taskProblem}</span>}
@@ -301,9 +303,9 @@ export default function IdeaBoardPage() {
   const renderFolder = (folder: IdeaFolder) => (
     <section className="ib-inside" style={{ "--fill": folderFill(folder.coverId) } as React.CSSProperties}>
       <div className="ib-bar">
-        <button type="button" className="ib-pill ib-white" onClick={() => openFolder(null)}><CaretLeft weight="bold" size={16} /> All notebooks</button>
+        <button type="button" data-guide="all-notebooks" className="ib-pill ib-white" onClick={() => openFolder(null)}><CaretLeft weight="bold" size={16} /> All notebooks</button>
         <div className="ib-bar-end">
-          {folder.type === "journal" && <button type="button" className="ib-pill ib-ink" onClick={() => openNote(null)}><Plus weight="bold" size={16} /> New Note</button>}
+          {folder.type === "journal" && <button type="button" data-guide="new-note" className="ib-pill ib-ink" onClick={() => openNote(null)}><Plus weight="bold" size={16} /> New Note</button>}
           <button type="button" className="ib-round" onClick={() => deleteFolder(folder)} aria-label="Delete notebook"><TrashSimple weight="bold" size={18} /></button>
         </div>
       </div>
@@ -327,16 +329,32 @@ export default function IdeaBoardPage() {
           <h1>Idea Board</h1>
           <p>Your private place for ideas and to-dos. Open a notebook to see what is inside.</p>
         </div>
-        <label className="ib-search">
+        <label data-guide="idea-search" className="ib-search">
           <MagnifyingGlass weight="bold" size={18} />
           <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search ideas and to-dos" aria-label="Search ideas and to-dos" />
         </label>
       </header>
 
-      <div data-guide="idea-filters" className="ib-filters" role="group" aria-label="Show">
-        {filters.map(({ id, label }) => (
-          <button key={id} type="button" aria-pressed={filterType === id} onClick={() => setFilterType(id)}>{label}</button>
-        ))}
+      <div className="ib-tools">
+        <div data-guide="idea-filters" className="ib-filters" role="group" aria-label="Show">
+          {filters.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={filterType === id} onClick={() => setFilterType(id)}>{label}</button>
+          ))}
+        </div>
+        <div className="ib-adder" onKeyDown={(event) => { if (event.key === "Escape") setAdding(false); }}>
+          <button type="button" data-guide="new-notebook" className="ib-plus" aria-label="New Notebook" title="New Notebook" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
+            <Plus weight="bold" size={22} />
+          </button>
+          {adding && (
+            <div className="ib-choices">
+              {([["journal", "New idea notebook", Lightbulb], ["todo", "New to-do list", CheckSquare]] as const).map(([type, label, Icon]) => (
+                <button key={type} type="button" data-guide={type === "todo" ? "add-todos" : "add-ideas"} onClick={() => { setFolderType(type); setAdding(false); setFolderModalOpen(true); }}>
+                  <Icon weight="bold" size={18} /> {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {query && (
@@ -357,7 +375,7 @@ export default function IdeaBoardPage() {
       ) : (
         <div className="ib-folders">
           {found.folders.map((folder) => (
-            <article key={folder.id} className="ib-folder" style={{ "--fill": folderFill(folder.coverId) } as React.CSSProperties}>
+            <article key={folder.id} data-guide={folder.type === "todo" ? "folder-todo" : "folder-journal"} className="ib-folder" style={{ "--fill": folderFill(folder.coverId) } as React.CSSProperties}>
               <span aria-hidden="true" className="ib-back" />
               {folder.notes.slice(0, 3).map((note, i) => (
                 <span key={note.id} aria-hidden="true" className={`ib-paper ib-paper${i}`}>{note.title || "Untitled"}</span>
@@ -371,12 +389,9 @@ export default function IdeaBoardPage() {
               </div>
             </article>
           ))}
-          <button type="button" data-guide="new-notebook" className="ib-new" onClick={() => setFolderModalOpen(true)}>
-            <span><Plus weight="bold" size={24} /></span>
-            <b>New Notebook</b>
-          </button>
         </div>
       )}
+      {!loading && !query && !found.folders.length && <p className="ib-empty">Nothing here yet. Press + to start your first one.</p>}
       {!loading && query && !found.folders.length && !found.notes.length && <p className="ib-empty">Nothing matches &ldquo;{searchQuery.trim()}&rdquo;.</p>}
     </section>
   );
@@ -411,7 +426,7 @@ export default function IdeaBoardPage() {
           onDelete={editingNote ? () => deleteNote(editingNote.id) : undefined}
         />
       )}
-      <NewFolderModal isOpen={folderModalOpen} isDarkMode={isDarkMode} onClose={() => setFolderModalOpen(false)} onSubmit={createFolder} />
+      <NewFolderModal isOpen={folderModalOpen} isDarkMode={isDarkMode} initialType={folderType} onClose={() => setFolderModalOpen(false)} onSubmit={createFolder} />
       {notice && <div role="status" className="ib-notice">{notice}</div>}
     </div>
   );

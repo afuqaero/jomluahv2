@@ -688,13 +688,13 @@ input[type="number"] {
 .ib-paper0 { z-index: 3; transform: translateY(40px); }
 .ib-paper1 { z-index: 2; transform: rotate(-1.6deg) translateY(6px); }
 .ib-paper2 { z-index: 1; transform: rotate(1.8deg) translateY(-28px); }
-.ib-folder:hover .ib-paper0 { transform: translateY(20px); }
-.ib-folder:hover .ib-paper1 { transform: rotate(-3deg) translateY(-18px); }
-.ib-folder:hover .ib-paper2 { transform: rotate(4deg) translateY(-48px); }
+.ib-folder:is(:hover, [data-guide-hover]) .ib-paper0 { transform: translateY(20px); }
+.ib-folder:is(:hover, [data-guide-hover]) .ib-paper1 { transform: rotate(-3deg) translateY(-18px); }
+.ib-folder:is(:hover, [data-guide-hover]) .ib-paper2 { transform: rotate(4deg) translateY(-48px); }
 .ib-front { position: absolute; inset: auto 0 0; z-index: 4; height: 134px; border-radius: 26px; background: var(--fill); padding: 16px 124px 16px 20px; }
 .ib-front small { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; }
 .ib-front > img { position: absolute; right: 8px; bottom: 8px; width: 112px; height: 118px; object-fit: contain; transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1); }
-.ib-folder:hover .ib-front > img { transform: translateY(-8px) rotate(-5deg); }
+.ib-folder:is(:hover, [data-guide-hover]) .ib-front > img { transform: translateY(-8px) rotate(-5deg); }
 .ib-title { display: flex; min-width: 0; align-items: flex-start; gap: 6px; }
 .ib-open { min-width: 0; text-align: left; font-weight: 700; overflow-wrap: anywhere; }
 .ib-front .ib-open { display: -webkit-box; overflow: hidden; padding: 5px 0; font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -709,9 +709,15 @@ input[type="number"] {
 .ib-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; width: 100%; }
 .ib-rename input { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; background: #fff; padding: 0 12px; font-size: 16px; font-weight: 600; box-shadow: inset 0 0 0 2px #635bdf; }
 .ib-problem { flex-basis: 100%; width: fit-content; border-radius: 10px; background: #fff; padding: 4px 10px; color: #b3174a; font-size: 14px; font-weight: 600; }
-.ib-new { display: flex; height: 226px; margin-top: 14px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 2px dashed #b9b4f0; border-radius: 26px; font-size: 18px; transition: background-color 0.2s; }
-.ib-new:hover { background: #f3f2ff; }
-.ib-new span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #635bdf; color: #fff; }
+.ib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.ib-tools .ib-filters { margin-top: 0; }
+.ib-adder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ib-plus { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #635bdf; color: #fff; }
+.ib-plus svg { transition: transform 0.25s cubic-bezier(0.34, 1.5, 0.64, 1); }
+.ib-plus[aria-expanded="true"] svg { transform: rotate(45deg); }
+.ib-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.ib-choices button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-radius: 999px; background: var(--ink); padding: 0 18px; color: #fff; font-size: 15px; font-weight: 600; animation: ib-pop 0.3s cubic-bezier(0.34, 1.4, 0.64, 1) backwards; }
+.ib-choices button + button { animation-delay: 0.05s; }
 .ib-found { display: grid; gap: 8px; margin-top: 24px; max-width: 720px; }
 .ib-found h2 { font-size: 18px; font-weight: 700; }
 .ib-found button { display: flex; align-items: center; gap: 12px; min-height: 52px; border-radius: 16px; background: #f3f2ff; padding: 8px 16px; text-align: left; }
@@ -776,7 +782,7 @@ input[type="number"] {
 .mq-tile b { position: relative; z-index: 1; max-width: 16ch; font-size: clamp(21px, 2vw, 27px); line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
 .mq-tile > span { position: relative; z-index: 1; max-width: 24ch; font-size: 15px; }
 .mq-art { position: absolute; right: 12px; bottom: 10px; width: 132px; height: 122px; object-fit: contain; object-position: right bottom; transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1); }
-.mq-tile:is(button, a):hover .mq-art { transform: translateY(-8px) rotate(-4deg); }
+.mq-tile:is(button, a):is(:hover, [data-guide-hover]) .mq-art { transform: translateY(-8px) rotate(-4deg); }
 .mq-big { grid-column: span 5; grid-row: span 2; padding: 30px; }
 .mq-big b { font-size: clamp(32px, 3.8vw, 50px); }
 .mq-big .mq-art { right: 8%; bottom: 20px; width: 84%; height: 62%; object-position: center bottom; }
