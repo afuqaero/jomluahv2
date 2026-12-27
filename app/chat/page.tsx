@@ -44,6 +44,7 @@ import {
 import { upsertBotFallback } from "../lib/chatFallback";
 import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChatContext";
 import { getCheckinSlot, readMoodCheckin, syncMoodOnlyCheckin, undoMoodCheckin } from "../lib/syncMoodOnlyCheckin";
+import ScrollButtons from "../components/ScrollButtons";
 import { collectJournalIds, type JournalReference } from "../lib/attachedJournals";
 import { ownWords } from "../lib/chatJournalDraft";
 import { shouldStartNewChat } from "../lib/chatLanding";
@@ -209,6 +210,11 @@ export default function ChatPage() {
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const scrolledSessionRef = useRef<string | null>(null);
+  // True while the student has scrolled up, so a reply being written does not pull them back down.
+  const readingUpRef = useRef(false);
+  const lastScrollTopRef = useRef(0);
+  const jumpedUpAtRef = useRef(0);
+  const shownMessageCountRef = useRef(0);
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
   // Decrypted recent chats, kept in memory only, for cross-chat context.
   const recentChatSourcesRef = useRef<RecentChatSource[]>([]);
@@ -748,6 +754,10 @@ export default function ChatPage() {
     // Opening a conversation jumps to its latest message; new messages glide in.
     const justOpened = scrolledSessionRef.current !== currentSessionId;
     if (messagePane) scrolledSessionRef.current = currentSessionId;
+    if (justOpened || messages.at(-1)?.sender === "user") readingUpRef.current = false;
+    const hasNewMessage = shownMessageCountRef.current !== messages.length;
+    shownMessageCountRef.current = messages.length;
+    if (readingUpRef.current) return;
     // Show the journal card from its first line, so the date and mood are not cut off.
     const card = journalOffer?.status === "ready" ? messagePane?.querySelector("[data-journal-card]") : null;
     if (messagePane && card) {
@@ -755,8 +765,20 @@ export default function ChatPage() {
       messagePane.scrollTo({ top, behavior: "smooth" });
       return;
     }
-    messagePane?.scrollTo({ top: messagePane.scrollHeight, behavior: justOpened ? "auto" : "smooth" });
+    messagePane?.scrollTo({
+      top: messagePane.scrollHeight,
+      // Text arriving in a reply is followed directly: a glide per word would fight the student's own scrolling.
+      behavior: justOpened || !hasNewMessage ? "auto" : "smooth",
+    });
   }, [messages, isTyping, isAuthReady, currentSessionId, journalOffer?.status]);
+
+  const trackReadingPosition = (pane: HTMLDivElement) => {
+    const distance = pane.scrollHeight - pane.clientHeight - pane.scrollTop;
+    // Moving up counts from the first pixel. At the very bottom it was only the content shrinking.
+    if (pane.scrollTop < lastScrollTopRef.current && distance > 1) readingUpRef.current = true;
+    else if (pane.scrollTop > lastScrollTopRef.current && distance < 40 && performance.now() - jumpedUpAtRef.current > 600) readingUpRef.current = false;
+    lastScrollTopRef.current = pane.scrollTop;
+  };
 
   const getFormattedTime = () => {
     return new Date().toLocaleTimeString("en-US", {
@@ -1518,7 +1540,7 @@ export default function ChatPage() {
           ) : (
             <>
             {/* --- CONVERSATION --- */}
-            <div ref={messagesScrollRef} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+            <div ref={messagesScrollRef} onScroll={(event) => trackReadingPosition(event.currentTarget)} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto w-full max-w-[800px] px-4 pb-6 pt-2 sm:px-6">
               {shownMessages.map((msg) => (
                 <div key={msg.id} ref={(node) => { messageRefs.current[msg.id] = node; }} className={`flex w-full flex-col py-2 text-left animate-fade-slide-up ${msg.sender === "user" ? "items-end" : "items-start"}`}>
@@ -1603,6 +1625,7 @@ export default function ChatPage() {
               )}
               </div>
             </div>
+            <ScrollButtons key={currentSessionId} paneRef={messagesScrollRef} topLabel="Go to first message" bottomLabel="Go to latest message" onJump={(toTop) => { readingUpRef.current = toTop; jumpedUpAtRef.current = toTop ? performance.now() : 0; }} className="right-1.5 xl:right-12" />
             <div className="mx-auto w-full max-w-[848px] shrink-0 px-3 pb-2 pt-1 sm:px-4">
               {composer}
               {safetyNotice}
