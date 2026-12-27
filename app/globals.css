@@ -644,3 +644,22 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
   .mp-trail, .mp-day, .mp-day .mp-face, .mp-card { animation: none !important; transition: none; }
 }
+
+/* Sign-up and onboarding characters (app/components/Buddy.tsx). */
+.buddy-scene { position: relative; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; height: clamp(150px, 26vh, 220px); margin-bottom: 24px; }
+.buddy-patch { position: absolute; width: 85%; max-width: 300px; height: 100%; border-radius: 58% 42% 55% 45% / 52% 55% 45% 48%; animation: buddyMorph 9s ease-in-out infinite; }
+.buddy-scene .buddy-art { position: relative; width: auto; max-width: 100%; height: 90%; animation: buddyPop 0.55s cubic-bezier(0.34, 1.6, 0.64, 1) backwards, buddySway 3.2s ease-in-out 0.55s infinite; transform-origin: 50% 90%; }
+.buddy-crowd { position: relative; width: 100%; height: clamp(230px, 38vh, 310px); }
+.buddy-crowd > span { position: absolute; width: 31%; }
+.buddy-crowd .buddy-art { width: 100%; height: auto; transform-origin: 50% 90%; animation: buddySway 3.2s ease-in-out infinite; }
+.buddy-crowd .buddy-moon { left: 4%; top: 4%; rotate: -12deg; }
+.buddy-crowd .buddy-sprout { left: 38%; top: 0; width: 23%; }
+.buddy-crowd .buddy-cloud { right: 3%; top: 5%; rotate: 10deg; }
+.buddy-crowd .buddy-heart { left: -2%; bottom: 0; rotate: 8deg; }
+.buddy-crowd .buddy-wave { left: 29%; bottom: 0; width: 43%; z-index: 1; }
+.buddy-crowd .buddy-drop { right: 0; bottom: 2%; width: 27%; rotate: -8deg; }
+.buddy-crowd > span:nth-child(even) .buddy-art { animation-delay: -1.6s; }
+@keyframes buddySway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: translateY(-9px) rotate(3deg); } }
+@keyframes buddyPop { from { opacity: 0; transform: translateY(30px) scale(0.5); } }
+@keyframes buddyMorph { 50% { border-radius: 45% 55% 42% 58% / 58% 45% 55% 42%; rotate: 4deg; } }
+@media (prefers-reduced-motion: reduce) { .buddy-patch, .buddy-art { animation: none !important; } }

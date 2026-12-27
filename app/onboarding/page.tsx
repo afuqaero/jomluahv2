@@ -5,28 +5,9 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Sparkle } from "@phosphor-icons/react";
 import { neon as neon } from "../lib/neonClient";
 import { clearChatEncryptionKeys } from "../lib/chatEncryption";
+import { Buddy, BuddyCrowd } from "../components/Buddy";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
 import { goalOptions, mentalHistoryOptions, toggleGoal, toggleMentalHistory } from "../lib/onboardingProfile";
-
-function CuteRobotFace({ className }: { className?: string }) {
-  return (
-    <div className={`relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg ${className}`}>
-      <svg viewBox="0 0 100 100" className="w-20 h-20">
-        <rect x="20" y="25" width="60" height="55" rx="26" fill="#f3f4f6" />
-        <rect x="23" y="28" width="54" height="49" rx="23" fill="#ffffff" />
-        <path d="M 23 42 A 23 23 0 0 1 77 42 Z" fill="#e5e7eb" />
-        <line x1="50" y1="28" x2="50" y2="42" stroke="#d1d5db" strokeWidth="2" />
-        <circle cx="50" cy="18" r="4" fill="#fbbf24" />
-        <line x1="50" y1="18" x2="50" y2="25" stroke="#fbbf24" strokeWidth="2" />
-        <circle cx="38" cy="54" r="5" fill="#312e81" />
-        <circle cx="62" cy="54" r="5" fill="#312e81" />
-        <circle cx="28" cy="62" r="4" fill="#fbcfe8" />
-        <circle cx="72" cy="62" r="4" fill="#fbcfe8" />
-        <path d="M 42 63 Q 50 71 58 63" stroke="#312e81" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-      </svg>
-    </div>
-  );
-}
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -242,39 +223,37 @@ export default function OnboardingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-[#6366f1] to-[#4f46e5]">
-        <div className="text-white text-xl font-bold tracking-wider animate-pulse">Loading setup...</div>
+      <div className="min-h-screen w-full flex items-center justify-center bg-[#f7f6ff]">
+        <div className="text-[#635bdf] text-xl font-bold tracking-wider animate-pulse">Loading setup...</div>
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-b from-[#6366f1] to-[#4f46e5] overflow-hidden font-sans">
-      <div aria-hidden="true" className="absolute -top-24 -left-24 w-[600px] h-[600px] bg-blue-500 rounded-full blur-[120px] opacity-25 pointer-events-none z-0" />
-      <div aria-hidden="true" className="absolute -bottom-24 -right-24 w-[500px] h-[500px] bg-purple-500 rounded-full blur-[120px] opacity-25 pointer-events-none z-0" />
-
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-[#f7f6ff] overflow-hidden font-sans">
+      
       <div key={step} className="relative z-10 w-full max-w-[460px] min-h-screen flex flex-col justify-between py-12 px-6 animate-page-entrance">
         
         {/* Header Back Button */}
         <header className="flex items-center justify-between w-full mb-8 min-h-[38px]">
           {step > 1 && step < 6 && (
-            <button onClick={handleBack} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 hover:border-white/30 transition-all text-sm font-bold cursor-pointer hover:scale-[1.02] active:scale-[0.98]">
+            <button onClick={handleBack} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e4e2fb] text-[#3c3489] hover:border-[#635bdf] transition-all text-sm font-bold cursor-pointer hover:scale-[1.02] active:scale-[0.98]">
               <ArrowLeft weight="bold" className="w-4 h-4" />
               <span>Back</span>
             </button>
           )}
           {(step === 1 || step >= 6) && <span aria-hidden="true" />}
-          <button type="button" onClick={() => void handleExitToSignIn()} disabled={saving} className="ml-auto rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-bold text-white transition-all hover:bg-white/15 disabled:cursor-wait disabled:opacity-60">
+          <button type="button" onClick={() => void handleExitToSignIn()} disabled={saving} className="ml-auto rounded-full border border-[#e4e2fb] bg-white px-4 py-2 text-sm font-bold text-[#3c3489] transition-all hover:border-[#635bdf] disabled:cursor-wait disabled:opacity-60">
             Back to sign in
           </button>
         </header>
 
         {/* Wizard Main Content */}
         <div className="text-center flex-1 flex flex-col justify-center mb-8">
-          <CuteRobotFace className="mx-auto mb-8 hover:scale-105 hover:-translate-y-1 transition-all duration-300 cursor-pointer" />
+          {step === 6 && !needsPassword ? <BuddyCrowd /> : <Buddy who={(["cheer", "drop", "heart", "cloud", "sprout", "wave", "moon"] as const)[step - 1]} />}
 
           {/* Step titles */}
-          <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-white mb-6 max-w-[380px] mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-[#1e1b4b] mb-6 max-w-[380px] mx-auto">
             {step === 1 && "Welcome to JomLuah! Let's personalize your private space."}
             {step === 2 && "First, how old are you?"}
             {step === 3 && "What is your gender?"}
@@ -285,7 +264,7 @@ export default function OnboardingPage() {
           </h2>
 
           {errorMsg && (
-            <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-200 text-sm font-semibold max-w-full text-center mb-4 animate-pop-in">
+            <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-700 text-sm font-semibold max-w-full text-center mb-4 animate-pop-in">
               {errorMsg}
             </div>
           )}
@@ -294,7 +273,7 @@ export default function OnboardingPage() {
           <div className="w-full">
             
             {step === 1 && (
-              <p className="text-white/85 text-base sm:text-lg leading-relaxed max-w-[320px] mx-auto">
+              <p className="text-[#5b6278] text-base sm:text-lg leading-relaxed max-w-[320px] mx-auto">
                 I will ask you a few quick questions so your AI companion can support you best. You can change your answers later in User personalisation.
               </p>
             )}
@@ -305,7 +284,7 @@ export default function OnboardingPage() {
                 value={age}
                 onChange={(e) => setAge(e.target.value !== "" ? Number(e.target.value) : "")}
                 placeholder="Enter your age..."
-                className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-center outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner"
+                className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors text-center"
                 min="1"
                 max="120"
                 autoFocus
@@ -318,10 +297,10 @@ export default function OnboardingPage() {
                   <button
                     key={g}
                     onClick={() => setGender(g as "Male" | "Female")}
-                    className={`w-full py-4 px-6 rounded-full border text-lg font-bold transition-all hover:scale-[1.01] ${
+                    className={`w-full py-4 px-6 rounded-2xl border text-lg font-bold transition-all hover:scale-[1.01] ${
                       gender === g
-                        ? "bg-white text-indigo-600 border-white shadow-lg"
-                        : "bg-white/10 text-white border-white/20 hover:bg-white/15"
+                        ? "bg-[#635bdf] text-white border-[#635bdf] shadow-lg"
+                        : "bg-white text-[#3c3489] border-[#e4e2fb] hover:border-[#635bdf]"
                     }`}
                   >
                     {g}
@@ -338,10 +317,10 @@ export default function OnboardingPage() {
                     <button
                       key={option}
                       onClick={() => toggleIllness(option)}
-                      className={`w-full py-3 px-5 rounded-full border text-sm font-semibold transition-all flex items-center justify-between hover:scale-[1.005] ${
+                      className={`w-full py-3 px-5 rounded-2xl border text-sm font-semibold transition-all flex items-center justify-between hover:scale-[1.005] ${
                         isSelected
-                          ? "bg-white text-indigo-600 border-white shadow-md"
-                          : "bg-white/10 text-white border-white/20 hover:bg-white/15"
+                          ? "bg-[#635bdf] text-white border-[#635bdf] shadow-md"
+                          : "bg-white text-[#3c3489] border-[#e4e2fb] hover:border-[#635bdf]"
                       }`}
                     >
                       <span>{option}</span>
@@ -360,10 +339,10 @@ export default function OnboardingPage() {
                     <button
                       key={option}
                       onClick={() => handleGoalToggle(option)}
-                      className={`w-full py-3 px-5 rounded-full border text-sm font-semibold transition-all flex items-center justify-between hover:scale-[1.005] ${
+                      className={`w-full py-3 px-5 rounded-2xl border text-sm font-semibold transition-all flex items-center justify-between hover:scale-[1.005] ${
                         isSelected
-                          ? "bg-white text-indigo-600 border-white shadow-md"
-                          : "bg-white/10 text-white border-white/20 hover:bg-white/15"
+                          ? "bg-[#635bdf] text-white border-[#635bdf] shadow-md"
+                          : "bg-white text-[#3c3489] border-[#e4e2fb] hover:border-[#635bdf]"
                       }`}
                     >
                       <span>{option}</span>
@@ -378,14 +357,14 @@ export default function OnboardingPage() {
               <div className="space-y-4">
                 {needsPassword && (
                   <div className="space-y-3 text-left">
-                    <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (8+ characters)" autoComplete="new-password" minLength={8} className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" />
-                    <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" />
+                    <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (8+ characters)" autoComplete="new-password" minLength={8} className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors" />
+                    <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors" />
                   </div>
                 )}
-                <div className="inline-flex p-4 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 mb-2">
+                <div className="inline-flex p-4 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 mb-2">
                   <Sparkle weight="fill" className="w-8 h-8 animate-pulse" />
                 </div>
-                <p className="text-white/85 text-lg leading-relaxed max-w-[320px] mx-auto">
+                <p className="text-[#5b6278] text-lg leading-relaxed max-w-[320px] mx-auto">
                   {needsPassword ? "Your Google account is already secure. Adding a password lets you switch between Google and email sign-in." : "Good luck using the system! We are so glad to have you here."}
                 </p>
               </div>
@@ -393,9 +372,9 @@ export default function OnboardingPage() {
 
             {step === 7 && (
               <div className="space-y-3 text-left">
-                <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (8+ characters)" autoComplete="new-password" minLength={8} className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40 focus:border-white/45" autoFocus />
-                <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-full border border-white/20 bg-white/10 px-6 py-4 text-lg text-white outline-none placeholder:text-white/40" />
-                <p className="pt-2 text-center text-sm leading-6 text-white/75">This adds a password to the same JomLuah user ID. Your chats, journal, profile, and memories remain unchanged.</p>
+                <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Create a password (8+ characters)" autoComplete="new-password" minLength={8} className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors" autoFocus />
+                <input type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} placeholder="Confirm your password" autoComplete="new-password" className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors" />
+                <p className="pt-2 text-center text-sm leading-6 text-[#6b7196]">This adds a password to the same JomLuah user ID. Your chats, journal, profile, and memories remain unchanged.</p>
               </div>
             )}
 
@@ -406,39 +385,39 @@ export default function OnboardingPage() {
         <div className="w-full mt-4">
           <div className="w-full mb-8">
             {step === 1 && (
-              <button onClick={handleNext} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
+              <button onClick={handleNext} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
                 LET&apos;S GO!
               </button>
             )}
             {step > 1 && step < 5 && (
-              <button onClick={handleNext} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
+              <button onClick={handleNext} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
                 CONTINUE
               </button>
             )}
             {step === 5 && (
-              <button onClick={handleNext} disabled={saving} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
+              <button onClick={handleNext} disabled={saving} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
                 {saving ? "SAVING..." : "COMPLETE SETUP"}
               </button>
             )}
             {step === 6 && needsPassword && (
               <>
-                <button onClick={() => void handleSetPassword()} disabled={saving} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
+                <button onClick={() => void handleSetPassword()} disabled={saving} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
                   {saving ? "SAVING..." : "SET PASSWORD"}
                 </button>
-                <button onClick={() => { window.location.href = "/chat"; }} className="mt-3 w-full py-2 text-sm font-semibold text-white/75 hover:text-white">Skip for now</button>
+                <button onClick={() => { window.location.href = "/chat"; }} className="mt-3 w-full py-2 text-sm font-semibold text-[#6b7196] hover:text-[#3c3489]">Skip for now</button>
               </>
             )}
             {step === 6 && !needsPassword && (
-              <button onClick={() => { window.location.href = "/chat"; }} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
+              <button onClick={() => { window.location.href = "/chat"; }} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
                 OPEN PROXIMA CHAT
               </button>
             )}
             {step === 7 && (
               <>
-                <button onClick={() => void handleSetPassword()} disabled={saving} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
+                <button onClick={() => void handleSetPassword()} disabled={saving} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
                   {saving ? "SAVING..." : "SET PASSWORD"}
                 </button>
-                <button onClick={() => { window.location.href = "/chat"; }} className="mt-3 w-full py-2 text-sm font-semibold text-white/75 hover:text-white">Skip for now</button>
+                <button onClick={() => { window.location.href = "/chat"; }} className="mt-3 w-full py-2 text-sm font-semibold text-[#6b7196] hover:text-[#3c3489]">Skip for now</button>
               </>
             )}
           </div>
@@ -450,7 +429,7 @@ export default function OnboardingPage() {
                 <div
                   key={s}
                   className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                    s === step ? "bg-white scale-125" : s < step ? "bg-white/65" : "bg-white/25"
+                    s === step ? "bg-[#635bdf] scale-125" : s < step ? "bg-[#635bdf]/60" : "bg-[#635bdf]/20"
                   }`}
                 />
               ))}

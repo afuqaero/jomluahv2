@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeSlash, GoogleLogo } from "@phosphor-icons/react";
 import { neon as neon, syncPendingProfile } from "../lib/neonClient";
 import { unlockAndMigrateChat } from "../lib/chatEncryption";
-import Image from "next/image";
+import { Buddy, BuddyCrowd } from "../components/Buddy";
 import {
   googleAccountConflictMessage,
   isExistingAccountError,
@@ -242,37 +242,32 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-gradient-to-b from-[#6366f1] to-[#4f46e5] overflow-hidden font-sans">
-      {/* Background blobs for premium depth */}
-      <div aria-hidden="true" className="absolute -top-24 -left-24 w-[600px] h-[600px] bg-blue-500 rounded-full blur-[120px] opacity-25 pointer-events-none z-0" />
-      <div aria-hidden="true" className="absolute -bottom-24 -right-24 w-[500px] h-[500px] bg-purple-500 rounded-full blur-[120px] opacity-25 pointer-events-none z-0" />
-
+    <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-[#f7f6ff] overflow-hidden font-sans">
+      
       {/* Welcome View */}
       {view === "welcome" && (
         <div key="welcome" className="relative z-10 w-full max-w-[460px] min-h-screen flex flex-col justify-between py-12 px-6 animate-page-entrance">
           <header className="flex items-center justify-start w-full mb-12 min-h-[38px]">
-            <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 hover:border-white/30 transition-all text-sm font-bold cursor-pointer decoration-transparent">
+            <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e4e2fb] text-[#3c3489] hover:border-[#635bdf] transition-all text-sm font-bold cursor-pointer decoration-transparent">
               <ArrowLeft weight="bold" className="w-4 h-4" />
               <span>Back to Portal</span>
             </Link>
           </header>
 
           <div className="text-center flex-1 flex flex-col justify-center mb-8">
-            <div className="relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg mx-auto mb-8">
-              <Image src="/assets/guide/star-wave.webp" alt="" width={90} height={96} className="h-24 w-auto object-contain" priority />
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-black leading-tight tracking-tight text-white mb-5">Hi there,<br />I&apos;m Proxima!</h1>
-            <p className="text-lg text-white/85 leading-relaxed max-w-[320px] mx-auto">Your AI companion throughout your journey</p>
+            <BuddyCrowd />
+            <h1 className="text-4xl sm:text-5xl font-black leading-tight tracking-tight text-[#1e1b4b] mb-5">Hi there,<br />I&apos;m <span className="text-[#635bdf]">Proxima!</span></h1>
+            <p className="text-lg text-[#5b6278] leading-relaxed max-w-[320px] mx-auto">Your AI companion throughout your journey</p>
           </div>
 
           <div className="flex flex-col gap-4 w-full mt-8">
-            <button onClick={() => setView("onboarding")} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
+            <button onClick={() => setView("onboarding")} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
               HI, PROXIMA!
             </button>
-            <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-full border border-white/25 bg-white/10 px-8 py-4 text-base font-extrabold tracking-wider text-white transition-all hover:bg-white/20 disabled:cursor-wait disabled:opacity-70">
+            <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#e4e2fb] bg-white px-8 py-4 text-base font-extrabold tracking-wider text-[#3c3489] transition-all hover:border-[#635bdf] disabled:cursor-wait disabled:opacity-70">
               <GoogleLogo size={21} weight="bold" /> SIGN UP WITH GOOGLE
             </button>
-            <button onClick={() => setView("login")} className="bg-transparent border-none text-white/80 text-sm font-bold tracking-wider uppercase hover:text-white transition-all cursor-pointer py-2">
+            <button onClick={() => setView("login")} className="bg-transparent border-none text-[#5148cf] text-sm font-bold tracking-wider uppercase hover:text-[#3c3489] transition-all cursor-pointer py-2">
               I ALREADY HAVE AN ACCOUNT
             </button>
           </div>
@@ -283,18 +278,16 @@ export default function RegisterPage() {
       {view === "onboarding" && (
         <div key="onboarding" className="relative z-10 w-full max-w-[460px] min-h-screen flex flex-col justify-between py-12 px-6 animate-page-entrance">
           <header className="flex items-center justify-start w-full mb-12 min-h-[38px]">
-            <button onClick={handleBack} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 hover:border-white/30 transition-all text-sm font-bold cursor-pointer hover:scale-[1.02] active:scale-[0.98]">
+            <button onClick={handleBack} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e4e2fb] text-[#3c3489] hover:border-[#635bdf] transition-all text-sm font-bold cursor-pointer hover:scale-[1.02] active:scale-[0.98]">
               <ArrowLeft weight="bold" className="w-4 h-4" />
               <span>Back</span>
             </button>
           </header>
 
           <div key={step} className="text-center flex-1 flex flex-col justify-center mb-8 animate-slide-step">
-            <div className="relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg mx-auto mb-8 hover:scale-105 hover:-translate-y-1 active:scale-95 transition-all duration-300 cursor-pointer">
-              <Image src="/assets/guide/star-cheer.webp" alt="" width={90} height={96} className="h-24 w-auto object-contain" priority />
-            </div>
+            <Buddy who={(["wave", "sprout", "drop", "moon", "heart"] as const)[step - 1]} />
             
-            <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-white mb-8 max-w-[380px] mx-auto text-center">
+            <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-[#1e1b4b] mb-8 max-w-[380px] mx-auto text-center">
               {step === 1 && "So nice to meet you! What do your friends call you?"}
               {step === 2 && "Awesome! What is your UTHM Student ID?"}
               {step === 3 && "To secure your profile, what is your personal email?"}
@@ -303,12 +296,12 @@ export default function RegisterPage() {
             </h2>
 
             {errorMsg && (
-              <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-200 text-sm font-semibold max-w-full text-center mb-4 animate-pop-in">
+              <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-700 text-sm font-semibold max-w-full text-center mb-4 animate-pop-in">
                 {errorMsg}
               </div>
             )}
             {successMsg && (
-              <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-200 text-sm font-semibold max-w-full text-center mb-4 animate-pop-in">
+              <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-800 text-sm font-semibold max-w-full text-center mb-4 animate-pop-in">
                 {successMsg}
               </div>
             )}
@@ -321,7 +314,7 @@ export default function RegisterPage() {
                   onChange={(e) => setFullName(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Your nickname..."
-                  className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-center outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner hover:border-white/30"
+                  className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors text-center"
                   autoFocus
                   autoComplete="off"
                 />
@@ -334,7 +327,7 @@ export default function RegisterPage() {
                   onChange={(e) => setStudentId(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Your student ID..."
-                  className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-center outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner hover:border-white/30"
+                  className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors text-center"
                   autoFocus
                   autoComplete="off"
                 />
@@ -347,7 +340,7 @@ export default function RegisterPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Your personal email..."
-                  className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-center outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner hover:border-white/30"
+                  className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors text-center"
                   autoFocus
                   autoComplete="off"
                 />
@@ -362,17 +355,17 @@ export default function RegisterPage() {
                     onKeyDown={handleKeyDown}
                     placeholder="Choose a password..."
                     minLength={minimumPasswordLength}
-                    className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-center outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner pr-12 hover:border-white/30"
+                    className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors text-center pr-12"
                     autoFocus
                     autoComplete="new-password"
                   />
-                  <p className="mt-2 px-3 text-left text-xs font-medium text-white/65">
+                  <p className="mt-2 px-3 text-left text-xs font-medium text-[#6b7196]">
                     Use at least {minimumPasswordLength} characters.
                   </p>
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-5 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors"
+                    className="absolute right-5 top-1/2 -translate-y-1/2 text-[#6b7196] hover:text-[#3c3489] transition-colors"
                   >
                     {showPassword ? <EyeSlash size={20} /> : <Eye size={20} />}
                   </button>
@@ -387,14 +380,14 @@ export default function RegisterPage() {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Re-type password..."
-                    className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-center outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner pr-12 hover:border-white/30"
+                    className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors text-center pr-12"
                     autoFocus
                     autoComplete="new-password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-5 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors"
+                    className="absolute right-5 top-1/2 -translate-y-1/2 text-[#6b7196] hover:text-[#3c3489] transition-colors"
                   >
                     {showConfirmPassword ? <EyeSlash size={20} /> : <Eye size={20} />}
                   </button>
@@ -406,11 +399,11 @@ export default function RegisterPage() {
           <div className="w-full">
             <div className="w-full mb-8">
               {step < 5 ? (
-                <button onClick={handleNext} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
+                <button onClick={handleNext} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
                   CONTINUE
                 </button>
               ) : (
-                <button onClick={handleRegisterSubmit} disabled={loading} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:scale-[1.01] active:scale-[0.99] hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer">
+                <button onClick={handleRegisterSubmit} disabled={loading} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
                   {loading ? "CREATING..." : "START MY JOURNEY"}
                 </button>
               )}
@@ -421,7 +414,7 @@ export default function RegisterPage() {
                 <div
                   key={s}
                   className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                    s === step ? "bg-white scale-125" : s < step ? "bg-white/65" : "bg-white/25"
+                    s === step ? "bg-[#635bdf] scale-125" : s < step ? "bg-[#635bdf]/60" : "bg-[#635bdf]/20"
                   }`}
                 />
               ))}
@@ -434,90 +427,88 @@ export default function RegisterPage() {
       {view === "login" && (
         <div key="login" className="relative z-10 w-full max-w-[460px] min-h-screen flex flex-col justify-between py-12 px-6 animate-page-entrance">
           <header className="flex items-center justify-start w-full mb-12 min-h-[38px]">
-            <button onClick={() => setView("welcome")} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 hover:border-white/30 transition-all text-sm font-bold cursor-pointer">
+            <button onClick={() => setView("welcome")} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#e4e2fb] text-[#3c3489] hover:border-[#635bdf] transition-all text-sm font-bold cursor-pointer">
               <ArrowLeft weight="bold" className="w-4 h-4" />
               <span>Back</span>
             </button>
           </header>
 
           <div className="flex-1 flex flex-col justify-center w-full mb-8">
-            <div className="relative w-28 h-28 rounded-full bg-white flex items-center justify-center shadow-lg mx-auto mb-8">
-              <Image src="/assets/guide/star-heart.webp" alt="" width={90} height={96} className="h-24 w-auto object-contain" priority />
-            </div>
+            <Buddy who="cloud" />
             
-            <div className="text-center text-xl font-bold text-white mb-8 leading-relaxed max-w-[360px] mx-auto">
+            <div className="text-center text-xl font-bold text-[#1e1b4b] mb-8 leading-relaxed max-w-[360px] mx-auto">
               Welcome back! Enter your email and password to sign in.
             </div>
 
             {errorMsg && (
-              <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-200 text-sm font-semibold max-w-full text-center mb-4">
+              <div className="w-full p-4 rounded-2xl bg-red-500/12 border border-red-500/30 text-red-700 text-sm font-semibold max-w-full text-center mb-4">
                 {errorMsg}
               </div>
             )}
             {successMsg && (
-              <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-200 text-sm font-semibold max-w-full text-center mb-4">
+              <div className="w-full p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-800 text-sm font-semibold max-w-full text-center mb-4">
                 {successMsg}
               </div>
             )}
 
             <form onSubmit={handleLoginSubmit} className="w-full" autoComplete="off">
               <div className="flex flex-col gap-2 mb-4">
-                <label className="text-xs font-extrabold tracking-widest text-white/60 ml-2">EMAIL ADDRESS</label>
+                <label className="text-xs font-extrabold tracking-widest text-[#6b7196] ml-2">EMAIL ADDRESS</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="yourname@email.com"
                   required
-                  className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-left outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner"
+                  className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors"
                   autoComplete="off"
                 />
               </div>
 
               <div className="flex flex-col gap-2 mb-6 relative">
-                <label className="text-xs font-extrabold tracking-widest text-white/60 ml-2">PASSWORD</label>
+                <label className="text-xs font-extrabold tracking-widest text-[#6b7196] ml-2">PASSWORD</label>
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full bg-white/10 border border-white/20 py-4 px-6 rounded-full text-xl text-white font-sans text-left outline-none focus:border-white/45 focus:bg-white/15 transition-all placeholder-white/40 shadow-inner pr-12"
+                  className="w-full rounded-2xl border border-[#e4e2fb] bg-white py-4 px-6 text-lg text-[#1e1b4b] font-sans outline-none placeholder:text-[#9a9fb8] focus:border-[#635bdf] transition-colors pr-12"
                   autoComplete="new-password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-5 top-[62%] -translate-y-1/2 text-white/60 hover:text-white"
+                  className="absolute right-5 top-[62%] -translate-y-1/2 text-[#6b7196] hover:text-[#3c3489]"
                 >
                   {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
                 </button>
               </div>
 
-              <label className="mb-2 flex items-start gap-3 px-2 text-sm text-white/90">
+              <label className="mb-2 flex items-start gap-3 px-2 text-sm text-[#3c3489]">
                 <input
                   type="checkbox"
                   checked={rememberChatOnDevice}
                   onChange={(event) => setRememberChatOnDevice(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-white"
+                  className="mt-0.5 h-4 w-4 accent-[#635bdf]"
                 />
-                <span>Remember this device for private chats <span className="block text-xs text-white/65">Turn off on shared devices.</span></span>
+                <span>Remember this device for private chats <span className="block text-xs text-[#6b7196]">Turn off on shared devices.</span></span>
               </label>
 
-              <button type="submit" disabled={loading} className="w-full py-4 px-8 rounded-full bg-white text-indigo-600 font-extrabold text-base tracking-wider shadow-lg hover:-translate-y-0.5 hover:shadow-xl hover:bg-opacity-95 transition-all cursor-pointer mt-4">
+              <button type="submit" disabled={loading} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70 mt-4">
                 {loading ? "SIGNING IN..." : "SIGN IN SECURELY"}
               </button>
-              <div className="my-5 flex items-center gap-3 text-xs font-bold tracking-widest text-white/50">
-                <span className="h-px flex-1 bg-white/20" /> OR <span className="h-px flex-1 bg-white/20" />
+              <div className="my-5 flex items-center gap-3 text-xs font-bold tracking-widest text-[#8b90ad]">
+                <span className="h-px flex-1 bg-[#e4e2fb]" /> OR <span className="h-px flex-1 bg-[#e4e2fb]" />
               </div>
-              <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-full border border-white/25 bg-white/10 px-8 py-4 text-base font-extrabold tracking-wider text-white transition-all hover:bg-white/20 disabled:cursor-wait disabled:opacity-70">
+              <button type="button" onClick={handleGoogleLogin} disabled={loading} className="flex w-full items-center justify-center gap-3 rounded-2xl border border-[#e4e2fb] bg-white px-8 py-4 text-base font-extrabold tracking-wider text-[#3c3489] transition-all hover:border-[#635bdf] disabled:cursor-wait disabled:opacity-70">
                 <GoogleLogo size={21} weight="bold" /> CONTINUE WITH GOOGLE
               </button>
             </form>
           </div>
 
           <div className="w-full text-center">
-            <button onClick={() => { setView("onboarding"); setStep(1); }} className="bg-transparent border-none text-white/80 text-sm font-bold tracking-wider uppercase hover:text-white transition-all cursor-pointer py-2">
+            <button onClick={() => { setView("onboarding"); setStep(1); }} className="bg-transparent border-none text-[#5148cf] text-sm font-bold tracking-wider uppercase hover:text-[#3c3489] transition-all cursor-pointer py-2">
               Don&apos;t have an account? Sign up
             </button>
           </div>
