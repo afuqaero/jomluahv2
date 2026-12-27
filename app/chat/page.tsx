@@ -22,6 +22,7 @@ import {
   BookOpen,
   MagnifyingGlass,
   SidebarSimple,
+  CaretRight,
   Star,
   SignOut,
 } from "@phosphor-icons/react";
@@ -47,7 +48,7 @@ import { collectJournalIds, type JournalReference } from "../lib/attachedJournal
 import { ownWords } from "../lib/chatJournalDraft";
 import { shouldStartNewChat } from "../lib/chatLanding";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
-import { SidebarTabs, sideRow, useSidebarCollapsed } from "../components/AppSidebar";
+import { SidebarTabs, sideRow, useCollapsed, useSidebarCollapsed } from "../components/AppSidebar";
 import ChatJournalCard, { type ChatJournalEntry, type ChatJournalOffer } from "../components/ChatJournalCard";
 import JournalPicker, { JournalButton, JournalCard } from "../components/JournalPicker";
 import { signalChat, startGuide } from "../lib/guideTour";
@@ -200,6 +201,8 @@ export default function ChatPage() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isHistoryClosing, setIsHistoryClosing] = useState(false);
   const [isConversationSidebarCollapsed, toggleConversationSidebar] = useSidebarCollapsed();
+  const [isPinnedCollapsed, togglePinned] = useCollapsed("jomluah:pinned-chats-collapsed");
+  const [isRecentCollapsed, toggleRecent] = useCollapsed("jomluah:recent-chats-collapsed");
   const [isPersonalizationOpen, setIsPersonalizationOpen] = useState(false);
   const [conversationSearch, setConversationSearch] = useState("");
   const [mobileChatMenu, setMobileChatMenu] = useState<RecentChat | null>(null);
@@ -1312,14 +1315,25 @@ export default function ChatPage() {
         <input value={conversationSearch} onChange={(event) => setConversationSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setConversationSearch(""); }} placeholder="Search conversations" aria-label="Search conversations" className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-[#1d2030] outline-none placeholder:text-[#5d5f72] lg:py-[7px] lg:text-[15px]" />
       </label>
       <div data-chat-list className="scrollbar-thin -mx-2 mt-1 min-h-0 flex-1 overflow-y-auto px-2">
-        {pinnedChats.length > 0 && <>
-          <h2 className="px-3 pb-1 pt-3 text-[13px] font-semibold text-[#5d5f72]">Pinned</h2>
-          <div className="space-y-px">{pinnedChats.map(renderChatRow)}</div>
-        </>}
-        {otherChats.length > 0 && <>
-          <h2 className="px-3 pb-1 pt-3 text-[13px] font-semibold text-[#5d5f72]">Recent</h2>
-          <div className="space-y-px">{otherChats.map(renderChatRow)}</div>
-        </>}
+        {[
+          { label: "Pinned", chats: pinnedChats, isCollapsed: isPinnedCollapsed, toggle: togglePinned },
+          { label: "Recent", chats: otherChats, isCollapsed: isRecentCollapsed, toggle: toggleRecent },
+        ].map(({ label, chats, isCollapsed, toggle }) => {
+          if (chats.length === 0) return null;
+          // A search always shows its matches, even in a closed group.
+          const isOpen = !isCollapsed || Boolean(searchTerm);
+          return (
+            <section key={label} className="pt-1.5">
+              <h2>
+                <button type="button" onClick={toggle} disabled={Boolean(searchTerm)} aria-expanded={isOpen} className="flex w-full items-center gap-1.5 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold text-[#5d5f72] transition-colors enabled:hover:bg-[#ecebf5] enabled:hover:text-[#5148cf] lg:py-1.5">
+                  {label}
+                  <CaretRight size={12} weight="bold" aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${isOpen ? "rotate-90" : ""}`} />
+                </button>
+              </h2>
+              {isOpen && <div className="space-y-px">{chats.map(renderChatRow)}</div>}
+            </section>
+          );
+        })}
         {chatHistoryError ? (
           <p role="alert" className="px-3 py-4 text-sm leading-relaxed text-rose-600">{chatHistoryError}</p>
         ) : visibleChats.length === 0 && (

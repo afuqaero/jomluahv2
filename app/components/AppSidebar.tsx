@@ -40,15 +40,18 @@ const watchSidebar = (listener: () => void) => {
   return () => { sidebarListeners.delete(listener); };
 };
 
-/** One open or closed sidebar choice, shared by Companion AI and every other page. */
-export function useSidebarCollapsed() {
-  const collapsed = useSyncExternalStore(watchSidebar, () => window.localStorage.getItem(SIDEBAR_KEY) === "true", () => false);
+/** An open or closed choice that this browser remembers. */
+export function useCollapsed(key: string) {
+  const collapsed = useSyncExternalStore(watchSidebar, () => window.localStorage.getItem(key) === "true", () => false);
   const toggle = () => {
-    window.localStorage.setItem(SIDEBAR_KEY, String(!collapsed));
+    window.localStorage.setItem(key, String(!collapsed));
     sidebarListeners.forEach((listener) => listener());
   };
   return [collapsed, toggle] as const;
 }
+
+/** One open or closed sidebar choice, shared by Companion AI and every other page. */
+export const useSidebarCollapsed = () => useCollapsed(SIDEBAR_KEY);
 
 export const sideRow = "flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 lg:py-[7px] text-left text-[15px] font-medium text-[#1d2030] transition-colors hover:bg-[#ecebf5]";
 
