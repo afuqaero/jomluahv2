@@ -39,7 +39,7 @@ const TIMES = { morning: "Lighter in the mornings", afternoon: "Lighter in the a
 const Art = ({ name, sizes = "200px" }: { name: string; sizes?: string }) => (
   <Image className="mq-art" src={`/assets/mood-tiles/${name}.webp`} alt="" width={480} height={480} sizes={sizes} />
 );
-const Face = ({ mood }: { mood: string }) => <Image src={`/assets/companions/mood-${FACES[mood] ?? "neutral"}.png`} alt="" width={60} height={60} />;
+const Face = ({ mood }: { mood: string }) => <Image src={`/assets/moods/mood-${FACES[mood] ?? "neutral"}.svg`} alt="" width={60} height={60} />;
 const lightCount = (found: Finding) => `${found.light} of ${found.entries.length} felt Happy or Good`;
 const heavyCount = (found: Finding) => `${found.entries.length - found.light} of ${found.entries.length} felt Okay or Sad`;
 const entryDate = (timestamp: number) =>

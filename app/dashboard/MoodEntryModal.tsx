@@ -31,7 +31,9 @@ const feelingTags = [
 ];
 
 const MAX_IMAGES = 4;
-const polaroidRotations = ["-rotate-6", "rotate-3", "-rotate-2", "rotate-6"];
+const MOOD_TINTS: Record<string, string> = { Happy: "#fff1c2", Good: "#dff6d2", Okay: "#dcf0ff", Sad: "#efe2ff" };
+const longDay = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const clockTime = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", hour: "numeric", minute: "2-digit" });
 
 const toDatetimeLocalValue = (ms: number) => {
   const d = new Date(ms);
@@ -241,22 +243,12 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
 
       {/* Wrapper, lets decorative tape spill over the panel edges */}
       <div className="relative w-full max-w-3xl max-h-[90vh] animate-modal-pop">
-        {/* Washi tape decorations */}
-        <div
-          aria-hidden="true"
-          className="absolute -top-3 left-10 w-20 h-7 -rotate-6 rounded-[2px] bg-rose-300/80 bg-[repeating-linear-gradient(125deg,rgba(255,255,255,0.55)_0px,rgba(255,255,255,0.55)_6px,transparent_6px,transparent_12px)] shadow-sm"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -top-2 right-16 w-16 h-6 rotate-6 rounded-[2px] bg-amber-200/80 bg-[repeating-linear-gradient(125deg,rgba(255,255,255,0.5)_0px,rgba(255,255,255,0.5)_6px,transparent_6px,transparent_12px)] shadow-sm"
-        />
-
         {/* Panel */}
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="mood-modal-title"
-            className={`relative w-full max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 sm:p-10 shadow-2xl ${
+            className={`relative w-full max-h-[90vh] overflow-y-auto rounded-[28px] p-5 sm:p-8 shadow-2xl ${
             isDarkMode ? "bg-stone-900 border border-white/10" : "bg-white border border-neutral-200"
           }`}
         >
@@ -264,10 +256,8 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
           <button
             onClick={onClose}
             aria-label="Close"
-            className={`absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
-              isDarkMode
-                ? "border-white/10 hover:bg-rose-500/10 hover:border-rose-500/30 text-stone-400 hover:text-rose-400"
-                : "border-neutral-200 hover:bg-rose-50 hover:border-rose-200 text-neutral-500 hover:text-rose-600"
+            className={`absolute top-4 right-4 z-10 w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
+              "border-transparent bg-white text-[#3c3489] shadow-sm hover:text-rose-600"
             }`}
           >
             <X weight="bold" className="w-5 h-5" />
@@ -278,10 +268,8 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
             <button
               onClick={() => setLocalReadOnly(false)}
               aria-label="Edit entry"
-              className={`absolute top-4 right-16 w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
-                isDarkMode
-                  ? "border-white/10 hover:bg-[#6366F1]/10 hover:border-[#6366F1]/30 text-stone-400 hover:text-indigo-400"
-                  : "border-neutral-200 hover:bg-indigo-50 hover:border-indigo-200 text-neutral-500 hover:text-[#6366F1]"
+              className={`absolute top-4 right-16 z-10 w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
+                "border-transparent bg-white text-[#3c3489] shadow-sm hover:text-[#635bdf]"
               }`}
             >
               <PencilSimple weight="bold" className="w-5 h-5" />
@@ -300,10 +288,8 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
                 }
               }}
               aria-label="Delete entry"
-              className={`absolute top-4 ${localReadOnly ? "right-28" : "right-16"} w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
-                isDarkMode
-                  ? "border-white/10 hover:bg-rose-500/10 hover:border-rose-500/30 text-stone-400 hover:text-rose-400"
-                  : "border-neutral-200 hover:bg-rose-50 hover:border-rose-200 text-neutral-500 hover:text-rose-600"
+              className={`absolute top-4 z-10 ${localReadOnly ? "right-28" : "right-16"} w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
+                "border-transparent bg-white text-[#3c3489] shadow-sm hover:text-rose-600"
               }`}
             >
               <Trash weight="bold" className="w-5 h-5" />
@@ -311,121 +297,51 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
           )}
 
           {/* Header */}
-          <div className="flex items-center gap-4 pr-10 text-left">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-sky-100 shadow-inner dark:bg-sky-400/15">
-              {needsMood ? <span aria-hidden="true" className="text-3xl font-black text-[#6366F1]">?</span> : cloneElement(mood.icon, { className: "w-11 h-11" })}
+          <div className="-mx-5 -mt-5 flex items-center gap-4 px-5 pb-5 pt-16 text-left sm:-mx-8 sm:-mt-8 sm:px-8 sm:pb-6" style={{ background: isDarkMode ? "#313a66" : (needsMood ? "#ecebfe" : MOOD_TINTS[mood.name] ?? "#ecebfe") }}>
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center">
+              {needsMood ? <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-3xl font-black text-[#635bdf]">?</span> : cloneElement(mood.icon, { className: "!h-20 !w-20 object-contain" })}
             </div>
-            <div>
-              <span className={`block text-xs font-bold uppercase tracking-[0.18em] ${isDarkMode ? "text-neutral-400" : "text-neutral-500"}`}>
-                {localReadOnly ? "Viewing entry" : isEditing ? "Editing entry" : "Logging mood"}
-              </span>
-              <h2 id="mood-modal-title" className={`mt-1 text-3xl font-black tracking-tight ${isDarkMode ? "text-white" : "text-neutral-900"}`}>
+            <div className="min-w-0">
+              <h2 id="mood-modal-title" className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${isDarkMode ? "text-white" : "text-[#2b2458]"}`}>
                 {needsMood ? "How are you feeling?" : `Feeling ${mood.name}`}
               </h2>
+              <p className={`mt-1 text-sm font-semibold ${isDarkMode ? "text-white/70" : "text-[#2b2458]/70"}`}>
+                {localReadOnly ? `${longDay.format(timestamp)}, ${clockTime.format(timestamp)}` : isEditing ? "Editing entry" : "New entry"}
+              </p>
             </div>
           </div>
 
           {/* Body */}
           {localReadOnly ? (
-            <div className="mt-8 space-y-7 text-left">
-              {/* Title */}
-              {title && (
-                <div className="space-y-1">
-                    <h3 className={`font-journal text-4xl font-extrabold leading-tight ${isDarkMode ? "text-white" : "text-neutral-900"}`}>
-                    {title}
-                  </h3>
-                </div>
-              )}
+            <div className="mt-6 space-y-5 text-left">
+              {title && <h3 className={`break-words text-2xl sm:text-[28px] font-extrabold leading-tight tracking-tight ${isDarkMode ? "text-white" : "text-[#2b2458]"}`}>{title}</h3>}
 
-              {/* Date & time */}
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold text-neutral-400 dark:text-stone-400 uppercase tracking-widest flex items-center gap-1.5 bg-neutral-100 dark:bg-white/5 px-3 py-1.5 rounded-full border border-neutral-200/50 dark:border-white/5">
-                  <CalendarBlank weight="duotone" className="w-3.5 h-3.5 text-[#6366F1]" />
-                  {new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", dateStyle: "long", timeStyle: "short" }).format(timestamp)}
-                </span>
-              </div>
-
-              {/* Tags */}
               {selectedTags.length > 0 && (
-                <div className="space-y-1.5">
-                  <span className={labelClass}>Feeling tags</span>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedTags.map((tag) => (
-                      <span
-                        key={tag}
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${
-                          isDarkMode
-                            ? "bg-white/5 border-white/10 text-neutral-300"
-                            : "bg-neutral-50 border-neutral-200 text-neutral-600"
-                        }`}
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                <div className="flex flex-wrap gap-2" aria-label="Feeling tags">
+                  {selectedTags.map((tag) => (
+                    <span key={tag} className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${isDarkMode ? "bg-white/10 text-white" : "bg-[#efedff] text-[#4d45c4]"}`}>{tag}</span>
+                  ))}
                 </div>
               )}
 
-              {/* Description */}
               {description && (
-                <div className="space-y-1.5">
-                  <span className={labelClass}>Diary Entry</span>
-                    <div className={`relative overflow-hidden rounded-3xl border ${isDarkMode ? "bg-white/5 border-white/10" : "bg-[#fffdf8] border-[#ece8dd]"}`}>
-                    <div aria-hidden="true" className={`absolute top-0 bottom-0 left-10 w-px ${isDarkMode ? "bg-rose-400/20" : "bg-rose-300/50"}`} />
-                    <div
-                      className={`w-full px-6 py-6 pl-16 font-journal text-2xl sm:text-3xl leading-10 ${
-                        isDarkMode ? "text-stone-200" : "text-neutral-800"
-                      }`}
-                      style={{
-                        backgroundImage: `repeating-linear-gradient(transparent, transparent 27px, ${
-                          isDarkMode ? "rgba(255,255,255,0.06)" : "rgba(99,102,241,0.10)"
-                        } 28px)`,
-                        backgroundAttachment: "local",
-                        minHeight: "190px"
-                      }}
-                    >
-                      {description.split("\n").map((line, idx) => (
-                        <p key={idx} className="min-h-[28px]">{line}</p>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                <p className={`whitespace-pre-wrap break-words rounded-2xl px-5 py-4 text-[17px] leading-8 ${isDarkMode ? "bg-white/5 text-stone-200" : "bg-[#f7f6ff] text-[#35325c]"}`}>{description}</p>
               )}
 
-              {/* Photos */}
               {images.length > 0 && (
-                <div className="space-y-2">
-                  <span className={labelClass}>Photos</span>
-                  <div className="flex flex-wrap gap-4 pt-2">
-                    {images.map((src, index) => (
-                      <button
-                        key={index}
-                        type="button"
-                        onClick={() => setActiveImageIndex(index)}
-                        title="Click to view full image"
-                        className={`relative w-24 h-24 sm:w-28 sm:h-28 p-1.5 pb-5 rounded-sm shadow-lg border-0 cursor-pointer hover:scale-105 transition-all duration-300 ${polaroidRotations[index % polaroidRotations.length]} ${
-                          isDarkMode ? "bg-stone-800" : "bg-white"
-                        }`}
-                      >
-                        <img src={src} alt="" className="w-full h-full object-cover rounded-sm" />
-                      </button>
-                    ))}
-                  </div>
+                <div className={`grid gap-3 ${images.length === 1 ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-4"}`}>
+                  {images.map((src, index) => (
+                    <button key={index} type="button" onClick={() => setActiveImageIndex(index)} aria-label={`View photo ${index + 1}`} className="cursor-pointer overflow-hidden rounded-2xl">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt="" className={`w-full object-cover transition duration-300 hover:scale-105 ${images.length === 1 ? "max-h-72" : "aspect-square"}`} />
+                    </button>
+                  ))}
                 </div>
               )}
 
-              {/* Chat with AI Button under viewing entry */}
-              <div className="mt-2 flex justify-end border-t border-neutral-200/20 pt-5 dark:border-white/5">
-                <button
-                  type="button"
-                  onClick={() => onSubmit(payload(), "continue")}
-                  className={`flex items-center gap-2 font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded-full border transition duration-300 hover:scale-[1.02] cursor-pointer ${
-                    isDarkMode 
-                    ? "border-white/10 bg-white/5 hover:bg-white/10 text-white"
-                      : "border-neutral-200 bg-neutral-50 hover:bg-neutral-100 text-neutral-700 shadow-sm"
-                  }`}
-                >
-                  <ChatCircleDots weight="duotone" className="h-4 w-4 text-[#6366F1]" /> <span>Chat with AI</span>
+              <div className="flex justify-end pt-1">
+                <button type="button" onClick={() => onSubmit(payload(), "continue")} className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#635bdf] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#635bdf]/25 transition hover:-translate-y-0.5 hover:bg-[#5148cf] sm:w-auto">
+                  <ChatCircleDots weight="fill" className="h-5 w-5" /> Chat with AI
                 </button>
               </div>
             </div>
@@ -438,7 +354,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
                     return (
                       <button key={option.name} type="button" aria-label={`Log mood ${option.name}`} aria-pressed={active} onClick={() => onPickMood(option.name)}
                         className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 ${active ? "border-[#6366F1] bg-[#6366F1]/10" : isDarkMode ? "border-white/10 bg-white/5" : "border-neutral-200 bg-neutral-50"} ${isDarkMode ? "text-white" : "text-neutral-700"}`}>
-                        {cloneElement(option.icon, { className: "h-10 w-10 object-contain" })}
+                        {cloneElement(option.icon, { className: "!h-12 !w-12 object-contain" })}
                         {option.name}
                       </button>
                     );
@@ -457,7 +373,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Give this moment a name..."
-                  className={`w-full font-journal text-2xl sm:text-3xl bg-transparent outline-none border-b-2 pb-1.5 transition focus:border-[#6366F1] ${
+                  className={`w-full text-xl sm:text-2xl font-bold bg-transparent outline-none border-b-2 pb-1.5 transition focus:border-[#6366F1] ${
                     isDarkMode ? "border-white/10 text-white placeholder:text-neutral-600" : "border-neutral-200 text-neutral-900 placeholder:text-neutral-300"
                   }`}
                 />
@@ -676,23 +592,16 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
                 <label htmlFor="entry-description" className={labelClass}>
                   What&apos;s on your mind?
                 </label>
-                <div className={`relative rounded-xl border overflow-hidden ${isDarkMode ? "bg-white/5 border-white/10" : "bg-neutral-50 border-neutral-200"}`}>
-                  <div aria-hidden="true" className={`absolute top-0 bottom-0 left-10 w-px ${isDarkMode ? "bg-rose-400/20" : "bg-rose-300/50"}`} />
+                <div className={`relative rounded-2xl border overflow-hidden ${isDarkMode ? "bg-white/5 border-white/10" : "bg-[#f7f6ff] border-[#e4e2fb]"}`}>
                   <textarea
                     id="entry-description"
                     rows={6}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Write a little about why you're feeling this way..."
-                    className={`w-full resize-none bg-transparent outline-none px-5 pl-14 py-3 font-journal text-lg sm:text-xl leading-7 focus:ring-2 focus:ring-[#6366F1]/30 ${
+                    className={`w-full resize-none bg-transparent outline-none px-5 py-4 text-[17px] leading-7 focus:ring-2 focus:ring-[#6366F1]/30 ${
                       isDarkMode ? "text-white placeholder:text-neutral-500" : "text-neutral-900 placeholder:text-neutral-400"
                     }`}
-                    style={{
-                      backgroundImage: `repeating-linear-gradient(transparent, transparent 27px, ${
-                        isDarkMode ? "rgba(255,255,255,0.06)" : "rgba(99,102,241,0.10)"
-                      } 28px)`,
-                      backgroundAttachment: "local",
-                    }}
                   />
                 </div>
               </div>
@@ -706,12 +615,10 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
                   {images.map((src, index) => (
                     <div
                       key={index}
-                      className={`relative w-20 h-20 sm:w-24 sm:h-24 p-1.5 pb-4 rounded-sm shadow-md ${polaroidRotations[index % polaroidRotations.length]} ${
-                        isDarkMode ? "bg-stone-800" : "bg-white"
-                      }`}
+                      className={`relative w-20 h-20 sm:w-24 sm:h-24`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt="" className="w-full h-full object-cover rounded-sm" />
+                      <img src={src} alt="" className="w-full h-full object-cover rounded-2xl" />
                       <button
                         type="button"
                         onClick={() => removeImage(index)}

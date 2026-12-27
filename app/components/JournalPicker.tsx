@@ -7,10 +7,10 @@ import { journalNote, type AttachedJournal, type JournalReference } from "../lib
 import { neon } from "../lib/neonClient";
 
 const moodImages: Record<string, string> = {
-  Happy: "/assets/companions/mood-happy.png",
-  Good: "/assets/companions/mood-good.png",
-  Okay: "/assets/companions/mood-neutral.png",
-  Sad: "/assets/companions/mood-sad.png",
+  Happy: "/assets/moods/mood-happy.svg",
+  Good: "/assets/moods/mood-good.svg",
+  Okay: "/assets/moods/mood-neutral.svg",
+  Sad: "/assets/moods/mood-sad.svg",
 };
 
 export const journalMoodImage = (mood: string) => moodImages[mood] ?? moodImages.Okay;

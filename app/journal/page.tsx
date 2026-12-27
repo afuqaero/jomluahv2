@@ -19,10 +19,10 @@ type JournalUser = { id: string };
 type DbJournalEntry = { id: string; timestamp: string; title: string; mood: string; excerpt?: string | null; tags?: string[] | null; favorite?: boolean; images?: string[] | null };
 
 const moodAssets: Record<MoodName, string> = {
-  Happy: "/assets/companions/mood-happy.png",
-  Good: "/assets/companions/mood-good.png",
-  Okay: "/assets/companions/mood-neutral.png",
-  Sad: "/assets/companions/mood-sad.png",
+  Happy: "/assets/moods/mood-happy.svg",
+  Good: "/assets/moods/mood-good.svg",
+  Okay: "/assets/moods/mood-neutral.svg",
+  Sad: "/assets/moods/mood-sad.svg",
 };
 
 const moods: MoodOption[] = [

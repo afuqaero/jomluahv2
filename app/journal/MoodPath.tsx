@@ -9,10 +9,10 @@ export type PathEntry = { id: string; timestamp: number; title: string; mood: st
 
 const LEVELS: PathMood[] = ["Happy", "Good", "Okay", "Sad"];
 const FACES: Record<PathMood, string> = {
-  Happy: "/assets/companions/mood-happy.png",
-  Good: "/assets/companions/mood-good.png",
-  Okay: "/assets/companions/mood-neutral.png",
-  Sad: "/assets/companions/mood-sad.png",
+  Happy: "/assets/moods/mood-happy.svg",
+  Good: "/assets/moods/mood-good.svg",
+  Okay: "/assets/moods/mood-neutral.svg",
+  Sad: "/assets/moods/mood-sad.svg",
 };
 const STEP = 104, EDGE = 82;
 // Phones get gentler hills, so the selected day shows without much scrolling.

@@ -167,10 +167,10 @@ const THINKING_PHRASES = [
 ];
 
 const MOOD_STARTERS = [
-  { name: "Happy", image: "/assets/companions/mood-happy.png", text: "I’m feeling happy today because " },
-  { name: "Good", image: "/assets/companions/mood-good.png", text: "I’m feeling good today because " },
-  { name: "Okay", image: "/assets/companions/mood-neutral.png", text: "I’m feeling okay today, but " },
-  { name: "Sad", image: "/assets/companions/mood-sad.png", text: "I’m feeling sad today because " },
+  { name: "Happy", image: "/assets/moods/mood-happy.svg", text: "I’m feeling happy today because " },
+  { name: "Good", image: "/assets/moods/mood-good.svg", text: "I’m feeling good today because " },
+  { name: "Okay", image: "/assets/moods/mood-neutral.svg", text: "I’m feeling okay today, but " },
+  { name: "Sad", image: "/assets/moods/mood-sad.svg", text: "I’m feeling sad today because " },
 ];
 
 const moodImage = (name: string) => MOOD_STARTERS.find((mood) => mood.name === name)?.image ?? MOOD_STARTERS[2].image;

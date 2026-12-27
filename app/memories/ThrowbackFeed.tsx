@@ -20,7 +20,7 @@ const weekday = format({ weekday: "long", day: "numeric", month: "long" });
 
 const moodKey = (mood: string) => FACES[mood] ?? "neutral";
 const words = (entry: ThrowbackEntry) => (entry.excerpt === NO_WORDS ? "" : entry.excerpt);
-const Face = ({ mood }: { mood: string }) => <Image src={`/assets/companions/mood-${moodKey(mood)}.png`} alt="" width={60} height={60} />;
+const Face = ({ mood }: { mood: string }) => <Image src={`/assets/moods/mood-${moodKey(mood)}.svg`} alt="" width={60} height={60} />;
 const Art = ({ name }: { name: string }) => <Image className="tb-art" src={`/assets/mood-tiles/${name}.webp`} alt="" width={480} height={480} sizes="320px" />;
 const Photo = ({ src, alt }: { src: string; alt: string }) => <Image src={src} alt={alt} width={960} height={720} unoptimized />;
 const Chat = ({ entry }: { entry: ThrowbackEntry }) => <Link className="tb-chat" href={`/chat?entryId=${entry.id}`}><ChatCircleDots size={20} weight="duotone" />Chat about this</Link>;
