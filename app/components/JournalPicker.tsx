@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { journalNote, type AttachedJournal, type JournalReference } from "../lib/attachedJournals";
 import { neon } from "../lib/neonClient";
+import JournalPeek from "./JournalPeek";
 
 const moodImages: Record<string, string> = {
   Happy: "/assets/moods/mood-happy.svg",
@@ -17,14 +18,20 @@ export const journalMoodImage = (mood: string) => moodImages[mood] ?? moodImages
 export const journalDate = (timestamp: string) => new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(timestamp));
 
 /** The attached entry, shown above the composer and inside a sent message. */
-export function JournalCard({ journal, onRemove }: { journal: JournalReference; onRemove?: () => void }) {
+export function JournalCard({ journal, userId, onRemove }: { journal: JournalReference; userId?: string; onRemove?: () => void }) {
+  const [peeking, setPeeking] = useState(false);
+
   return (
     <div className="flex w-full items-center gap-3 rounded-2xl border border-[#dcd9ee] bg-[#faf9ff] py-2.5 pl-3 pr-2 text-left text-[#1d2030]">
-      <Image src={journalMoodImage(journal.mood)} alt="" width={36} height={33} className="h-[33px] w-9 shrink-0 object-contain" />
-      <span className="min-w-0 flex-1 pr-2">
-        <span className="block truncate text-[15px] font-semibold">{journal.title}</span>
-        <span className="block truncate text-[13px] text-[#5d5f72]">From your journal, {journalDate(journal.timestamp)}</span>
-      </span>
+      <button type="button" onClick={() => setPeeking(true)} disabled={!userId} aria-haspopup="dialog" aria-label={`Read your journal entry: ${journal.title}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:opacity-80">
+        <Image src={journalMoodImage(journal.mood)} alt="" width={36} height={33} className="h-[33px] w-9 shrink-0 object-contain" />
+        <span className="min-w-0 flex-1 pr-2">
+          <span className="block truncate text-[15px] font-semibold">{journal.title}</span>
+          <span className="block truncate text-[13px] text-[#5d5f72]">From your journal, {journalDate(journal.timestamp)}</span>
+          {userId && <span className="block text-[13px] font-semibold text-[#5148cf]">Tap to read</span>}
+        </span>
+      </button>
+      {peeking && userId && <JournalPeek userId={userId} journal={journal} onClose={() => setPeeking(false)} />}
       {onRemove && <button type="button" onClick={onRemove} aria-label="Remove journal entry" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#5d5f72] hover:bg-[#ecebf5]"><X size={16} weight="bold" /></button>}
     </div>
   );

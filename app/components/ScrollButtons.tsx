@@ -6,6 +6,32 @@ import { useEffect, useState, type RefObject } from "react";
 
 const PAGES = ["/journal", "/memories", "/moodanalysis", "/ideaboard"];
 const MIN_SCROLL = 200;
+const GLIDE_MS = 550;
+
+/** A quick glide that takes the same short time however long the chat is. Scrolling by hand stops it. */
+function glide(pane: HTMLElement, toTop: boolean) {
+  const from = pane.scrollTop;
+  const start = performance.now();
+  const input = pane === document.documentElement ? window : pane;
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    input.removeEventListener("wheel", stop);
+    input.removeEventListener("touchstart", stop);
+  };
+  const step = (now: number) => {
+    const done = Math.min(1, Math.max(0, (now - start) / GLIDE_MS));
+    const eased = done < 0.5 ? 4 * done ** 3 : 1 - (2 - 2 * done) ** 3 / 2;
+    // Read the end each frame: a reply that is still being written makes the chat longer.
+    const to = toTop ? 0 : pane.scrollHeight - pane.clientHeight;
+    pane.scrollTo({ top: from + (to - from) * eased, behavior: "instant" });
+    if (done < 1) frame = requestAnimationFrame(step);
+    else stop();
+  };
+  input.addEventListener("wheel", stop, { passive: true });
+  input.addEventListener("touchstart", stop, { passive: true });
+  frame = requestAnimationFrame(step);
+}
 
 type Props = { paneRef?: RefObject<HTMLElement | null>; topLabel?: string; bottomLabel?: string; onJump?: (toTop: boolean) => void; className?: string };
 
@@ -52,7 +78,9 @@ export default function ScrollButtons({ paneRef, topLabel = "Go to top", bottomL
     onJump?.(toTop);
     const pane = paneRef ? paneRef.current : document.documentElement;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    pane?.scrollTo({ top: toTop ? 0 : pane.scrollHeight, behavior: calm ? "auto" : "smooth" });
+    if (!pane) return;
+    if (calm) pane.scrollTo({ top: toTop ? 0 : pane.scrollHeight, behavior: "auto" });
+    else glide(pane, toTop);
   };
 
   return (

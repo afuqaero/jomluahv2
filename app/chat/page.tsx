@@ -1388,7 +1388,7 @@ export default function ChatPage() {
         </div>
       )}
       <div data-guide="composer" className="rounded-[28px] border border-[#dcd9ee] bg-white p-2 shadow-[0_10px_32px_rgba(78,71,199,0.10)] transition-colors focus-within:border-[#635bdf]">
-        {attachedJournal && <div data-guide="attached" className="mb-1.5"><JournalCard journal={attachedJournal} onRemove={() => setAttachedJournal(null)} /></div>}
+        {attachedJournal && <div data-guide="attached" className="mb-1.5"><JournalCard journal={attachedJournal} userId={chatUserId ?? undefined} onRemove={() => setAttachedJournal(null)} /></div>}
         <div className="flex items-end gap-1 sm:gap-2">
           <textarea
             ref={inputRef}
@@ -1555,7 +1555,7 @@ export default function ChatPage() {
                 <div key={msg.id} ref={(node) => { messageRefs.current[msg.id] = node; }} className={`flex w-full flex-col py-2 text-left animate-fade-slide-up ${msg.sender === "user" ? "items-end" : "items-start"}`}>
                   {msg.sender === "user" ? (
                     <>
-                      {msg.journal && <div className="mb-1.5 w-[340px] max-w-[88%]"><JournalCard journal={msg.journal} /></div>}
+                      {msg.journal && <div className="mb-1.5 w-[340px] max-w-[88%]"><JournalCard journal={msg.journal} userId={chatUserId ?? undefined} /></div>}
                       <div className="max-w-[88%] break-words rounded-[20px] rounded-br-md bg-[#635bdf] px-4 py-2 text-[16px] leading-[1.5] text-white sm:max-w-[80%]">
                         {msg.replyToText && (
                           <div className="mb-2 border-l-2 border-white/60 pl-3 text-sm text-white/90">
