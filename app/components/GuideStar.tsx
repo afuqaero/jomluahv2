@@ -26,7 +26,7 @@ const ART: Record<GuidePose, { width: number; height: number; eyes: Eye[]; size?
 };
 
 /** Proxima as a star. Looks at the thing it is explaining, or follows the pointer. */
-export default function GuideStar({ pose, flip, lookAt }: { pose: GuidePose; flip: boolean; lookAt: Box | null }) {
+export default function GuideStar({ pose, flip, lookAt, small = false }: { pose: GuidePose; flip: boolean; lookAt: Box | null; small?: boolean }) {
   const art = ART[pose];
   const ref = useRef<HTMLDivElement>(null);
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
@@ -51,7 +51,7 @@ export default function GuideStar({ pose, flip, lookAt }: { pose: GuidePose; fli
   }, [art, flip, lookAt]);
 
   return (
-    <div ref={ref} aria-hidden="true" className="guide-star shrink-0 [--star:96px] sm:[--star:122px]" style={{ width: `calc(var(--star) * ${art.size ?? 1})` }}>
+    <div ref={ref} aria-hidden="true" className={`guide-star shrink-0 ${small ? "[--star:64px]" : "[--star:96px] sm:[--star:122px]"}`} style={{ width: `calc(var(--star) * ${art.size ?? 1})` }}>
       <div className={flip ? "-scale-x-100" : ""}>
         <div className={`guide-body guide-body-${pose} relative`}>
           {pose === "wave" ? (

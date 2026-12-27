@@ -95,7 +95,7 @@ function ReadyCard({ offer, onEdit, onSave, onDecline }: Props) {
       <textarea value={texts[version]} onChange={(event) => setTexts({ ...texts, [version]: event.target.value })} disabled={saving} rows={offer.diary ? 7 : 3} aria-label="Journal entry" className={`${field} scrollbar-thin mt-2 block resize-y py-3 leading-[1.65]`} />
       {state === "failed" && <p role="alert" className="mt-2 text-sm text-rose-600">This could not be saved. Check your connection and try again.</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => void save()} disabled={saving || !mood || !texts[version].trim()} className="h-11 rounded-xl bg-[#635bdf] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] disabled:opacity-60">{saving ? "Saving…" : "Save to journal"}</button>
+        <button type="button" data-guide="keep-save" onClick={() => void save()} disabled={saving || !mood || !texts[version].trim()} className="h-11 rounded-xl bg-[#635bdf] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] disabled:opacity-60">{saving ? "Saving…" : "Save to journal"}</button>
         <button type="button" onClick={onDecline} disabled={saving} className="h-11 rounded-xl px-4 text-[15px] font-semibold text-[#5d5f72] transition-colors hover:bg-[#ecebf5]">Not now</button>
         {!mood && <span className="text-sm text-[#5d5f72]">Choose a mood to save.</span>}
       </div>

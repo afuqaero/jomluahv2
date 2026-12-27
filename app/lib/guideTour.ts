@@ -55,6 +55,8 @@ export type GuideStep = {
   cheer?: string;
   /** What to point at. The first selector with a visible match is used. */
   target?: string[];
+  /** What the drawn mouse goes to inside the target, when only a part of it is for pressing. */
+  hand?: string;
   /** The page this step belongs to. The guide opens it when needed. */
   on?: string;
   /** The pop-up this step explains from inside. */
@@ -90,19 +92,19 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "cannot", topic: "hello", on: "/chat", pose: "shrug", say: "Tapi saya **AI, bukan manusia**. Saya **bukan doktor atau kaunselor**. Saya tak boleh beritahu awak sakit apa, dan kadang-kadang jawapan saya **boleh salah**." },
   { id: "chat", topic: "chat", path: "/chat", target: tab("/chat"), say: "Jom kita mula borak. Tekan **Companion AI**.", cheer: "Bagus! Kat sini awak boleh cerita **apa saja**." },
   { id: "new-chat", topic: "chat", on: "/chat", optional: true, appears: guide("moods"), target: [guide("new-chat")], say: "Tekan **New chat** untuk mula perbualan baru.", cheer: "Bagus! Setiap cerita boleh ada chat sendiri." },
-  { id: "mood", topic: "chat", pose: "heart", on: "/chat", appears: '[data-guide="moods"] [aria-pressed="true"]', press: [guide("new-chat"), MENU], target: [guide("moods")], say: "Apa perasaan awak sekarang? Pilih satu. Bila awak hantar mesej, JomLuah **simpan mood awak hari ini**.", cheer: "Terima kasih sebab beritahu!" },
+  { id: "mood", topic: "chat", pose: "heart", on: "/chat", appears: '[data-guide="moods"] [aria-pressed="true"]', press: [guide("new-chat"), MENU], hand: "button", target: [guide("moods")], say: "Apa perasaan awak sekarang? Pilih satu. Bila awak hantar mesej, JomLuah **simpan mood awak hari ini**.", cheer: "Terima kasih sebab beritahu!" },
   { id: "send", topic: "chat", pose: "write", on: "/chat", answered: true, target: [guide("composer")], say: "Sekarang **tulis sebabnya** di sini. Lepas itu tekan **anak panah** untuk hantar.", cheer: "Bagus! Macam itulah cara **berbual dengan saya**." },
   { id: "mood-saved", topic: "chat", pose: "heart", on: "/chat", optional: true, target: [guide("mood-saved")], say: "**Mood awak dah disimpan.** Kaunselor awak boleh nampak mood ini, tapi **bukan mesej awak**. Tersilap? Tekan **Undo**." },
-  { id: "keep", topic: "chat", pose: "read", on: "/chat", leaves: true, optional: true, target: ["[data-journal-card]"], say: "Nak simpan cerita tadi dalam diari? Tekan **Save to journal**, atau **Not now** kalau tak nak.", cheer: "Bagus! **Awak yang pilih** apa yang disimpan." },
+  { id: "keep", topic: "chat", pose: "read", on: "/chat", leaves: true, optional: true, hand: guide("keep-save"), target: ["[data-journal-card]"], say: "Nak simpan cerita tadi dalam diari? Tekan **Save to journal**, atau **Not now** kalau tak nak.", cheer: "Bagus! **Awak yang pilih** apa yang disimpan." },
   { id: "reply-tools", topic: "chat", pose: "point", on: "/chat", optional: true, target: [guide("reply-tools")], say: "Di bawah setiap jawapan, awak boleh **salin**, beritahu jawapan itu **bagus atau tidak**, atau **balas** ayat itu." },
   { id: "save-chat", topic: "chat", pose: "write", on: "/chat", optional: true, target: [guide("save-chat")], say: "Tukar fikiran? Tekan sini bila-bila masa. AI akan **tulis chat ini jadi diari**, guna ayat awak sendiri. Awak **baca dulu** sebelum simpan." },
   { id: "history", topic: "chat", pose: "think", on: "/chat", target: ["[data-chat-list]"], press: [EXPAND, MENU], say: "Semua **chat lama** ada di sini. Awak boleh cari, **pin**, tukar nama atau padam. Tekan **Pinned** atau **Recent** untuk lipat senarai." },
 
   { id: "attach", topic: "attach", pose: "read", on: "/chat", target: openPicker, say: "Saya boleh **baca diari awak** dan borak pasal diari itu. Tekan **Journal**." },
   { id: "picker-search", topic: "attach", pose: "search", on: "/chat", inside: "picker", press: openPicker, target: ['[aria-label="Search your journal"]'], say: "Banyak diari? **Cari di sini** guna tajuk, perkataan, mood atau tarikh." },
-  { id: "picker-pick", topic: "attach", pose: "read", on: "/chat", inside: "picker", press: openPicker, target: [guide("picker-list")], say: "Sekarang **pilih satu diari**. Saya akan baca diari itu dan **sambung cerita** dari situ.", cheer: "Bagus! Nak borak pasal hari lain? **Pilih diari lain** bila-bila masa." },
+  { id: "picker-pick", topic: "attach", pose: "read", on: "/chat", inside: "picker", press: openPicker, hand: "button", target: [guide("picker-list")], say: "Sekarang **pilih satu diari**. Saya akan baca diari itu dan **sambung cerita** dari situ.", cheer: "Bagus! Nak borak pasal hari lain? **Pilih diari lain** bila-bila masa." },
   { id: "ask-entry", topic: "attach", pose: "listen", on: "/chat", answered: true, optional: true, target: [guide("attached")], say: "Diari awak dah ada di sini. Tanya pasal hari itu, lepas tu tekan **anak panah**. Saya tahu awak maksudkan **diari ini**.", example: "Apa yang jadi hari ni? Boleh kita borak pasal ini?", cheer: "Bagus! Awak boleh terus tanya pasal diari itu." },
-  { id: "rag", topic: "attach", pose: "search", on: "/chat", answered: true, target: [guide("composer")], say: "Tak ingat diari yang mana? Tanya saja. Saya akan **cari diari lama yang paling dekat** dengan soalan awak, dan jawab guna diari itu. Cara ini dipanggil **RAG**.", example: "Cari dalam diari saya, apa yang pernah buat saya gembira?", cheer: "Bagus! Kalau jumpa, saya beritahu **diari mana** yang saya guna." },
+  { id: "rag", topic: "attach", pose: "search", on: "/chat", answered: true, target: [guide("composer")], say: "Tak ingat diari yang mana? Tanya saja. Saya akan **cari diari lama yang paling dekat** dengan soalan awak, dan jawab guna diari itu. Cara ini dipanggil **RAG**.", example: "Cari dalam diari saya, apa yang pernah buat saya gembira?", cheer: "Bagus! Kalau jumpa, **petikan diari** yang saya guna ada di bawah jawapan." },
 
   { id: "personal", topic: "personal", pose: "heart", on: "/chat", target: openPersonal, say: "Nak saya **lebih kenal awak**? Tekan **Personalisation**." },
   { id: "about", topic: "personal", pose: "write", on: "/chat", inside: "personal", press: [guide("tab-about"), ...openPersonal], target: [guide("about-fields")], say: "Ini **maklumat awak**: nama, umur, kursus dan lain-lain. Saya guna ini supaya jawapan saya **sesuai dengan awak**. Awak boleh tukar atau kosongkan." },
@@ -114,7 +116,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "emergency", topic: "safety", pose: "care", on: "/chat", target: [guide("safety")], say: "Tapi amaran itu **boleh lambat atau terlepas**. Kalau kecemasan, terus telefon **999**. Nak bercakap dengan orang? Telefon **Talian Kasih 15999**." },
 
   { id: "journal", topic: "journal", pose: "read", path: "/journal", target: tab("/journal"), say: "Sekarang kita tengok **diari awak**. Tekan **Journal**.", cheer: "Bagus! Ini tempat awak **tulis diari**." },
-  { id: "diary", topic: "journal", pose: "heart", on: "/journal", target: [guide("diary-moods")], say: "**Pilih mood** awak untuk buka muka surat baru." },
+  { id: "diary", topic: "journal", pose: "heart", on: "/journal", hand: "button", target: [guide("diary-moods")], say: "**Pilih mood** awak untuk buka muka surat baru." },
   { id: "diary-write", topic: "journal", pose: "write", on: "/journal", inside: "diary", press: openDiary, target: ["#entry-description"], say: "**Tulis apa yang jadi** di sini. Sikit pun tak apa. Tajuk di atas tu kalau awak nak saja." },
   { id: "diary-date", topic: "journal", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-date")], say: "Lupa tulis semalam? **Tukar tarikh dan masa** di sini." },
   { id: "diary-tags", topic: "journal", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-tags")], say: "Ada rasa lain juga? **Pilih tag** yang sesuai, atau tulis tag sendiri." },
@@ -137,7 +139,14 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "notebook-name", topic: "ideas", pose: "write", on: "/ideaboard", inside: "notebook", press: openNotebook, target: ["#folder-name"], say: "**Beri nama**, pilih jenis, warna dan ikon. Lepas itu simpan, atau tekan X kalau nak tengok saja.", cheer: "Bagus! Buka buku itu untuk **tambah nota atau tugas**." },
 ];
 
-export const GUIDE_PATHS = ["/chat", "/journal", "/memories", "/moodanalysis", "/ideaboard"];
+const PAGE_NAMES: Record<string, string> = { "/chat": "Companion AI", "/journal": "Journal", "/memories": "Memories", "/moodanalysis": "Mood analysis", "/ideaboard": "Idea Board" };
+export const GUIDE_PATHS = Object.keys(PAGE_NAMES);
+
+/** The way back when the student opens another page in the middle of a step. */
+export const wayBack = (path: string) => ({
+  target: [...tab(path), MENU],
+  say: `Awak dah buka halaman lain. Tak apa! Tekan **${PAGE_NAMES[path]}** untuk **sambung panduan**.`,
+});
 
 /**
  * Going forward, passes over steps already done and offers that are not there.

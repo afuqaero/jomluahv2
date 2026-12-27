@@ -546,6 +546,13 @@ input[type="number"] {
 .guide-eye { transform-box: fill-box; transform-origin: 50% 60%; animation: guideBlink 3.4s linear infinite; }
 .guide-gaze, .guide-shine { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 .guide-ring { box-shadow: 0 0 0 3px #635bdf, 0 0 0 9px rgba(99, 91, 223, 0.24); animation: guideRing 1.5s ease-in-out infinite; }
+.guide-pointer { transition: transform 0.9s cubic-bezier(0.3, 0.1, 0.2, 1), opacity 0.25s; filter: drop-shadow(0 4px 6px rgba(45, 27, 90, 0.35)); }
+.guide-pointer-press { transform-origin: 2px 2px; animation: guidePress 2.2s ease-in-out 0.9s infinite; }
+.guide-pointer-look { animation: guideHover 2.4s ease-in-out 0.9s infinite; }
+.guide-ripple { opacity: 0; animation: guideRipple 2.2s ease-out 0.9s infinite; }
+@keyframes guidePress { 0%, 30%, 60%, 100% { transform: none; } 42% { transform: scale(0.8); } }
+@keyframes guideRipple { 0%, 40% { opacity: 0; transform: scale(0.3); } 48% { opacity: 1; } 85%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes guideHover { 0%, 100% { transform: none; } 50% { transform: translate(5px, 5px); } }
 @keyframes guideBubble { from { opacity: 0; transform: scale(0.9); } }
 @keyframes guidePose { from { opacity: 0; scale: 0.7; } }
 @keyframes guidePoint { 0%, 55%, 100% { transform: none; } 12%, 36% { transform: translateX(-8px) rotate(-6deg); } 24% { transform: translateX(-1px) rotate(-1deg); } }
@@ -557,5 +564,6 @@ input[type="number"] {
 @keyframes guideRing { 50% { box-shadow: 0 0 0 3px #635bdf, 0 0 0 15px rgba(99, 91, 223, 0.08); } }
 @media (prefers-reduced-motion: reduce) {
   .guide-card { transition: none; }
-  .guide-bubble, .guide-star, .guide-body, .guide-eye, .guide-ring { animation: none; }
+  .guide-bubble, .guide-star, .guide-body, .guide-eye, .guide-ring, .guide-pointer-press, .guide-pointer-look, .guide-ripple { animation: none; }
+  .guide-pointer { transition: none; }
 }

@@ -46,11 +46,13 @@ import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChat
 import { getCheckinSlot, readMoodCheckin, syncMoodOnlyCheckin, undoMoodCheckin } from "../lib/syncMoodOnlyCheckin";
 import ScrollButtons from "../components/ScrollButtons";
 import { collectJournalIds, type JournalReference } from "../lib/attachedJournals";
+import { plainJournalCitations, readJournalCitations } from "../lib/journalCitations";
 import { ownWords } from "../lib/chatJournalDraft";
 import { shouldStartNewChat } from "../lib/chatLanding";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import { SidebarTabs, sideRow, useCollapsed, useSidebarCollapsed } from "../components/AppSidebar";
 import ChatJournalCard, { type ChatJournalEntry, type ChatJournalOffer } from "../components/ChatJournalCard";
+import JournalSources from "../components/JournalSources";
 import JournalPicker, { JournalButton, JournalCard } from "../components/JournalPicker";
 import { onFillExample, signalChat, startGuide } from "../lib/guideTour";
 import PersonalizationModal from "../components/PersonalizationModal";
@@ -384,7 +386,7 @@ export default function ChatPage() {
 
   const copyMessage = async (message: Message) => {
     try {
-      await navigator.clipboard.writeText(message.text);
+      await navigator.clipboard.writeText(plainJournalCitations(message.text));
       setCopiedMessageId(message.id);
       window.setTimeout(() => setCopiedMessageId((current) => current === message.id ? null : current), 1600);
     } catch (error) {
@@ -1162,7 +1164,7 @@ export default function ChatPage() {
       text,
       timestamp: getFormattedTime(),
       createdAt: new Date().getTime(),
-      replyToText: replyingTo ? replyingTo.text : undefined,
+      replyToText: replyingTo ? plainJournalCitations(replyingTo.text) : undefined,
       replyToSender: replyingTo ? replyingTo.sender : undefined,
       journal: journal ?? undefined,
     };
@@ -1380,7 +1382,7 @@ export default function ChatPage() {
     <div className="w-full">
       {replyingTo && (
         <div className="mb-2 flex items-center justify-between gap-3 rounded-2xl bg-[#f3f2fe] py-2 pl-4 pr-2 text-left text-sm text-[#1d2030]">
-          <span className="min-w-0 truncate"><span className="font-semibold text-[#5148cf]">Replying to Proxima: </span>{replyingTo.text}</span>
+          <span className="min-w-0 truncate"><span className="font-semibold text-[#5148cf]">Replying to Proxima: </span>{plainJournalCitations(replyingTo.text)}</span>
           <button type="button" onClick={() => setReplyingTo(null)} aria-label="Cancel reply" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#5d5f72] hover:bg-white"><X size={16} weight="bold" /></button>
         </div>
       )}
@@ -1590,7 +1592,14 @@ export default function ChatPage() {
                           <span>Memory updated</span>
                         </div>
                       )}
-                      <div className="w-full break-words text-[16px] leading-[1.55] text-[#1d2030] [&_strong]:text-[#5148cf]">{renderFormattedText(msg.text)}</div>
+                      <div className="w-full break-words text-[16px] leading-[1.55] text-[#1d2030] [&_strong]:text-[#5148cf]">{renderFormattedText(readJournalCitations(msg.text, msg.id === lastBotMessageId).text)}</div>
+                      {chatUserId && msg.text.includes("[Journal:") && readJournalCitations(msg.text).sources.length > 0 && (
+                        <JournalSources
+                          userId={chatUserId}
+                          sources={readJournalCitations(msg.text).sources}
+                          onTalk={(journal) => { setAttachedJournal(journal); inputRef.current?.focus(); }}
+                        />
+                      )}
                       {msg.options && (
                         <div className="mt-4 flex flex-wrap gap-2">
                           {msg.options.map((option) => (
@@ -1696,8 +1705,11 @@ export default function ChatPage() {
 
 function parseInlineMarkdown(text: string) {
   // Regex to split by bold markers (**) and italic markers (*)
-  const parts = text.split(/(\*\*.*?\*\*|\*.*?\*)/g);
+  const parts = text.split(/(\*\*.*?\*\*|\*.*?\*|⟦\d+⟧)/g);
   return parts.map((part, idx) => {
+    if (/^⟦\d+⟧$/.test(part)) {
+      return <sup key={idx} className="mx-0.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#e4e1fd] px-1 align-[3px] text-[12px] font-semibold leading-none text-[#5148cf]"><span className="sr-only">Journal source </span>{part.slice(1, -1)}</sup>;
+    }
     if (part.startsWith("**") && part.endsWith("**")) {
       return <strong key={idx} className="font-bold">{part.slice(2, -2)}</strong>;
     }
