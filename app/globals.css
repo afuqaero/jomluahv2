@@ -791,6 +791,8 @@ input[type="number"] {
 .mq-tubes { display: grid; flex: 1; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(5px, 1.2vw, 18px); margin-top: 18px; }
 .mq-tubes button { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 600; }
 .mq-tubes button:disabled { opacity: 0.6; }
+.mq-quiet { scroll-margin-bottom: 110px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; font-size: 14px; font-weight: 500; }
+.mq-quiet button { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; border-radius: 999px; background: #fff; padding: 0 18px; font-weight: 700; color: #2d2a6e; }
 .mq-tubes small { min-height: 20px; font-size: 13px; font-weight: 500; }
 .mq-tube { display: flex; flex: 1; align-items: flex-end; width: 100%; max-width: 66px; min-height: 220px; margin-bottom: 8px; border-radius: 40px; background: #ffffff2e; padding: 5px; }
 .mq-tubes button[aria-current] .mq-tube { box-shadow: 0 0 0 3px #ffd23f; }

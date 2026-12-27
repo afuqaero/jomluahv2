@@ -47,10 +47,13 @@ const entryDate = (timestamp: number) =>
 export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, dateLabel, week, todayStr, dateOf, stats, onWriteToday, onWriteDay, onOpenEntry }: Props<E>) {
   const [weeks, setWeeks] = useState(12);
   const [behind, setBehind] = useState<{ title: string; entries: E[] } | null>(null);
+  // A day with no diary only says so; writing starts from its own button.
+  const [quiet, setQuiet] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const recent = useMemo(() => withinWeeks(entries, weeks, now), [entries, weeks, now]);
   const found = useMemo(() => findPatterns(recent), [recent]);
   const weekEntries = week.map((day) => ({ ...day, entry: entries.find((entry) => dateOf(entry.timestamp) === day.dateStr) }));
+  const empty = weekEntries.find(({ dateStr, entry }) => dateStr === quiet && !entry);
   const written = weekEntries.flatMap(({ entry }) => (entry ? [entry] : []));
 
   useEffect(() => {
@@ -100,9 +103,10 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
                 key={dateStr}
                 type="button"
                 disabled={!entry && dateStr > todayStr}
-                aria-label={`${name} ${date}: ${entry ? `${weekLabel(entry.mood)}, ${entry.mood}. Read it` : dateStr > todayStr ? "not here yet" : "no diary. Write one"}`}
+                aria-label={`${name} ${date}: ${entry ? `${weekLabel(entry.mood)}, ${entry.mood}. Read it` : dateStr > todayStr ? "not here yet" : "no diary"}`}
                 aria-current={dateStr === todayStr ? "date" : undefined}
-                onClick={() => (entry ? onOpenEntry(entry) : onWriteDay(date))}
+                aria-expanded={entry ? undefined : empty?.dateStr === dateStr}
+                onClick={() => { if (entry) onOpenEntry(entry); else setQuiet(quiet === dateStr ? "" : dateStr); }}
               >
                 <span className="mq-tube">
                   {entry && <i className={`mq-${FACES[entry.mood] ?? "neutral"}`} style={{ height: FILL_HEIGHT[entry.mood] ?? "56%" }}><Face mood={entry.mood} /></i>}
@@ -112,6 +116,12 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
               </button>
             ))}
           </div>
+          {empty && (
+            <p className="mq-quiet" role="status" ref={(line) => line?.scrollIntoView({ block: "nearest" })}>
+              No diary on {empty.name} {empty.day}.
+              <button type="button" onClick={() => onWriteDay(empty.day)}>Write one <ArrowRight weight="bold" size={14} /></button>
+            </p>
+          )}
         </section>
 
         {lift

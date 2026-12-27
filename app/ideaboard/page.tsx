@@ -391,7 +391,7 @@ export default function IdeaBoardPage() {
           ))}
         </div>
       )}
-      {!loading && !query && !found.folders.length && <p className="ib-empty">Nothing here yet. Press + to start your first one.</p>}
+      {!loading && !query && !found.folders.length && <p data-guide="board-empty" className="ib-empty">Nothing here yet. Press + to start your first one.</p>}
       {!loading && query && !found.folders.length && !found.notes.length && <p className="ib-empty">Nothing matches &ldquo;{searchQuery.trim()}&rdquo;.</p>}
     </section>
   );
