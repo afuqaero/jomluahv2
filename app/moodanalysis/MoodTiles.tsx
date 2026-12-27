@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, X } from "@phosphor-icons/react";
+import { backupFact, factSlot } from "../lib/funFact";
 import { findPatterns, weekLabel, weekLine, withinWeeks, type Finding, type MoodEntry } from "../lib/moodFindings";
 
 type WeekDay = { name: string; dateStr: string; day: string };
@@ -49,6 +50,15 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
   const [behind, setBehind] = useState<{ title: string; entries: E[] } | null>(null);
   // A day with no diary only says so; writing starts from its own button.
   const [quiet, setQuiet] = useState("");
+  const [fact, setFact] = useState("");
+  useEffect(() => {
+    let gone = false;
+    fetch("/api/wellbeing/fun-fact")
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("No fact"))))
+      .then((body) => { if (!gone) setFact(body.fact || backupFact(factSlot())); })
+      .catch(() => { if (!gone) setFact(backupFact(factSlot())); });
+    return () => { gone = true; };
+  }, []);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const recent = useMemo(() => withinWeeks(entries, weeks, now), [entries, weeks, now]);
   const found = useMemo(() => findPatterns(recent), [recent]);
@@ -89,6 +99,11 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
           <button type="button" className="mq-write" onClick={onWriteToday}>Write today <ArrowRight weight="bold" size={16} /></button>
         </div>
       </header>
+
+      <aside data-guide="mood-fact" className="mq-fact">
+        <Art name="lift" sizes="96px" />
+        <div><b>Did you know?</b><p>{fact || "Finding a fact for you..."}</p></div>
+      </aside>
 
       <div className="mq-grid" aria-busy={loading}>
         {common
