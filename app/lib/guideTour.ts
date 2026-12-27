@@ -83,7 +83,7 @@ const MENU = '[aria-label="Open conversation history"]';
 const EXPAND = '[aria-label="Expand conversation sidebar"]';
 const openPersonal = [guide("personalise"), EXPAND, MENU];
 const openPicker = ['[data-guide="composer"] [aria-label="Talk about a journal entry"]'];
-const openDiary = ['[data-guide="diary-moods"] button'];
+const openDiary = [guide("diary-add")];
 const openNotebook = [guide("new-notebook")];
 
 export const GUIDE_STEPS: GuideStep[] = [
@@ -116,7 +116,8 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "emergency", topic: "safety", pose: "care", on: "/chat", target: [guide("safety")], say: "Tapi amaran itu **boleh lambat atau terlepas**. Kalau kecemasan, terus telefon **999**. Nak bercakap dengan orang? Telefon **Talian Kasih 15999**." },
 
   { id: "journal", topic: "journal", pose: "read", path: "/journal", target: tab("/journal"), say: "Sekarang kita tengok **diari awak**. Tekan **Journal**.", cheer: "Bagus! Ini tempat awak **tulis diari**." },
-  { id: "diary", topic: "journal", pose: "heart", on: "/journal", hand: "button", target: [guide("diary-moods")], say: "**Pilih mood** awak untuk buka muka surat baru." },
+  { id: "diary", topic: "journal", pose: "heart", on: "/journal", target: [guide("diary-add")], say: "Tekan **+** untuk buka muka surat baru." },
+  { id: "diary-mood", topic: "journal", pose: "heart", on: "/journal", inside: "diary", press: openDiary, hand: "button", target: [guide("diary-moods")], say: "**Pilih mood** awak hari ini dulu." },
   { id: "diary-write", topic: "journal", pose: "write", on: "/journal", inside: "diary", press: openDiary, target: ["#entry-description"], say: "**Tulis apa yang jadi** di sini. Sikit pun tak apa. Tajuk di atas tu kalau awak nak saja." },
   { id: "diary-date", topic: "journal", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-date")], say: "Lupa tulis semalam? **Tukar tarikh dan masa** di sini." },
   { id: "diary-tags", topic: "journal", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-tags")], say: "Ada rasa lain juga? **Pilih tag** yang sesuai, atau tulis tag sendiri." },

@@ -32,9 +32,9 @@ const moods: MoodOption[] = [
   { name: "Sad", color: "bg-indigo-100", icon: <MoodAsset mood="Sad" size="card" /> },
 ];
 
-function MoodAsset({ mood, size = "card" }: { mood: MoodName; size?: "sm" | "card" }) {
+function MoodAsset({ mood, size = "card", className = "" }: { mood: MoodName; size?: "sm" | "card"; className?: string }) {
   const dimensions = size === "card" ? 72 : 48;
-  return <Image src={moodAssets[mood]} alt="" width={dimensions} height={dimensions} className="h-auto w-auto object-contain" />;
+  return <Image src={moodAssets[mood]} alt="" width={dimensions} height={dimensions} className={`h-auto w-auto object-contain ${className}`} />;
 }
 
 export default function JournalPage() {
@@ -45,6 +45,7 @@ export default function JournalPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeMood, setActiveMood] = useState<MoodName>("Good");
+  const [needsMood, setNeedsMood] = useState(false);
   const [today] = useState(() => Date.now());
   const [month, setMonth] = useState(() => monthKey(dayKey(Date.now())));
   const [pickedDay, setPickedDay] = useState<number | null>(null);
@@ -95,8 +96,8 @@ export default function JournalPage() {
   const editingEntry = editingId ? entries.find((entry) => entry.id === editingId) ?? null : null;
   const initialEntry: ModalInitialEntry | null = editingEntry ? { title: editingEntry.title, tags: editingEntry.tags, description: editingEntry.excerpt, images: editingEntry.images, timestamp: editingEntry.timestamp } : writeAt !== null ? { title: "", tags: [], description: "", images: [], timestamp: writeAt } : null;
   const activeMoodOption = moods.find((mood) => mood.name === activeMood) ?? moods[1];
-  const openNewEntry = (mood: MoodName = activeMood, at: number | null = null) => { setActiveMood(mood); setEditingId(null); setWriteAt(at); setReadOnly(false); setSaveError(null); setModalOpen(true); };
-  const openEntry = (entry: { id: string; mood: string }) => { setActiveMood(moods.find((mood) => mood.name === entry.mood)?.name ?? "Okay"); setEditingId(entry.id); setWriteAt(null); setReadOnly(true); setSaveError(null); setModalOpen(true); };
+  const openNewEntry = (at: number | null = null) => { setNeedsMood(true); setEditingId(null); setWriteAt(at); setReadOnly(false); setSaveError(null); setModalOpen(true); };
+  const openEntry = (entry: { id: string; mood: string }) => { setNeedsMood(false); setActiveMood(moods.find((mood) => mood.name === entry.mood)?.name ?? "Okay"); setEditingId(entry.id); setWriteAt(null); setReadOnly(true); setSaveError(null); setModalOpen(true); };
   const showDay = (timestamp: number) => { const day = dayKey(timestamp); setMonth(monthKey(day)); setPickedDay(day); };
 
   const handleSubmit = async (payload: MoodEntryPayload, action: "save" | "continue") => {
@@ -173,13 +174,13 @@ export default function JournalPage() {
             onPick={setPickedDay}
             onOpen={openEntry}
             onChat={(entry) => router.push(`/chat?entryId=${entry.id}`)}
-            onWrite={(mood, day) => openNewEntry(mood, day === dayKey(Date.now()) ? null : dayNoon(day))}
+            onWrite={(day) => openNewEntry(day === dayKey(Date.now()) ? null : dayNoon(day))}
           />
 
         </main>
       </div>
       {savedMessage && <div role="status" className="fixed bottom-6 left-1/2 z-[9999] -translate-x-1/2 rounded-full bg-[#5148cf] px-5 py-3 text-sm font-semibold text-white shadow-xl">{savedMessage}</div>}
-      <MoodEntryModal isOpen={modalOpen} mood={activeMoodOption} isDarkMode={isDarkMode} initialEntry={initialEntry} isReadOnly={readOnly} isEditing={editingId !== null} isSubmitting={isSubmitting} errorMessage={saveError} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
+      <MoodEntryModal moods={moods} needsMood={needsMood} onPickMood={(name) => { setActiveMood(name as MoodName); setNeedsMood(false); }} isOpen={modalOpen} mood={activeMoodOption} isDarkMode={isDarkMode} initialEntry={initialEntry} isReadOnly={readOnly} isEditing={editingId !== null} isSubmitting={isSubmitting} errorMessage={saveError} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
     </div>
   );
 }

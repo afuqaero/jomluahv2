@@ -56,9 +56,14 @@ interface MoodEntryModalProps {
   onClose: () => void;
   onSubmit: (entry: MoodEntryPayload, action: "save" | "continue") => void;
   onDelete?: () => void;
+  /** Lets the student choose the mood inside the pop-up. */
+  moods?: ModalMood[];
+  onPickMood?: (name: string) => void;
+  /** No mood chosen yet, so the entry cannot be saved. */
+  needsMood?: boolean;
 }
 
-export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry, isReadOnly = false, isSubmitting = false, isEditing: isEditingProp, errorMessage, onClose, onSubmit, onDelete }: MoodEntryModalProps) {
+export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry, isReadOnly = false, isSubmitting = false, isEditing: isEditingProp, errorMessage, onClose, onSubmit, onDelete, moods, onPickMood, needsMood = false }: MoodEntryModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -308,14 +313,14 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
           {/* Header */}
           <div className="flex items-center gap-4 pr-10 text-left">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-sky-100 shadow-inner dark:bg-sky-400/15">
-              {cloneElement(mood.icon, { className: "w-11 h-11" })}
+              {needsMood ? <span aria-hidden="true" className="text-3xl font-black text-[#6366F1]">?</span> : cloneElement(mood.icon, { className: "w-11 h-11" })}
             </div>
             <div>
               <span className={`block text-xs font-bold uppercase tracking-[0.18em] ${isDarkMode ? "text-neutral-400" : "text-neutral-500"}`}>
                 {localReadOnly ? "Viewing entry" : isEditing ? "Editing entry" : "Logging mood"}
               </span>
               <h2 id="mood-modal-title" className={`mt-1 text-3xl font-black tracking-tight ${isDarkMode ? "text-white" : "text-neutral-900"}`}>
-                Feeling {mood.name}
+                {needsMood ? "How are you feeling?" : `Feeling ${mood.name}`}
               </h2>
             </div>
           </div>
@@ -426,6 +431,21 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
             </div>
           ) : (
             <div className="mt-6 space-y-5 text-left">
+              {moods && onPickMood && (
+                <div data-guide="diary-moods" className="grid grid-cols-4 gap-2" role="group" aria-label="Mood">
+                  {moods.map((option) => {
+                    const active = !needsMood && option.name === mood.name;
+                    return (
+                      <button key={option.name} type="button" aria-label={`Log mood ${option.name}`} aria-pressed={active} onClick={() => onPickMood(option.name)}
+                        className={`flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2.5 text-xs font-bold transition hover:-translate-y-0.5 ${active ? "border-[#6366F1] bg-[#6366F1]/10" : isDarkMode ? "border-white/10 bg-white/5" : "border-neutral-200 bg-neutral-50"} ${isDarkMode ? "text-white" : "text-neutral-700"}`}>
+                        {cloneElement(option.icon, { className: "h-10 w-10 object-contain" })}
+                        {option.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {/* Title */}
               <div className="space-y-1.5">
                 <label htmlFor="entry-title" className={labelClass}>
@@ -729,9 +749,9 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
             <div data-guide="diary-save" className="mt-6 flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
-                disabled={isSubmitting}
+                disabled={isSubmitting || needsMood}
                 onClick={() => onSubmit(payload(), "save")}
-                className={`flex-1 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition duration-300 shadow-md hover:scale-[1.02] disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100 ${
+                className={`flex-1 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full transition duration-300 shadow-md hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 ${
                   isDarkMode ? "bg-white hover:bg-neutral-100 text-stone-950" : "bg-[#6366F1] hover:bg-[#4F46E5] text-white"
                 }`}
               >
@@ -740,9 +760,9 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
               {!isEditing && (
                 <button
                   type="button"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || needsMood}
                   onClick={() => onSubmit(payload(), "continue")}
-                  className={`flex-1 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full border transition duration-300 hover:scale-[1.02] cursor-pointer disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100 ${
+                  className={`flex-1 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full border transition duration-300 hover:scale-[1.02] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 ${
                     isDarkMode ? "border-white/10 hover:bg-white/5 text-white" : "border-neutral-200 hover:bg-neutral-50 text-neutral-700"
                   }`}
                 >

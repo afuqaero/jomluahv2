@@ -64,9 +64,9 @@ test("mood analysis mobile uses the responsive desktop information architecture"
 test("journal mobile shell keeps the mood card content", () => {
   const moodPathSource = readFileSync(new URL("../app/journal/MoodPath.tsx", import.meta.url), "utf8");
   assert.match(journalSource, /bg-\[#5f5de8\][\s\S]*sm:hidden/);
-  assert.match(moodPathSource, /How are you feeling right now\?/);
-  assert.match(moodPathSource, /onClick=\{\(\) => onWrite\(mood, selected\)\}/);
-  assert.match(moodPathSource, /aria-label=\{`Log mood \$\{mood\}`\}/);
+  assert.match(moodPathSource, /data-guide=\{isToday && !entry \? "diary-add"/);
+  assert.match(moodPathSource, /onClick=\{\(\) => onWrite\(selected\)\}/);
+  assert.match(journalSource, /<MoodEntryModal moods=\{moods\} needsMood=\{needsMood\}/);
   assert.match(journalSource, /<MoodPath/);
   assert.match(journalSource, /pb-28 lg:pb-12/);
 });

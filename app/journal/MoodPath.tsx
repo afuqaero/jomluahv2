@@ -50,7 +50,7 @@ type Props = {
   onPick: (day: number) => void;
   onOpen: (entry: PathEntry) => void;
   onChat: (entry: PathEntry) => void;
-  onWrite: (mood: PathMood, day: number) => void;
+  onWrite: (day: number) => void;
 };
 
 export default function MoodPath({ entries, today, loading, month, picked, freshId, search, onSearch, onMonth, onPick, onOpen, onChat, onWrite }: Props) {
@@ -142,9 +142,9 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
                   const entry = inDay[0];
                   const isToday = day === currentDay;
                   return (
-                    <button key={day} type="button" className={`mp-day ${inDay.some((e) => e.id === freshId) ? "mp-land-in" : ""}`} style={{ left: points[i][0], top: points[i][1], "--i": i } as CSSProperties} aria-pressed={day === selected} aria-label={`${longDate(dayNoon(day))}, ${inDay.length ? inDay.map((e) => e.mood).join(" and ") : "no entry"}`} onClick={() => onPick(day)}>
-                      {entry ? <Face mood={entry.mood} size={76} /> : isToday ? <span className="mp-flag"><Plus size={22} weight="bold" /></span> : <i />}
-                      <small>{isToday ? "Today" : day - first + 1}</small>
+                    <button key={day} type="button" className={`mp-day ${isToday ? "mp-today" : ""} ${inDay.some((e) => e.id === freshId) ? "mp-land-in" : ""}`} style={{ left: points[i][0], top: points[i][1], "--i": i } as CSSProperties} data-guide={isToday && !entry ? "diary-add" : undefined} aria-pressed={day === selected} aria-label={`${longDate(dayNoon(day))}, ${inDay.length ? inDay.map((e) => e.mood).join(" and ") : "no entry"}`} onClick={() => { onPick(day); if (!entry && (isToday || day === selected)) onWrite(day); }}>
+                      {entry ? <Face mood={entry.mood} size={76} /> : isToday || day === selected ? <span className="mp-flag"><Plus size={22} weight="bold" /></span> : <i />}
+                      <small>{isToday ? `Today, ${day - first + 1}` : day - first + 1}</small>
                     </button>
                   );
                 })}
@@ -154,7 +154,7 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
 
           <section className="mp-stop" aria-label="Selected day">
             <button type="button" className="mp-step" aria-label="Earlier entry" disabled={earlier === undefined} onClick={() => earlier !== undefined && onPick(earlier)}><ArrowLeft size={22} weight="bold" /></button>
-            <div className="mp-card" key={selected} aria-live="polite">
+            <div className={list.length || !count ? "mp-card" : "mp-blank"} key={selected} aria-live="polite">
               {list.length ? <>{list.map((entry) => (
                 <article key={entry.id}>
                   <Face mood={entry.mood} size={104} />
@@ -171,18 +171,10 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
                   </div>
                 </article>
               ))}
-                <div data-guide={selected === currentDay ? "diary-moods" : undefined} className="mp-more"><span>Write another</span>{LEVELS.map((mood) => <button key={mood} type="button" aria-label={`Log mood ${mood}`} title={mood} onClick={() => onWrite(mood, selected)}><Face mood={mood} size={34} /></button>)}</div>
+                <div className="mp-more"><button type="button" data-guide={selected === currentDay ? "diary-add" : undefined} onClick={() => onWrite(selected)}><Plus size={16} weight="bold" />Write another</button></div>
               </> : !count ? (
                 <p className="mp-empty">This month has not started yet.</p>
-              ) : (
-                <div className="mp-ask">
-                  <div>
-                    <h3>{selected === currentDay ? "Today" : longDate(dayNoon(selected))}</h3>
-                    <p>{selected === currentDay ? "How are you feeling right now?" : "You didn\u2019t write on this day. How was it?"}</p>
-                  </div>
-                  <div data-guide={selected === currentDay ? "diary-moods" : undefined} className="mp-pick">{LEVELS.map((mood) => <button key={mood} type="button" aria-label={`Log mood ${mood}`} onClick={() => onWrite(mood, selected)}><Face mood={mood} size={48} />{mood}</button>)}</div>
-                </div>
-              )}
+              ) : null}
             </div>
             <button type="button" className="mp-step" aria-label="Later entry" disabled={later === undefined} onClick={() => later !== undefined && onPick(later)}><ArrowRight size={22} weight="bold" /></button>
           </section>
