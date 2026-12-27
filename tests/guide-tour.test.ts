@@ -1,34 +1,55 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { GUIDE_PATHS, GUIDE_STEPS, nextGuideStep, placeGuide } from "../app/lib/guideTour.ts";
+import { GUIDE_DIALOGS, GUIDE_PATHS, GUIDE_STEPS, GUIDE_TOPICS, nextGuideStep, placeAtStar, placeGuide } from "../app/lib/guideTour.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("every guide step waits for something the student does", () => {
-  for (const step of GUIDE_STEPS) assert.ok(step.path || step.appears || step.leaves || step.answered, step.id);
+test("the tour covers every page and topic", () => {
   assert.deepEqual(GUIDE_STEPS.flatMap((step) => step.path ?? []).sort(), [...GUIDE_PATHS].sort());
+  for (const topic of GUIDE_TOPICS) assert.ok(GUIDE_STEPS.some((step) => step.topic === topic.id), topic.id);
+  for (const step of GUIDE_STEPS) {
+    assert.ok(step.path || step.on, `${step.id} has no page`);
+    assert.ok(!step.inside || step.press, `${step.id} cannot be opened by Next`);
+  }
+});
+
+test("every step marks its important words", () => {
+  for (const step of GUIDE_STEPS) for (const text of [step.say, step.cheer ?? "**"]) {
+    const parts = text.split("**").length;
+    assert.ok(step.cheer === text || parts > 1, step.id);
+    assert.equal(parts % 2, text === "**" ? 0 : 1, step.id);
+  }
 });
 
 test("the things the guide points at exist in the app", () => {
-  const sources = ["app/chat/page.tsx", "app/journal/page.tsx", "app/components/ChatJournalCard.tsx", "app/dashboard/MoodEntryModal.tsx"].map(read).join("\n");
-  for (const name of ["new-chat", "moods", "composer", "diary-moods"]) assert.ok(sources.includes(`data-guide="${name}"`), name);
-  assert.match(sources, /data-journal-card/);
-  assert.match(sources, /id="mood-modal-title"/);
-  for (const pose of ["wave", "point", "think", "cheer", "bye"]) assert.ok(existsSync(new URL(`../public/assets/guide/star-${pose}.webp`, import.meta.url)), pose);
+  const sources = ["app/chat/page.tsx", "app/journal/page.tsx", "app/memories/page.tsx", "app/moodanalysis/page.tsx", "app/ideaboard/page.tsx", "app/journal/NewFolderModal.tsx", "app/components/ChatJournalCard.tsx", "app/components/JournalPicker.tsx", "app/components/PersonalizationModal.tsx", "app/dashboard/MoodEntryModal.tsx"].map(read).join("\n");
+  const selectors = GUIDE_STEPS.flatMap((step) => [...(step.target ?? []), ...(step.press ?? []), step.appears ?? ""]).concat(Object.values(GUIDE_DIALOGS));
+  for (const selector of selectors) {
+    for (const [, name] of selector.matchAll(/data-guide="([^"]+)"/g)) assert.match(sources, new RegExp(`data-guide=[^>]{0,60}"${name}"`), name);
+    for (const [, label] of selector.matchAll(/aria-label="([^"]+)"/g)) assert.ok(sources.includes(`"${label}"`), label);
+    for (const [, id] of selector.matchAll(/(?:#|aria-labelledby=")([a-z-]+)/g)) assert.ok(sources.includes(`id="${id}"`), id);
+  }
+  for (const pose of new Set(["wave", "point", "think", "cheer", "bye", ...GUIDE_STEPS.flatMap((step) => step.pose ?? [])])) assert.ok(existsSync(new URL(`../public/assets/guide/star-${pose}.webp`, import.meta.url)), pose);
 });
 
-test("steps already done are passed over, but a message must really be sent", () => {
-  assert.equal(GUIDE_STEPS[nextGuideStep(0, () => true)].id, "send");
-  assert.equal(nextGuideStep(0, () => false), 0);
-  assert.equal(nextGuideStep(GUIDE_STEPS.length, () => true), GUIDE_STEPS.length);
+test("Next passes over what is done, and Back passes over opening pages", () => {
+  const at = (id: string) => GUIDE_STEPS.findIndex((step) => step.id === id);
+  assert.equal(nextGuideStep(0, 1, () => false), 0);
+  assert.equal(nextGuideStep(at("chat"), 1, (step) => step.id === "chat"), at("new-chat"));
+  assert.equal(nextGuideStep(GUIDE_STEPS.length, 1, () => false), GUIDE_STEPS.length);
+  assert.equal(nextGuideStep(at("journal"), -1, () => false), at("emergency"));
+  assert.equal(nextGuideStep(-1, -1, () => false), 0);
 });
 
-test("the guide moves away from what it points at", () => {
+test("the guide moves away from what it points at, and follows a drag", () => {
   const size = { width: 430, height: 200 }, view = { width: 1440, height: 820 };
-  const free = placeGuide(size, view, null);
-  assert.deepEqual(free, { left: 986, top: 596 });
+  assert.deepEqual(placeGuide(size, view, null), { left: 986, top: 596, mirrored: false });
   assert.equal(placeGuide(size, view, { left: 500, top: 700, width: 720, height: 90 }).top, 24);
+  const star = { width: 124, height: 124 };
+  assert.deepEqual(placeAtStar({ x: 100, y: 500 }, size, star, view), { left: 38, top: 362, mirrored: true });
+  assert.equal(placeAtStar({ x: 1300, y: 500 }, size, star, view).mirrored, false);
+  assert.ok(placeAtStar({ x: 1440, y: 0 }, size, star, view).top >= 8);
 });
 
 test("the guide leaves when a message may be about safety", () => {

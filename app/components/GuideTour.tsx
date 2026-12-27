@@ -1,65 +1,118 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
-import { X } from "@phosphor-icons/react";
-import GuideStar, { type GuidePose } from "./GuideStar";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { usePathname, useRouter } from "next/navigation";
+import { CaretDown, X } from "@phosphor-icons/react";
+import GuideStar from "./GuideStar";
 import { neon } from "../lib/neonClient";
-import { GUIDE_PATHS, GUIDE_STEPS, nextGuideStep, onChatSignal, onStartGuide, placeGuide, type Box, type GuideStep } from "../lib/guideTour";
+import {
+  fillExample, firstStepInside, GUIDE_DIALOGS, GUIDE_PATHS, GUIDE_STEPS, GUIDE_TOPICS, hides, lastStepInside, nextGuideStep, onChatSignal, onStartGuide,
+  placeAtStar, placeGuide, type Box, type GuideDialog, type GuidePlace, type GuidePose, type GuideStep, type Point,
+} from "../lib/guideTour";
 
-type Phase = "hidden" | "invite" | "ask" | "waiting" | "cheer" | "bye";
+type Phase = "hidden" | "invite" | "ask" | "waiting" | "cheer" | "bye" | "topics";
 
 const seenKey = (userId: string) => `jomluah:guide:${userId}`;
 const RUN_KEY = "jomluah:guide-run";
-const CHEER_MS = 2800;
+const UNSAVED = "Awak ada tulisan yang **belum disimpan**. Nak simpan dulu?";
 
 const visible = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((element) => {
   const box = element.getBoundingClientRect();
   return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== "hidden" && !element.closest('[class*="pointer-events-none"]');
 });
-const isDialogOpen = () => Boolean(document.querySelector('dialog[open], [role="dialog"]'));
+const firstVisible = (selectors: string[] = []) => {
+  for (const selector of selectors) {
+    const element = visible(selector);
+    if (element) return element;
+  }
+  return undefined;
+};
+const anyDialogOpen = () => Boolean(document.querySelector('dialog[open], [role="dialog"]'));
+const openDialog = () => (Object.keys(GUIDE_DIALOGS) as GuideDialog[]).find((name) => document.querySelector(GUIDE_DIALOGS[name]));
 const isDone = (step: GuideStep, pathname: string) =>
   step.path ? pathname === step.path : step.appears ? Boolean(visible(step.appears)) : false;
+const toBox = (element?: HTMLElement): Box | null => {
+  const rect = element?.getBoundingClientRect();
+  return rect ? { left: Math.round(rect.left), top: Math.round(rect.top), width: Math.round(rect.width), height: Math.round(rect.height) } : null;
+};
 const sameBox = (a: Box | null, b: Box | null) =>
   a === b || Boolean(a && b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
 
-/** Bintang, the star that shows new students around by waiting for them to try each thing. */
+/** Words between ** are the important ones. */
+const highlight = (text: string) => text.split("**").map((part, index) => index % 2 ? <strong key={index} className="rounded-[6px] bg-[#f3f0ff] box-decoration-clone px-1 py-px font-bold text-[#4a3fc4]">{part}</strong> : part);
+
+/** Proxima as a star, shows new students around, one thing at a time and at their own speed. */
 export default function GuideTour() {
   const pathname = usePathname();
+  const router = useRouter();
   const active = GUIDE_PATHS.includes(pathname);
   const [phase, setPhase] = useState<Phase>("hidden");
   const [index, setIndex] = useState(0);
   const [note, setNote] = useState("");
   const [target, setTarget] = useState<Box | null>(null);
   const [covered, setCovered] = useState(false);
-  const [place, setPlace] = useState<{ left: number; top: number; width: number } | null>(null);
+  const [dialogNode, setDialogNode] = useState<HTMLDialogElement | null>(null);
+  const [place, setPlace] = useState<(GuidePlace & { starX: number }) | null>(null);
+  const [starSpot, setStarSpot] = useState<Point | null>(null);
+  const [dragging, setDragging] = useState(false);
   const userRef = useRef<string | null>(null);
-  const seenTargetRef = useRef(false);
-  const stepStartRef = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
+  const starRef = useRef<HTMLDivElement>(null);
+  const grabRef = useRef<Point | null>(null);
+  // What has happened since the current step opened.
+  const visitRef = useRef({ since: 0, direction: 1 as 1 | -1, seen: false, wasDone: false, presses: 0, pressedAt: 0 });
+  const unsavedRef = useRef(false);
+  // Where to go on after a pop-up the student opened out of turn.
+  const resumeRef = useRef<number | null>(null);
 
-  const goTo = useCallback((from: number) => {
-    const next = nextGuideStep(from, (item) => isDone(item, pathname));
-    seenTargetRef.current = false;
-    stepStartRef.current = Date.now();
+  const finish = useCallback((next: Phase) => {
+    window.sessionStorage.removeItem(RUN_KEY);
+    if (userRef.current) window.localStorage.setItem(seenKey(userRef.current), "done");
     setNote("");
     setTarget(null);
-    if (next >= GUIDE_STEPS.length) {
-      window.sessionStorage.removeItem(RUN_KEY);
-      if (userRef.current) window.localStorage.setItem(seenKey(userRef.current), "done");
-      setPhase("bye");
-      return;
-    }
+    setPhase(next);
+  }, []);
+  const close = useCallback(() => finish("hidden"), [finish]);
+
+  const show = useCallback((next: number, direction: 1 | -1) => {
+    const step = GUIDE_STEPS[next];
+    visitRef.current = { since: Date.now(), direction, seen: Boolean(step.inside && openDialog() === step.inside), wasDone: isDone(step, pathname), presses: 0, pressedAt: 0 };
     window.sessionStorage.setItem(RUN_KEY, `${userRef.current}:${next}`);
+    setNote("");
+    setTarget(null);
     setIndex(next);
     setPhase("ask");
   }, [pathname]);
 
-  const close = useCallback(() => {
-    window.sessionStorage.removeItem(RUN_KEY);
-    if (userRef.current) window.localStorage.setItem(seenKey(userRef.current), "done");
-    setPhase("hidden");
-  }, []);
+  const goTo = useCallback((from: number, direction: 1 | -1 = 1) => {
+    const next = nextGuideStep(from, direction, (item) => {
+      const here = !item.on || item.on === pathname;
+      return (direction === 1 && here && Boolean(item.path) && isDone(item, pathname)) || Boolean(item.optional && here && !firstVisible(item.target));
+    });
+    const step = GUIDE_STEPS[next];
+    const open = openDialog();
+    if (open && step?.inside !== open) {
+      // Closing would lose what they wrote, so that choice is theirs.
+      if (unsavedRef.current) { setNote(UNSAVED); return; }
+      document.querySelector(GUIDE_DIALOGS[open])?.querySelector<HTMLElement>('[aria-label^="Close"]')?.click();
+    }
+    if (!step) { finish("bye"); return; }
+    // On a phone the menu covers the page.
+    if (!step.press?.includes('[aria-label="Open conversation history"]')) visible('[aria-label="Close conversation history"]')?.click();
+    if (step.on && step.on !== pathname) router.push(step.on);
+    show(next, direction);
+  }, [pathname, router, show, finish]);
+
+  const forward = () => {
+    const from = resumeRef.current !== null && GUIDE_STEPS[index].inside && index === lastStepInside(GUIDE_STEPS[index].inside!) ? resumeRef.current : index + 1;
+    if (from !== index + 1) resumeRef.current = null;
+    goTo(from);
+  };
+  const back = () => {
+    if (phase === "cheer") show(index, -1);
+    else goTo(index - 1, -1);
+  };
 
   // Offer the tour once to each student, or carry on after a page reload.
   useEffect(() => {
@@ -85,25 +138,19 @@ export default function GuideTour() {
   // After signing out, the next person on this device starts clean.
   useEffect(() => {
     if (active) return;
-    const reset = window.setTimeout(() => { userRef.current = null; setPhase("hidden"); }, 0);
+    const reset = window.setTimeout(() => { userRef.current = null; resumeRef.current = null; setStarSpot(null); setPhase("hidden"); }, 0);
     return () => window.clearTimeout(reset);
   }, [active]);
 
-  useEffect(() => onStartGuide(() => goTo(0)), [goTo]);
+  useEffect(() => onStartGuide(() => { resumeRef.current = null; setStarSpot(null); goTo(0); }), [goTo]);
+
+  const step = GUIDE_STEPS[index];
 
   const succeed = useCallback((message?: string) => {
     setTarget(null);
     setNote(message ?? "");
     setPhase("cheer");
   }, []);
-
-  useEffect(() => {
-    if (phase !== "cheer") return;
-    const timer = window.setTimeout(() => goTo(index + 1), CHEER_MS);
-    return () => window.clearTimeout(timer);
-  }, [phase, index, goTo]);
-
-  const step = GUIDE_STEPS[index];
 
   useEffect(() => onChatSignal((signal) => {
     if (signal === "sensitive") {
@@ -115,86 +162,226 @@ export default function GuideTour() {
     if (signal === "sent") setPhase("waiting");
     if (signal === "stopped") setPhase("ask");
     if (signal === "answered") succeed();
-    if (signal === "failed") succeed("Proxima tak dapat jawab sekarang. Nanti awak boleh cuba lagi. Jom kita sambung.");
+    if (signal === "failed") succeed("Saya tak dapat jawab sekarang. Nanti awak boleh **cuba lagi**. Jom kita sambung.");
   }), [phase, step, close, succeed]);
+
+  // Remember unsaved writing in a pop-up, so Next and Back never throw it away.
+  useEffect(() => {
+    if (phase === "hidden") return;
+    const inForm = (element: Element) => [GUIDE_DIALOGS.diary, GUIDE_DIALOGS.personal, GUIDE_DIALOGS.notebook].some((selector) => element.closest(selector));
+    const changed = (event: Event) => {
+      const element = event.target as Element;
+      if (inForm(element) && !element.getAttribute("aria-label")?.startsWith("Search")) unsavedRef.current = true;
+    };
+    const clicked = (event: Event) => {
+      const button = (event.target as Element).closest("button");
+      if (!button || !inForm(button)) return;
+      if (button.hasAttribute("aria-pressed")) unsavedRef.current = true;
+      else if (/^\s*(save|close)/i.test(button.getAttribute("aria-label") ?? button.textContent ?? "")) unsavedRef.current = false;
+    };
+    document.addEventListener("input", changed, true);
+    document.addEventListener("click", clicked, true);
+    return () => {
+      document.removeEventListener("input", changed, true);
+      document.removeEventListener("click", clicked, true);
+    };
+  }, [phase]);
 
   // Watch the page for the student doing what was asked.
   useEffect(() => {
     if (phase === "hidden") return;
     const look = () => {
-      const dialogOpen = isDialogOpen();
-      setCovered(dialogOpen);
-      if (phase !== "ask" && phase !== "waiting") return;
-      if (phase === "ask" && isDone(step, pathname)) { succeed(); return; }
-      // The diary opens as a dialog, so point at the moods that open it.
-      const element = visible(step.target);
-      if (step.leaves) {
-        if (element) seenTargetRef.current = true;
-        else if (seenTargetRef.current) { succeed(); return; }
+      const visit = visitRef.current;
+      const open = openDialog();
+      const running = phase === "ask" || phase === "waiting" || phase === "cheer";
+      setCovered(anyDialogOpen() && !(open && running));
+      setDialogNode(open && running ? document.querySelector<HTMLDialogElement>("dialog[open]") : null);
+      if (!open) unsavedRef.current = false;
+      if (!running) return;
+
+      if (open && step.inside !== open) {
+        // A pop-up we just closed can take a moment to go.
+        if (Date.now() - visit.since < 500) return;
+        const first = firstStepInside(open);
+        resumeRef.current = first === index + 1 ? null : phase === "cheer" ? index + 1 : index;
+        show(first, 1);
+        return;
       }
-      if (step.optional && !element && Date.now() - stepStartRef.current > 2500) { goTo(index + 1); return; }
-      const shown = step.id === "diary" ? visible('[data-guide="diary-moods"]') : element;
-      const rect = dialogOpen ? null : shown?.getBoundingClientRect();
-      const box = rect ? { left: Math.round(rect.left), top: Math.round(rect.top), width: Math.round(rect.width), height: Math.round(rect.height) } : null;
+      if (step.inside && phase === "ask") {
+        if (open) visit.seen = true;
+        else if (visit.seen) {
+          // Saved, chosen or closed by the student.
+          setIndex(lastStepInside(step.inside));
+          succeed();
+          return;
+        }
+      }
+      if (phase === "cheer") return;
+      if (phase === "ask" && !visit.wasDone && isDone(step, pathname)) { succeed(); return; }
+
+      const element = step.on && step.on !== pathname ? undefined : firstVisible(step.target);
+      if (element && !step.inside) visit.seen = true;
+      if (step.leaves && !element && visit.seen) { succeed(); return; }
+      const waited = Date.now() - visit.since;
+      if (step.optional && !element && !visit.seen && waited > 2500) { goTo(index + visit.direction, visit.direction); return; }
+      if (step.press && !element && !visit.seen && visit.presses < 6 && waited > 250 && Date.now() - visit.pressedAt > 500 && (!step.on || step.on === pathname)) {
+        visit.presses += 1;
+        visit.pressedAt = Date.now();
+        firstVisible(step.press)?.click();
+      } else if (step.inside && open && !element && visit.presses < 6 && Date.now() - visit.pressedAt > 500) {
+        // The right pop-up is open on another of its tabs.
+        const inner = step.press?.map((selector) => document.querySelector(GUIDE_DIALOGS[open])?.querySelector<HTMLElement>(selector)).find(Boolean);
+        visit.presses += 1;
+        visit.pressedAt = Date.now();
+        inner?.click();
+      }
+      const box = toBox(element);
       setTarget((current) => sameBox(current, box) ? current : box);
     };
     const timer = window.setInterval(look, 120);
     return () => window.clearInterval(timer);
-  }, [phase, step, index, pathname, goTo, succeed]);
+  }, [phase, step, index, pathname, goTo, show, succeed]);
 
   // Bring what we point at into view once per step.
   const hasTarget = Boolean(target);
   useEffect(() => {
     if (phase !== "ask" || !hasTarget) return;
-    const element = visible(step.id === "diary" ? '[data-guide="diary-moods"]' : step.target);
+    const element = firstVisible(step.target);
     const box = element?.getBoundingClientRect();
-    if (element && box && (box.top < 0 || box.bottom > window.innerHeight - (window.innerWidth < 1024 ? 96 : 0))) {
-      element.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (!element || !box) return;
+    const room = window.innerHeight - (window.innerWidth < 1024 ? 96 : 0);
+    if (box.top < 0 || box.bottom > room || step.inside) {
+      element.scrollIntoView({ block: box.height > room * 0.6 ? "start" : "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
   }, [phase, step, hasTarget]);
 
+  const inDialog = Boolean(step.inside);
+  // The student's own spot for the star is kept until it would hide the next thing.
+  const settledRef = useRef(-1);
   useLayoutEffect(() => {
     if (phase === "hidden" || covered) return;
     const position = () => {
       const card = cardRef.current;
-      if (!card) return;
-      const next = { ...placeGuide({ width: card.offsetWidth, height: card.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, target), width: card.offsetWidth };
-      setPlace((current) => current?.left === next.left && current.top === next.top ? current : next);
+      const star = starRef.current;
+      if (!card || !star) return;
+      const size = { width: card.offsetWidth, height: card.offsetHeight };
+      const view = { width: window.innerWidth, height: window.innerHeight };
+      // Keep the pop-up's own close button free.
+      const open = openDialog();
+      const closeBox = open ? toBox(document.querySelector(GUIDE_DIALOGS[open])?.querySelector<HTMLElement>('[aria-label^="Close"]') ?? undefined) : null;
+      let next = starSpot ? placeAtStar(starSpot, size, { width: star.offsetWidth, height: star.offsetHeight }, view) : placeGuide(size, view, target, inDialog, closeBox);
+      if (starSpot && target && !dragging && settledRef.current !== index) {
+        settledRef.current = index;
+        if (hides(next, size, target) > target.width * target.height * 0.25) {
+          next = placeGuide(size, view, target, inDialog, closeBox);
+          setStarSpot(null);
+        }
+      }
+      const starX = next.left + (next.mirrored ? star.offsetWidth / 2 : size.width - star.offsetWidth / 2);
+      setPlace((current) => current?.left === next.left && current.top === next.top && current.starX === starX ? current : { ...next, starX });
     };
     position();
     window.addEventListener("resize", position);
     return () => window.removeEventListener("resize", position);
-  }, [phase, target, covered, index, note]);
+  }, [phase, target, covered, index, note, starSpot, dragging, inDialog, dialogNode]);
 
   if (!active || phase === "hidden" || covered) return null;
 
-  const pose: GuidePose = phase === "invite" ? "wave" : phase === "waiting" ? "think" : phase === "cheer" ? "cheer" : phase === "bye" ? "bye" : "point";
-  const text = phase === "invite" ? "Hai, awak baru di sini? Saya Bintang. Jom saya tunjukkan cara guna JomLuah. Sekejap saja!"
-    : phase === "waiting" ? "Kejap ya, Proxima tengah baca mesej awak…"
-    : phase === "cheer" ? note || step.cheer
-    : phase === "bye" ? "Siap! Sekarang awak dah tahu guna JomLuah. Nak ulang? Tekan Take the tour di menu."
-    : step.say;
-  // The artwork points left, so turn it around when the target is to the right.
-  const flip = pose === "point" && target && place && target.left + target.width / 2 > place.left + place.width - 55;
-  const quiet = "rounded-xl px-3 py-2.5 text-[15px] font-semibold text-[#5148cf] transition-colors hover:bg-[#f3f2fe]";
-  const main = "rounded-xl bg-[#635bdf] px-4 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9]";
+  const starCentre = (): Point => {
+    const box = starRef.current!.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  };
+  const moveStar = (x: number, y: number) => {
+    settledRef.current = index;
+    setStarSpot({ x: Math.min(Math.max(0, x), window.innerWidth), y: Math.min(Math.max(0, y), window.innerHeight) });
+  };
+  const grab = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const centre = starCentre();
+    grabRef.current = { x: event.clientX - centre.x, y: event.clientY - centre.y };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  };
+  const drag = (event: PointerEvent<HTMLDivElement>) => {
+    if (grabRef.current) moveStar(event.clientX - grabRef.current.x, event.clientY - grabRef.current.y);
+  };
+  const drop = () => { grabRef.current = null; setDragging(false); };
+  const nudge = (event: KeyboardEvent<HTMLDivElement>) => {
+    const by = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowUp: [0, -40], ArrowDown: [0, 40] }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    const centre = starCentre();
+    moveStar(centre.x + by[0], centre.y + by[1]);
+  };
 
-  return (
+  const pose: GuidePose = phase === "invite" ? "wave" : phase === "waiting" || phase === "topics" ? "think" : phase === "cheer" ? "cheer" : phase === "bye" ? "bye" : step.pose ?? "point";
+  const text = phase === "invite" ? "Hai, awak baru di sini? Saya **Proxima**. Jom saya tunjukkan **cara guna JomLuah**, satu demi satu. Awak boleh **tarik saya** ke mana-mana."
+    : phase === "waiting" ? "Kejap ya, saya tengah baca mesej awak…"
+    : phase === "cheer" ? note || step.cheer || "Bagus!"
+    : phase === "bye" ? "Siap! Sekarang awak dah tahu **guna JomLuah**. Nak ulang? Tekan **Take the tour** di menu."
+    : phase === "topics" ? "Nak tahu pasal apa?"
+    : note || step.say;
+  const topicSteps = GUIDE_STEPS.filter((item) => item.topic === step.topic);
+  const topic = GUIDE_TOPICS.find((item) => item.id === step.topic)!;
+  const running = phase === "ask" || phase === "waiting" || phase === "cheer";
+  const needsAction = phase === "ask" && Boolean(step.path || step.appears || step.answered || step.leaves);
+  const mirrored = Boolean(place?.mirrored);
+  // The artwork points left, so turn it around when the target is to the right.
+  const flip = pose === "point" && target ? target.left + target.width / 2 > (place?.starX ?? 0) : mirrored;
+  const focus = "outline-none focus-visible:ring-2 focus-visible:ring-white";
+  const quiet = `rounded-xl px-3 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-white/15 ${focus}`;
+  const main = `rounded-xl bg-white px-4 py-2.5 text-[15px] font-semibold text-[#4a3fc4] transition-colors hover:bg-[#eeecfd] ${focus}`;
+  const soft = `rounded-xl bg-white/20 px-4 py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-white/30 ${focus}`;
+
+  const guide = (
     <>
       {phase === "ask" && target && (
-        <div aria-hidden="true" className="guide-ring pointer-events-none fixed z-[75] rounded-[20px]" style={{ left: target.left - 6, top: target.top - 6, width: target.width + 12, height: target.height + 12 }} />
+        <div aria-hidden="true" className="guide-ring pointer-events-none fixed z-[90] rounded-[20px]" style={{ left: target.left - 6, top: target.top - 6, width: target.width + 12, height: target.height + 12 }} />
       )}
-      <div ref={cardRef} role="region" aria-label="Panduan JomLuah" lang="ms" className={`guide-card fixed z-[76] flex w-[min(430px,calc(100vw-24px))] items-end ${place ? "" : "invisible"}`} style={{ left: place?.left ?? 0, top: place?.top ?? 0 }}>
-        <div key={`${phase}-${index}`} className="guide-bubble relative mb-6 min-w-0 flex-1 rounded-[24px] bg-white p-4 text-left text-[#1d2030] shadow-[0_18px_48px_rgba(45,27,90,0.26)]">
-          {phase === "ask" && <p className="mb-1 text-[13px] font-semibold text-[#5148cf]">{index + 1} daripada {GUIDE_STEPS.length}</p>}
-          <p role="status" className={`text-[16px] leading-[1.45] ${phase === "ask" ? "" : "font-medium"} ${phase === "waiting" ? "pr-8" : ""}`}>{text}</p>
-          {phase === "invite" && <div className="mt-3 flex flex-wrap gap-1.5"><button type="button" onClick={() => goTo(0)} className={main}>Jom!</button><button type="button" onClick={close} className={quiet}>Tak apa</button></div>}
-          {phase === "ask" && <div className="-mb-1.5 -ml-3 mt-1.5 flex flex-wrap"><button type="button" onClick={() => goTo(index + 1)} className={quiet}>Langkau</button><button type="button" onClick={close} className={`${quiet} !text-[#5d5f72]`}>Tutup</button></div>}
+      <div ref={cardRef} role="region" aria-label="Panduan JomLuah" lang="ms" className={`guide-card fixed z-[91] flex w-[min(450px,calc(100vw-24px))] items-end ${mirrored ? "guide-mirrored flex-row-reverse" : ""} ${dragging ? "!transition-none" : ""} ${place ? "" : "invisible"}`} style={{ left: place?.left ?? 0, top: place?.top ?? 0 }}>
+        <div key={`${phase}-${index}`} className="guide-bubble relative mb-6 min-w-0 flex-1 rounded-[24px] bg-[#5148cf] p-4 text-left text-white shadow-[0_18px_48px_rgba(45,27,90,0.32)]">
+          {running && (
+            <div className="-mr-2 -mt-2 mb-1 flex items-center justify-between gap-2">
+              <button type="button" onClick={() => setPhase("topics")} aria-label={`${topic.title}, langkah ${topicSteps.indexOf(step) + 1} daripada ${topicSteps.length}. Pilih topik lain`} className="-ml-2 flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-white/90 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white">
+                <span className="truncate">{topic.title}</span><CaretDown size={12} weight="bold" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={close} aria-label="Tutup panduan" title="Tutup" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white/90 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"><X size={16} weight="bold" /></button>
+            </div>
+          )}
+          {running && (
+            <div role="progressbar" aria-label="Kemajuan panduan" aria-valuemin={1} aria-valuemax={GUIDE_STEPS.length} aria-valuenow={index + 1} className="mb-3 flex gap-1">
+              {GUIDE_TOPICS.map((item) => {
+                const first = GUIDE_STEPS.findIndex((entry) => entry.topic === item.id);
+                const count = GUIDE_STEPS.filter((entry) => entry.topic === item.id).length;
+                const filled = Math.min(1, Math.max(0, (index - first + 1) / count));
+                return <span key={item.id} className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/25"><span className="block h-full rounded-full bg-[#ffd84d]" style={{ width: `${filled * 100}%` }} /></span>;
+              })}
+            </div>
+          )}
+          <p role="status" className="text-[16px] leading-[1.6]">{highlight(text)}</p>
+          {phase === "ask" && note === UNSAVED && <button type="button" onClick={() => { unsavedRef.current = false; forward(); }} className="mt-2.5 block w-full rounded-xl border border-white/40 px-3 py-2 text-left text-[14px] font-semibold text-white outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white">Tak perlu, teruskan tanpa simpan</button>}
+          {phase === "ask" && step.example && <button type="button" onClick={() => fillExample(step.example!)} className="mt-2.5 block w-full rounded-xl border border-white/40 px-3 py-2 text-left text-[14px] leading-snug text-white outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"><span className="font-bold">Guna contoh ini:</span> {step.example}</button>}
+          {phase === "invite" && <div className="mt-3 flex flex-wrap gap-1.5"><button type="button" onClick={() => goTo(0)} className={main}>Jom!</button><button type="button" onClick={() => setPhase("topics")} className={quiet}>Pilih topik</button><button type="button" onClick={close} className={quiet}>Tak apa</button></div>}
+          {running && (
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button type="button" onClick={back} disabled={index === 0 && phase !== "cheer"} className={`${quiet} -ml-2 disabled:invisible`}>Kembali</button>
+              <button type="button" onClick={forward} className={needsAction || phase === "waiting" ? soft : main}>Seterusnya</button>
+            </div>
+          )}
+          {phase === "topics" && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {GUIDE_TOPICS.map((item) => <button key={item.id} type="button" onClick={() => { resumeRef.current = null; goTo(GUIDE_STEPS.findIndex((entry) => entry.topic === item.id)); }} className="rounded-full bg-white px-3 py-2 text-[14px] font-semibold text-[#4a3fc4] outline-none hover:bg-[#eeecfd] focus-visible:ring-2 focus-visible:ring-[#ffd84d]">{item.title}</button>)}
+              <button type="button" onClick={close} className="px-3 py-2 text-[14px] font-semibold text-white/90 hover:underline">Tutup</button>
+            </div>
+          )}
           {phase === "bye" && <button type="button" onClick={close} className={`${main} mt-3`}>Okey</button>}
-          {phase === "waiting" && <button type="button" onClick={close} aria-label="Tutup" className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe]"><X size={16} weight="bold" /></button>}
         </div>
-        <GuideStar key={pose} pose={pose} flip={Boolean(flip)} lookAt={phase === "ask" ? target : null} />
+        <div ref={starRef} role="button" tabIndex={0} aria-label="Proxima. Tarik, atau guna anak panah, untuk alihkan" title="Tarik saya" onPointerDown={grab} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onKeyDown={nudge} className={`shrink-0 touch-none select-none rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-[#635bdf] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}>
+          <GuideStar key={pose} pose={pose} flip={Boolean(flip)} lookAt={phase === "ask" ? target : null} />
+        </div>
       </div>
     </>
   );
+  // A modal <dialog> blocks everything outside it, so there the guide moves in with it.
+  return dialogNode ? createPortal(guide, dialogNode) : guide;
 }

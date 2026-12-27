@@ -444,7 +444,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
               </div>
 
               {/* Date & time */}
-              <div className="space-y-1.5 relative">
+              <div data-guide="diary-date" className="space-y-1.5 relative">
                 <label className={labelClass}>
                   When did this happen?
                 </label>
@@ -593,7 +593,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
               </div>
 
               {/* Tags */}
-              <div className="space-y-2">
+              <div data-guide="diary-tags" className="space-y-2">
                 <span className={labelClass}>What else are you feeling?</span>
                 <div className="flex flex-wrap gap-2">
                   {[...feelingTags, ...customTags].map((tag) => {
@@ -678,7 +678,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
               </div>
 
               {/* Photos */}
-              <div className="space-y-2">
+              <div data-guide="diary-photos" className="space-y-2">
                 <span className={labelClass}>
                   Add a photo <span className="font-normal opacity-60">(up to {MAX_IMAGES})</span>
                 </span>
@@ -726,7 +726,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
 
           {/* Actions */}
           {!localReadOnly && (
-            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+            <div data-guide="diary-save" className="mt-6 flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
                 disabled={isSubmitting}

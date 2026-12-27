@@ -1077,7 +1077,7 @@ export default function StudentDashboard() {
           </header>
 
           <section className="mt-10 grid gap-4 lg:grid-cols-[1.35fr_0.65fr]">
-            <div className={`${isDarkMode ? "border-white/10 bg-white/[0.04]" : "border-[#e9e5dc] bg-white"} rounded-[22px] border p-5 sm:p-7`}>
+            <div data-guide="week-bars" className={`${isDarkMode ? "border-white/10 bg-white/[0.04]" : "border-[#e9e5dc] bg-white"} rounded-[22px] border p-5 sm:p-7`}>
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className={`text-xs font-semibold ${theme.textMuted}`}>Your week</p>
@@ -1132,7 +1132,7 @@ export default function StudentDashboard() {
             </div>
           </section>
 
-          <section className="mt-4 grid gap-4 sm:grid-cols-3">
+          <section data-guide="mood-stats" className="mt-4 grid gap-4 sm:grid-cols-3">
             {[
               { label: "Journalled days", value: journalledDays, detail: "this year" },
               { label: "Longest streak", value: `${longestStreak} ${longestStreak === 1 ? "day" : "days"}`, detail: "your best rhythm" },

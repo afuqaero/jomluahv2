@@ -77,7 +77,7 @@ export default function JournalPicker({ userId, onPick, onClose }: { userId: str
           <MagnifyingGlass size={20} aria-hidden="true" />
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search your journal" aria-label="Search your journal" className="min-w-0 flex-1 bg-transparent py-3 text-base text-[#1d2030] outline-none placeholder:text-[#5d5f72]" />
         </label>
-        <div className="scrollbar-thin -mx-2 mt-2 min-h-0 flex-1 overflow-y-auto px-2">
+        <div data-guide="picker-list" className="scrollbar-thin -mx-2 mt-2 min-h-0 flex-1 overflow-y-auto px-2">
           {failed ? <p role="alert" className={notice}>Your journal could not be opened. Check your connection and try again.</p>
             : !entries ? <p role="status" className={notice}>Opening your journal…</p>
             : entries.length === 0 ? <p className={notice}>You have no journal entries yet. Write one in Journal, then come back to talk about it.</p>

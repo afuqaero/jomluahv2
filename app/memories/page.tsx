@@ -376,7 +376,7 @@ export default function MemoriesPage() {
             </div>
 
             {/* Quick Filters */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <div data-guide="memory-filters" className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
               {/* Search bar & custom Month Filter dropdown */}
               <div className={`relative flex items-center gap-2 rounded-full pl-4 pr-3 py-1.5 border transition ${
                 isDarkMode ? "bg-white/5 border-white/10 focus-within:border-[#6366F1]" : "bg-white border-neutral-200 focus-within:border-[#6366F1]"
@@ -474,7 +474,7 @@ export default function MemoriesPage() {
           <div className="space-y-12 text-left w-full">
               {/* Big Throwback Card */}
               {throwbackEntry && (
-                <div className="animate-fade-in-up">
+                <div data-guide="throwback" className="animate-fade-in-up">
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkle weight="fill" className="w-4.5 h-4.5 text-amber-500 animate-pulse" />
                     <h3 className={`text-xs font-bold uppercase tracking-wider ${theme.textMuted}`}>Throwback Memory</h3>

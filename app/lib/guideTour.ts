@@ -1,5 +1,5 @@
-// The steps of the star guide. Each one waits for the student to do the real
-// thing in the app, so the tour never moves on by itself.
+// The steps of the star guide. The student moves with Next and Back, or by doing
+// the real thing in the app. The tour never moves on by itself.
 
 export type ChatSignal = "sent" | "answered" | "sensitive" | "failed" | "stopped";
 const CHAT_EVENT = "jomluah:chat-signal";
@@ -20,63 +20,180 @@ export const onStartGuide = (listener: () => void) => {
   return () => window.removeEventListener(START_EVENT, listener);
 };
 
+/** Pop-ups the guide can explain from inside. */
+export const GUIDE_DIALOGS = {
+  picker: '[aria-labelledby="journal-picker-title"]',
+  personal: '[aria-labelledby="personalization-title"]',
+  diary: '[aria-labelledby="mood-modal-title"]:has(#entry-description)',
+  notebook: '[aria-labelledby="folder-modal-title"]',
+};
+export type GuideDialog = keyof typeof GUIDE_DIALOGS;
+
+export const GUIDE_TOPICS = [
+  { id: "hello", title: "Kenali Proxima" },
+  { id: "chat", title: "Berbual" },
+  { id: "attach", title: "Diari dalam chat" },
+  { id: "personal", title: "Personalisation" },
+  { id: "safety", title: "Keselamatan" },
+  { id: "journal", title: "Diari" },
+  { id: "memories", title: "Memories" },
+  { id: "analysis", title: "Mood analysis" },
+  { id: "ideas", title: "Idea Board" },
+] as const;
+export type GuideTopic = (typeof GUIDE_TOPICS)[number]["id"];
+
+export type GuidePose = "wave" | "point" | "think" | "cheer" | "bye" | "read" | "write" | "search" | "heart" | "care" | "idea" | "chart" | "listen" | "shrug";
+
 export type GuideStep = {
   id: string;
+  topic: GuideTopic;
+  /** How the star stands while it says this. */
+  pose?: GuidePose;
+  /** Words between ** are the important ones, shown in bold purple. */
   say: string;
   /** Said once the student has done it. */
-  cheer: string;
-  /** What to point at. The first visible match is used. */
-  target: string;
-  /** Finished when the student reaches this page. */
+  cheer?: string;
+  /** What to point at. The first selector with a visible match is used. */
+  target?: string[];
+  /** The page this step belongs to. The guide opens it when needed. */
+  on?: string;
+  /** The pop-up this step explains from inside. */
+  inside?: GuideDialog;
+  /** Pressed for the student, in order of preference, when Next or Back leads here and the target is not showing. */
+  press?: string[];
+  /** Done when the student reaches this page. */
   path?: string;
-  /** Finished when this appears on the page. */
+  /** Done when this appears on the page. */
   appears?: string;
-  /** Finished when the target has been on the page and is gone again. */
+  /** Done when the target has been on the page and is gone again. */
   leaves?: boolean;
-  /** Finished when the app reports that Proxima answered. */
+  /** Done when the app reports that Proxima answered. */
   answered?: boolean;
-  /** Skipped if the target does not turn up, because it is not always offered. */
+  /** Passed over when the target is not there, because it is not always offered. */
   optional?: boolean;
+  /** A question the guide can write in the message box for the student. */
+  example?: string;
 };
 
-const tab = (path: string) => `nav a[href="${path}"]`;
+const tab = (path: string) => [`nav a[href="${path}"]`];
+const guide = (name: string) => `[data-guide="${name}"]`;
+const MENU = '[aria-label="Open conversation history"]';
+const EXPAND = '[aria-label="Expand conversation sidebar"]';
+const openPersonal = [guide("personalise"), EXPAND, MENU];
+const openPicker = ['[data-guide="composer"] [aria-label="Talk about a journal entry"]'];
+const openDiary = ['[data-guide="diary-moods"] button'];
+const openNotebook = [guide("new-notebook")];
 
 export const GUIDE_STEPS: GuideStep[] = [
-  { id: "chat", path: "/chat", target: tab("/chat"), say: "Jom mula dengan Proxima, kawan AI awak. Tekan Companion AI.", cheer: "Bagus! Kat sini awak boleh cerita apa saja." },
-  { id: "new-chat", appears: '[data-guide="moods"]', target: '[data-guide="new-chat"]', say: "Tekan New chat untuk mula perbualan baru.", cheer: "Bagus!" },
-  { id: "mood", appears: '[data-guide="moods"] [aria-pressed="true"]', target: '[data-guide="moods"]', say: "Apa perasaan awak sekarang? Pilih satu. Pilihan ini akan disimpan sebagai mood awak hari ini.", cheer: "Terima kasih sebab beritahu!" },
-  { id: "send", answered: true, target: '[data-guide="composer"]', say: "Sekarang tulis sebabnya di sini. Lepas itu tekan anak panah untuk hantar.", cheer: "Bagus! Macam itulah cara berbual dengan Proxima." },
-  { id: "keep", leaves: true, optional: true, target: "[data-journal-card]", say: "Nak simpan cerita tadi dalam diari? Tekan Save to journal, atau Not now kalau tak nak.", cheer: "Bagus! Awak yang pilih." },
-  { id: "journal", path: "/journal", target: tab("/journal"), say: "Sekarang kita tengok diari awak. Tekan Journal.", cheer: "Bagus! Ini tempat awak tulis diari." },
-  { id: "diary", leaves: true, target: "#mood-modal-title", say: "Tekan satu mood untuk buka diari. Tulis sikit dan simpan, atau tutup saja lepas tengok.", cheer: "Bagus! Senang, kan?" },
-  { id: "memories", path: "/memories", target: tab("/memories"), say: "Nak baca semula cerita lama? Tekan Memories.", cheer: "Bagus! Semua diari lama awak ada di sini." },
-  { id: "analysis", path: "/moodanalysis", target: tab("/moodanalysis"), say: "Nak tahu mood awak minggu ini? Tekan Mood analysis.", cheer: "Bagus! Graf ini tunjuk mood dari diari awak." },
-  { id: "ideas", path: "/ideaboard", target: tab("/ideaboard"), say: "Yang terakhir! Tekan Idea Board.", cheer: "Bagus! Simpan nota dan senarai tugas di sini." },
+  { id: "hello", topic: "hello", on: "/chat", pose: "wave", say: "Hai! Nama saya **Proxima**. Saya **kawan AI** awak dalam JomLuah. Saya dicipta oleh **feeqazmir** untuk pelajar UTHM yang perlukan tempat meluah." },
+  { id: "can", topic: "hello", on: "/chat", pose: "listen", say: "Saya boleh **dengar cerita awak**, bantu awak **susun fikiran**, dan **ingat** perkara yang awak suruh saya ingat. Awak boleh tulis dalam **Bahasa Melayu atau English**." },
+  { id: "cannot", topic: "hello", on: "/chat", pose: "shrug", say: "Tapi saya **AI, bukan manusia**. Saya **bukan doktor atau kaunselor**. Saya tak boleh beritahu awak sakit apa, dan kadang-kadang jawapan saya **boleh salah**." },
+  { id: "chat", topic: "chat", path: "/chat", target: tab("/chat"), say: "Jom kita mula borak. Tekan **Companion AI**.", cheer: "Bagus! Kat sini awak boleh cerita **apa saja**." },
+  { id: "new-chat", topic: "chat", on: "/chat", optional: true, appears: guide("moods"), target: [guide("new-chat")], say: "Tekan **New chat** untuk mula perbualan baru.", cheer: "Bagus! Setiap cerita boleh ada chat sendiri." },
+  { id: "mood", topic: "chat", pose: "heart", on: "/chat", appears: '[data-guide="moods"] [aria-pressed="true"]', press: [guide("new-chat"), MENU], target: [guide("moods")], say: "Apa perasaan awak sekarang? Pilih satu. Bila awak hantar mesej, JomLuah **simpan mood awak hari ini**.", cheer: "Terima kasih sebab beritahu!" },
+  { id: "send", topic: "chat", pose: "write", on: "/chat", answered: true, target: [guide("composer")], say: "Sekarang **tulis sebabnya** di sini. Lepas itu tekan **anak panah** untuk hantar.", cheer: "Bagus! Macam itulah cara **berbual dengan saya**." },
+  { id: "mood-saved", topic: "chat", pose: "heart", on: "/chat", optional: true, target: [guide("mood-saved")], say: "**Mood awak dah disimpan.** Kaunselor awak boleh nampak mood ini, tapi **bukan mesej awak**. Tersilap? Tekan **Undo**." },
+  { id: "keep", topic: "chat", pose: "read", on: "/chat", leaves: true, optional: true, target: ["[data-journal-card]"], say: "Nak simpan cerita tadi dalam diari? Tekan **Save to journal**, atau **Not now** kalau tak nak.", cheer: "Bagus! **Awak yang pilih** apa yang disimpan." },
+  { id: "reply-tools", topic: "chat", pose: "point", on: "/chat", optional: true, target: [guide("reply-tools")], say: "Di bawah setiap jawapan, awak boleh **salin**, beritahu jawapan itu **bagus atau tidak**, atau **balas** ayat itu." },
+  { id: "save-chat", topic: "chat", pose: "write", on: "/chat", optional: true, target: [guide("save-chat")], say: "Tukar fikiran? Tekan sini bila-bila masa. AI akan **tulis chat ini jadi diari**, guna ayat awak sendiri. Awak **baca dulu** sebelum simpan." },
+  { id: "history", topic: "chat", pose: "think", on: "/chat", target: ["[data-chat-list]"], press: [EXPAND, MENU], say: "Semua **chat lama** ada di sini. Awak boleh cari, **pin**, tukar nama atau padam. Tekan **Pinned** atau **Recent** untuk lipat senarai." },
+
+  { id: "attach", topic: "attach", pose: "read", on: "/chat", target: openPicker, say: "Saya boleh **baca diari awak** dan borak pasal diari itu. Tekan **Journal**." },
+  { id: "picker-search", topic: "attach", pose: "search", on: "/chat", inside: "picker", press: openPicker, target: ['[aria-label="Search your journal"]'], say: "Banyak diari? **Cari di sini** guna tajuk, perkataan, mood atau tarikh." },
+  { id: "picker-pick", topic: "attach", pose: "read", on: "/chat", inside: "picker", press: openPicker, target: [guide("picker-list")], say: "Sekarang **pilih satu diari**. Saya akan baca diari itu dan **sambung cerita** dari situ.", cheer: "Bagus! Nak borak pasal hari lain? **Pilih diari lain** bila-bila masa." },
+  { id: "ask-entry", topic: "attach", pose: "listen", on: "/chat", answered: true, optional: true, target: [guide("attached")], say: "Diari awak dah ada di sini. Tanya pasal hari itu, lepas tu tekan **anak panah**. Saya tahu awak maksudkan **diari ini**.", example: "Apa yang jadi hari ni? Boleh kita borak pasal ini?", cheer: "Bagus! Awak boleh terus tanya pasal diari itu." },
+  { id: "rag", topic: "attach", pose: "search", on: "/chat", answered: true, target: [guide("composer")], say: "Tak ingat diari yang mana? Tanya saja. Saya akan **cari diari lama yang paling dekat** dengan soalan awak, dan jawab guna diari itu. Cara ini dipanggil **RAG**.", example: "Cari dalam diari saya, apa yang pernah buat saya gembira?", cheer: "Bagus! Kalau jumpa, saya beritahu **diari mana** yang saya guna." },
+
+  { id: "personal", topic: "personal", pose: "heart", on: "/chat", target: openPersonal, say: "Nak saya **lebih kenal awak**? Tekan **Personalisation**." },
+  { id: "about", topic: "personal", pose: "write", on: "/chat", inside: "personal", press: [guide("tab-about"), ...openPersonal], target: [guide("about-fields")], say: "Ini **maklumat awak**: nama, umur, kursus dan lain-lain. Saya guna ini supaya jawapan saya **sesuai dengan awak**. Awak boleh tukar atau kosongkan." },
+  { id: "style", topic: "personal", pose: "listen", on: "/chat", inside: "personal", press: [guide("tab-style"), ...openPersonal], target: [guide("style-field")], say: "Beritahu saya **cara awak nak saya jawab**. Contohnya: jawab pendek, guna Bahasa Melayu, jangan terus bagi nasihat." },
+  { id: "memory-switch", topic: "personal", pose: "think", on: "/chat", inside: "personal", press: [guide("tab-style"), ...openPersonal], target: [guide("memory-switch")], say: "Suis ini untuk **ingatan saya**. Kalau buka, saya boleh guna ingatan dan chat terbaru awak. Tak selesa? **Tutup saja.**" },
+  { id: "saved-memories", topic: "personal", pose: "idea", on: "/chat", inside: "personal", press: [guide("tab-memories"), ...openPersonal], target: [guide("saved-memories")], say: "Semua yang **saya ingat** ada di sini. Awak boleh cari, tambah atau **padam**. Dalam chat pun boleh, tulis: **ingat, saya suka jawapan pendek**.", cheer: "Bagus! **Awak yang kawal** apa yang saya ingat." },
+
+  { id: "safety", topic: "safety", pose: "care", on: "/chat", target: [guide("safety")], say: "Ini penting. Kalau AI kesan awak mungkin **dalam bahaya**, kaunselor awak boleh dapat **amaran**. Mesej dan diari awak **tidak dihantar**." },
+  { id: "emergency", topic: "safety", pose: "care", on: "/chat", target: [guide("safety")], say: "Tapi amaran itu **boleh lambat atau terlepas**. Kalau kecemasan, terus telefon **999**. Nak bercakap dengan orang? Telefon **Talian Kasih 15999**." },
+
+  { id: "journal", topic: "journal", pose: "read", path: "/journal", target: tab("/journal"), say: "Sekarang kita tengok **diari awak**. Tekan **Journal**.", cheer: "Bagus! Ini tempat awak **tulis diari**." },
+  { id: "diary", topic: "journal", pose: "heart", on: "/journal", target: [guide("diary-moods")], say: "**Pilih mood** awak untuk buka muka surat baru." },
+  { id: "diary-write", topic: "journal", pose: "write", on: "/journal", inside: "diary", press: openDiary, target: ["#entry-description"], say: "**Tulis apa yang jadi** di sini. Sikit pun tak apa. Tajuk di atas tu kalau awak nak saja." },
+  { id: "diary-date", topic: "journal", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-date")], say: "Lupa tulis semalam? **Tukar tarikh dan masa** di sini." },
+  { id: "diary-tags", topic: "journal", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-tags")], say: "Ada rasa lain juga? **Pilih tag** yang sesuai, atau tulis tag sendiri." },
+  { id: "diary-photos", topic: "journal", pose: "heart", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-photos")], say: "Awak boleh **tambah gambar** untuk simpan kenangan." },
+  { id: "diary-save", topic: "journal", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-save")], say: "**Save Mood** untuk simpan. **Chat with AI** untuk simpan dan terus borak dengan saya. Tak nak simpan? Tekan **Seterusnya**.", cheer: "Bagus! Senang, kan?" },
+  { id: "entries", topic: "journal", pose: "search", on: "/journal", target: [guide("entries")], say: "**Diari terbaru** awak ada di bawah ini. Taip di kotak ini untuk **cari**." },
+  { id: "weekly", topic: "journal", pose: "chart", on: "/journal", target: [guide("weekly-mood")], say: "Ini **mood awak minggu ini**. Markahnya sampai 5. Lagi tinggi, lagi gembira hari itu." },
+
+  { id: "memories", topic: "memories", pose: "read", path: "/memories", target: tab("/memories"), say: "Nak baca semula **cerita lama**? Tekan **Memories**.", cheer: "Bagus! **Semua diari lama** awak ada di sini, ikut bulan." },
+  { id: "memory-filters", topic: "memories", pose: "search", on: "/memories", target: [guide("memory-filters")], say: "Cari kenangan guna **perkataan**, **bulan** atau **mood**. Contohnya, tekan **Happy** untuk tengok hari yang gembira saja." },
+  { id: "throwback", topic: "memories", pose: "heart", on: "/memories", optional: true, target: [guide("throwback")], say: "Kadang-kadang JomLuah tunjuk satu **kenangan lama** di sini. Tekan untuk baca penuh." },
+
+  { id: "analysis", topic: "analysis", pose: "chart", path: "/moodanalysis", target: tab("/moodanalysis"), say: "Nak faham **corak mood** awak? Tekan **Mood analysis**.", cheer: "Bagus! Halaman ini guna **mood dari diari awak**." },
+  { id: "week-bars", topic: "analysis", pose: "chart", on: "/moodanalysis", target: [guide("week-bars")], say: "Setiap bar ialah satu hari. **Warna dan tinggi** bar ikut mood awak. Tekan satu hari untuk **tulis diari** hari itu." },
+  { id: "mood-stats", topic: "analysis", pose: "chart", on: "/moodanalysis", target: [guide("mood-stats")], say: "Di sini awak nampak **berapa hari** awak menulis, **berapa hari berturut-turut**, dan jumlah perkataan." },
+
+  { id: "ideas", topic: "ideas", pose: "idea", path: "/ideaboard", target: tab("/ideaboard"), say: "Yang terakhir! Tekan **Idea Board**.", cheer: "Bagus! Ini tempat simpan **idea dan tugas**." },
+  { id: "idea-filters", topic: "ideas", pose: "idea", on: "/ideaboard", optional: true, target: [guide("idea-filters")], say: "Ada dua jenis buku: **nota** untuk idea, dan **senarai tugas** untuk kerja yang perlu dibuat." },
+  { id: "notebook", topic: "ideas", on: "/ideaboard", optional: true, target: openNotebook, say: "Tekan **New Notebook** untuk buat buku baru." },
+  { id: "notebook-name", topic: "ideas", pose: "write", on: "/ideaboard", inside: "notebook", press: openNotebook, target: ["#folder-name"], say: "**Beri nama**, pilih jenis, warna dan ikon. Lepas itu simpan, atau tekan X kalau nak tengok saja.", cheer: "Bagus! Buka buku itu untuk **tambah nota atau tugas**." },
 ];
 
 export const GUIDE_PATHS = ["/chat", "/journal", "/memories", "/moodanalysis", "/ideaboard"];
 
-/** Steps the student has already done when the tour reaches them are passed over. */
-export function nextGuideStep(from: number, isDone: (step: GuideStep) => boolean) {
+/**
+ * Going forward, passes over steps already done and offers that are not there.
+ * Going back, passes over "open this page" steps, since the guide opens pages itself.
+ */
+export function nextGuideStep(from: number, direction: 1 | -1, skip: (step: GuideStep) => boolean) {
   let index = from;
-  while (index < GUIDE_STEPS.length && !GUIDE_STEPS[index].leaves && !GUIDE_STEPS[index].answered && isDone(GUIDE_STEPS[index])) index += 1;
-  return index;
+  while (index > 0 && index < GUIDE_STEPS.length && direction === -1 && (GUIDE_STEPS[index].path || skip(GUIDE_STEPS[index]))) index -= 1;
+  while (index < GUIDE_STEPS.length && direction === 1 && skip(GUIDE_STEPS[index])) index += 1;
+  return Math.max(0, index);
 }
+
+export const firstStepInside = (dialog: GuideDialog) => GUIDE_STEPS.findIndex((step) => step.inside === dialog);
+export const lastStepInside = (dialog: GuideDialog) => GUIDE_STEPS.findLastIndex((step) => step.inside === dialog);
+
+const FILL_EVENT = "jomluah:guide-example";
+/** Writes an example question in the message box. The student still sends it. */
+export const fillExample = (text: string) => window.dispatchEvent(new CustomEvent(FILL_EVENT, { detail: text }));
+export const onFillExample = (listener: (text: string) => void) => {
+  const handler = (event: Event) => listener((event as CustomEvent<string>).detail);
+  window.addEventListener(FILL_EVENT, handler);
+  return () => window.removeEventListener(FILL_EVENT, handler);
+};
 
 export type Box = { left: number; top: number; width: number; height: number };
 const overlap = (a: Box, b: Box) =>
   Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left))
   * Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
 
+type Size = { width: number; height: number };
+export type Point = { x: number; y: number };
+/** `star` is the middle of the star. The bubble goes on whichever side has room. */
+export type GuidePlace = { left: number; top: number; mirrored: boolean };
+
+export const hides = (place: { left: number; top: number }, size: Size, target: Box | null) => target
+  ? overlap({ ...place, ...size }, { left: target.left - 14, top: target.top - 14, width: target.width + 28, height: target.height + 28 })
+  : 0;
+
 /** Puts the guide in the corner that hides the least of what it points at. */
-export function placeGuide(size: { width: number; height: number }, view: { width: number; height: number }, target: Box | null) {
+export function placeGuide(size: Size, view: Size, target: Box | null, inDialog = false, alsoClear: Box | null = null): GuidePlace {
   const phone = view.width < 1024;
   const gap = phone ? 12 : 24;
   const right = Math.max(gap, view.width - size.width - gap);
-  const bottom = Math.max(gap, view.height - size.height - (phone ? 100 : gap));
-  const corners = [{ left: right, top: bottom }, { left: right, top: gap }, { left: phone ? gap : 304, top: bottom }];
-  if (!target) return corners[0];
-  const padded = { left: target.left - 14, top: target.top - 14, width: target.width + 28, height: target.height + 28 };
-  return corners.map((corner) => ({ corner, hidden: overlap({ ...corner, ...size }, padded) }))
-    .reduce((best, item) => (item.hidden < best.hidden ? item : best)).corner;
+  const bottom = Math.max(gap, view.height - size.height - (phone && !inDialog ? 100 : gap));
+  const left = phone || inDialog ? gap : 304;
+  const corners = [{ left: right, top: bottom }, { left: right, top: gap }, { left, top: bottom }, { left, top: gap }];
+  const best = corners.map((corner) => ({ corner, hidden: hides(corner, size, target) + hides(corner, size, alsoClear) }))
+    .reduce((found, item) => (item.hidden < found.hidden ? item : found)).corner;
+  return { ...best, mirrored: false };
+}
+
+/** Where the guide goes when the student has dragged the star to a spot. */
+export function placeAtStar(star: Point, size: Size, starSize: Size, view: Size): GuidePlace {
+  const mirrored = star.x < view.width / 2;
+  const left = mirrored ? star.x - starSize.width / 2 : star.x - size.width + starSize.width / 2;
+  const top = star.y - size.height + starSize.height / 2;
+  const clamp = (value: number, max: number) => Math.round(Math.min(Math.max(8, value), Math.max(8, max)));
+  return { left: clamp(left, view.width - size.width - 8), top: clamp(top, view.height - size.height - 8), mirrored };
 }

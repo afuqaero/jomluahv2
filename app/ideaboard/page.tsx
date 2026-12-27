@@ -679,7 +679,7 @@ export default function IdeaBoardPage() {
               </div>
 
               {/* Category Filter Pills */}
-              <div className="flex gap-2 animate-fade-in-up pb-1 overflow-x-auto scrollbar-none w-full">
+              <div data-guide="idea-filters" className="flex gap-2 animate-fade-in-up pb-1 overflow-x-auto scrollbar-none w-full">
                 {(["all", "journal", "todo"] as const).map((t) => (
                   <button
                     key={t}
@@ -843,6 +843,7 @@ export default function IdeaBoardPage() {
 
                 {/* New Notebook placeholder */}
                 <button
+                  data-guide="new-notebook"
                   onClick={() => setFolderModalOpen(true)}
                   className={`border-2 border-dashed rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-center h-36 sm:h-48 w-full transition duration-300 text-center gap-2 sm:gap-3 group ${
                     isDarkMode

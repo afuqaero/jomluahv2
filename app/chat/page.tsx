@@ -52,7 +52,7 @@ import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import { SidebarTabs, sideRow, useCollapsed, useSidebarCollapsed } from "../components/AppSidebar";
 import ChatJournalCard, { type ChatJournalEntry, type ChatJournalOffer } from "../components/ChatJournalCard";
 import JournalPicker, { JournalButton, JournalCard } from "../components/JournalPicker";
-import { signalChat, startGuide } from "../lib/guideTour";
+import { onFillExample, signalChat, startGuide } from "../lib/guideTour";
 import PersonalizationModal from "../components/PersonalizationModal";
 
 type Message = {
@@ -270,6 +270,12 @@ export default function ChatPage() {
       input?.setSelectionRange(input.value.length, input.value.length);
     });
   };
+
+  // The star guide can write an example, but never over the student's own words.
+  useEffect(() => onFillExample((text) => {
+    if (!inputRef.current?.value.trim()) fillComposer(text);
+    inputRef.current?.focus();
+  }), []);
 
   // Tapping a mood starts the sentence but never replaces the student's own words.
   const pickMood = (mood: string) => {
@@ -1364,7 +1370,7 @@ export default function ChatPage() {
       </div>
       <div className="mt-1 border-t border-[#e4e2ee] pt-1.5">
         <button type="button" onClick={() => { if (isHistoryOpen) closeHistory(); startGuide(); }} className={sideRow}><Star size={21} className="text-[#5d5f72]" /> Take the tour</button>
-        <button type="button" onClick={() => setIsPersonalizationOpen(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
+        <button type="button" data-guide="personalise" onClick={() => setIsPersonalizationOpen(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
         <button type="button" onClick={handleChatLogout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
       </div>
     </div>
@@ -1379,7 +1385,7 @@ export default function ChatPage() {
         </div>
       )}
       <div data-guide="composer" className="rounded-[28px] border border-[#dcd9ee] bg-white p-2 shadow-[0_10px_32px_rgba(78,71,199,0.10)] transition-colors focus-within:border-[#635bdf]">
-        {attachedJournal && <div className="mb-1.5"><JournalCard journal={attachedJournal} onRemove={() => setAttachedJournal(null)} /></div>}
+        {attachedJournal && <div data-guide="attached" className="mb-1.5"><JournalCard journal={attachedJournal} onRemove={() => setAttachedJournal(null)} /></div>}
         <div className="flex items-end gap-1 sm:gap-2">
           <textarea
             ref={inputRef}
@@ -1423,7 +1429,7 @@ export default function ChatPage() {
   );
 
   const safetyNotice = (
-    <p className="mx-auto max-w-[680px] pt-1.5 text-center text-xs leading-[1.4] text-[#5d5f72]">AI reviews possible signs of suicide risk in your chat. If it identifies current risk to you, your assigned counsellor may receive an alert without your message or diary. Alerts can be missed or delayed.</p>
+    <p data-guide="safety" className="mx-auto max-w-[680px] pt-1.5 text-center text-xs leading-[1.4] text-[#5d5f72]">AI reviews possible signs of suicide risk in your chat. If it identifies current risk to you, your assigned counsellor may receive an alert without your message or diary. Alerts can be missed or delayed.</p>
   );
 
   if (!isAuthReady) {
@@ -1468,7 +1474,7 @@ export default function ChatPage() {
             {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="hidden h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] lg:grid"><SidebarSimple size={22} /></button>}
             <p className="min-w-0 flex-1 truncate px-2 text-[15px] font-semibold text-[#5148cf]">{hasMessages ? currentTitle : ""}</p>
             {lastUserMessageId && (
-              <button type="button" onClick={() => void draftJournalFromChat()} disabled={isTyping || savedToJournal || journalOffer?.status === "drafting" || journalOffer?.status === "ready"} aria-label={savedToJournal ? "Saved to journal" : "Save to journal"} title={savedToJournal ? "Saved to journal" : "Save this chat to your journal"} className="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-[#5148cf] transition-colors hover:bg-[#f3f2fe] disabled:text-[#74768a] disabled:hover:bg-transparent">
+              <button type="button" data-guide="save-chat" onClick={() => void draftJournalFromChat()} disabled={isTyping || savedToJournal || journalOffer?.status === "drafting" || journalOffer?.status === "ready"} aria-label={savedToJournal ? "Saved to journal" : "Save to journal"} title={savedToJournal ? "Saved to journal" : "Save this chat to your journal"} className="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-[#5148cf] transition-colors hover:bg-[#f3f2fe] disabled:text-[#74768a] disabled:hover:bg-transparent">
                 {savedToJournal ? <Check size={20} weight="bold" /> : <BookBookmark size={21} weight="duotone" />}
                 <span className="hidden sm:inline">{savedToJournal ? "Saved to journal" : "Save to journal"}</span>
               </button>
@@ -1558,7 +1564,7 @@ export default function ChatPage() {
                       </div>
                       <span className="mt-1 px-1 text-[13px] text-[#5d5f72]">{msg.timestamp}</span>
                       {moodLog?.messageId === msg.id && (
-                        <div role="status" className="mt-1.5 flex max-w-full flex-wrap items-center justify-end gap-x-2.5 gap-y-1 px-1 text-sm text-[#5d5f72]">
+                        <div role="status" data-guide={moodLog.checkin === "saved" ? "mood-saved" : undefined} className="mt-1.5 flex max-w-full flex-wrap items-center justify-end gap-x-2.5 gap-y-1 px-1 text-sm text-[#5d5f72]">
                           {moodLog.checkin === "saving" && <span>Saving your mood…</span>}
                           {moodLog.checkin === "failed" && <><span>Your mood could not be saved.</span><button type="button" onClick={() => void saveMoodFromChat(moodLog.messageId, moodLog.mood, moodLog.text, moodLog.timestamp)} className="py-1 font-semibold text-[#5148cf] hover:underline">Try again</button></>}
                           {moodLog.checkin === "undone" && <span>Mood removed</span>}
@@ -1593,7 +1599,7 @@ export default function ChatPage() {
                         </div>
                       )}
                       {msg.text && (
-                        <div className="-ml-2 mt-1 flex items-center text-[#5d5f72]">
+                        <div data-guide={msg.id === lastBotMessageId ? "reply-tools" : undefined} className="-ml-2 mt-1 flex items-center text-[#5d5f72]">
                           <button type="button" onClick={() => void copyMessage(msg)} className={actionButton} title="Copy" aria-label={copiedMessageId === msg.id ? "Copied" : "Copy message"}>{copiedMessageId === msg.id ? <Check size={18} weight="bold" className="text-[#635bdf]" /> : <Copy size={18} />}</button>
                           <button type="button" onClick={() => submitFeedback(msg.id, 1)} className={`${actionButton} ${msg.feedback === 1 ? "text-[#635bdf]" : ""}`} title="Helpful response" aria-label="Helpful response" aria-pressed={msg.feedback === 1}><ThumbsUp size={18} weight={msg.feedback === 1 ? "fill" : "regular"} /></button>
                           <button type="button" onClick={() => submitFeedback(msg.id, -1)} className={`${actionButton} ${msg.feedback === -1 ? "text-[#635bdf]" : ""}`} title="Unhelpful response" aria-label="Unhelpful response" aria-pressed={msg.feedback === -1}><ThumbsDown size={18} weight={msg.feedback === -1 ? "fill" : "regular"} /></button>
