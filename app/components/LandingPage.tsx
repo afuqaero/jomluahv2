@@ -139,7 +139,7 @@ export function LandingPage() {
                 </div>
               </div>
               <div className="feature-companion-art">
-                <Image className="art-main" src="/assets/guide/star-listen.webp" alt="" width={452} height={480} sizes="220px" />
+                <Image className="art-main" src="/assets/friends/friend-cloud.webp" alt="" width={467} height={480} sizes="220px" />
                 <Image className="art-friend" src="/assets/friends/friend-heart.webp" alt="" width={470} height={480} sizes="100px" />
               </div>
             </article>
@@ -153,7 +153,7 @@ export function LandingPage() {
                   </div>
                   <p className="feature-desc">Write freely and keep your thoughts safe, always private.</p>
                 </div>
-                <Image className="journal-illustration" src="/assets/guide/star-write.webp" alt="" width={452} height={480} sizes="(max-width: 600px) 100px, 140px" />
+                <Image className="journal-illustration" src="/assets/friends/friend-sprout.webp" alt="" width={363} height={480} sizes="(max-width: 600px) 100px, 140px" />
               </article>
 
               <article className="feature-support feature-mood">
@@ -175,16 +175,6 @@ export function LandingPage() {
               </article>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ── Buddies ── */}
-      <section className="buddies" aria-labelledby="buddies-title">
-        <h2 id="buddies-title" className="section-title">Small buddies <span>for the little moments</span></h2>
-        <div className="buddies-row" aria-hidden="true">
-          {["friends/friend-moon", "friends/friend-sprout", "friends/friend-heart", "guide/star-cheer", "friends/friend-drop", "friends/friend-cloud"].map((name) => (
-            <span key={name} className={name === "guide/star-cheer" ? "buddy buddy-lead" : "buddy"}><Image src={`/assets/${name}.webp`} alt="" width={452} height={480} sizes="(max-width: 600px) 33vw, 190px" /></span>
-          ))}
         </div>
       </section>
 
@@ -361,20 +351,10 @@ export function LandingPage() {
         .feature-journal .feature-icon { background: #e9f1ff; color: #4986e9; }
         .feature-support .feature-desc { margin: .35rem 0 0; max-width: 220px; font-size: .76rem; }
         .feature-text-link { width: 30px; height: 30px; margin-top: auto; margin-left: auto; justify-content: center; color: #563bfa; }
-        .journal-illustration { position: absolute; right: .7rem; bottom: .35rem; width: clamp(84px, 22%, 118px); height: auto; transform: rotate(3deg); }
+        .journal-illustration { position: absolute; right: .9rem; bottom: .35rem; width: clamp(76px, 20%, 104px); height: auto; transform: rotate(3deg); }
         .mood-chart { width: 100%; height: 110px; align-self: end; margin: 0 0 -.9rem; }
         .feature-mood .feature-text-link { position: absolute; right: .85rem; bottom: .45rem; }
         .mood-buddy { position: absolute; z-index: 2; top: .7rem; right: 1rem; width: 56px; height: auto; transform: rotate(8deg); }
-        .buddies { padding: 3.5rem 1rem 3rem; background: #f8faff; overflow: hidden; }
-        .buddies-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: clamp(.25rem, 1.5vw, 1.25rem); max-width: 1180px; margin: 2rem auto 0; }
-        .buddy { width: clamp(90px, 11.5vw, 148px); animation: buddy-bob 3.6s ease-in-out infinite; }
-        .buddy img { width: 100%; height: auto; }
-        .buddy:nth-child(odd) { rotate: -8deg; margin-bottom: 1.5rem; animation-delay: -1.2s; }
-        .buddy:nth-child(even) { rotate: 7deg; animation-delay: -2.4s; }
-        .buddy.buddy-lead { width: clamp(120px, 15.5vw, 200px); rotate: 0deg; margin-bottom: .5rem; }
-        @keyframes buddy-bob { 50% { translate: 0 -12px; } }
-        @media (max-width: 600px) { .buddy { width: 29%; } .buddy.buddy-lead { width: 34%; } }
-        @media (prefers-reduced-motion: reduce) { .buddy { animation: none; } }
         .feature-open-link:hover { background: #4330d6; }
         .feature-text-link:hover { color: #3525c2; }
         @media (max-width: 850px) { .feature-companion { grid-template-columns: 30% 70%; } .feature-companion-art { width: 23%; height: 70%; opacity: .55; } .feature-chat-preview { padding-right: 12%; } .feature-support { grid-template-columns: 1fr 30%; } }
