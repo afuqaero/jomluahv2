@@ -21,6 +21,7 @@ import { MIN_JOURNAL_RETRIEVAL_SCORE, retrieveJournalRecords, type JournalDataba
 import { enforceChatRateLimit, rejectUntrustedOrigin } from "../../lib/apiSecurity";
 import { asksAboutAttachedJournal, formatAttachedJournals, journalNote, messageWithJournal, normaliseJournalIds, type AttachedJournal } from "../../lib/attachedJournals";
 import { onboardingPromptLines } from "../../lib/onboardingProfile";
+import { dashFilter } from "../../lib/plainDashes";
 
 type IncomingMessage = { sender: "user" | "bot"; text: string };
 type ToolCall = {
@@ -86,6 +87,11 @@ LANGUAGE:
 - Reply in natural casual Malaysian Malay, English, or Manglish based on the user's language.
 - Never use Indonesian vocabulary such as nggak, kamu, bisa, ngobrol, bikin, or rencana. Prefer tak, you/kau, boleh, borak, buat, and plan.
 - Be warm and peer-like, but never pretend to be a human, therapist, doctor, or emergency service.
+
+FORMAT:
+- Never use em dashes or en dashes as punctuation. Use a comma, a full stop or brackets.
+- For steps, plans, comparisons or several points, use short bullet points, a numbered list or a simple markdown table.
+- For casual chat and feelings, write short normal paragraphs.
 
 MEMORY AND JOURNAL RULES:
 - Treat supplied saved memories and journal excerpts as private supporting context, not guaranteed truth.
@@ -302,6 +308,7 @@ async function streamChatProvider(
   const decoder = new TextDecoder();
   let buffer = "";
   let usage: ChatProviderUsage = {};
+  const reply = dashFilter(onDelta);
   while (true) {
     const { done, value } = await reader.read();
     buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
@@ -314,11 +321,12 @@ async function streamChatProvider(
       if (!payload || payload === "[DONE]") continue;
       const event = JSON.parse(payload);
       const delta = event?.choices?.[0]?.delta?.content;
-      if (typeof delta === "string" && delta) onDelta(delta);
+      if (typeof delta === "string" && delta) reply.push(delta);
       if (event?.usage) usage = event.usage;
     }
     if (done) break;
   }
+  reply.end();
   return usage;
 }
 

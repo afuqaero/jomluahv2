@@ -1,3 +1,4 @@
+import { plainDashes } from "./plainDashes.ts";
 // Turning a chat into a diary draft: shared by the draft route and the chat page.
 type ChatTurn = { sender: string; text: string };
 
@@ -29,7 +30,7 @@ export function formatDraftTurns(turns: ChatTurn[]): string {
 }
 
 export function parseJournalDraft(content: string | null | undefined): { title: string; text: string } | null {
-  const [first = "", ...rest] = (content ?? "").trim().split("\n");
+  const [first = "", ...rest] = plainDashes(content ?? "").trim().split("\n");
   const text = rest.join("\n").trim();
   const title = first.replace(/^(?:title|tajuk)\s*:\s*/i, "").replace(/^[#*"“\s]+|[*"”.\s]+$/g, "").slice(0, 80);
   return title && text ? { title, text } : null;
