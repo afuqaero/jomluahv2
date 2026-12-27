@@ -69,8 +69,9 @@ test("journal mobile shell keeps the mood card content", () => {
   assert.match(journalSource, /onClick=\{\(\) => openNewEntry\(mood\.name\)\}/);
   assert.match(journalSource, /aria-label=\{`Log mood \$\{mood\.name\}`\}/);
   assert.match(journalSource, /Start with how you feel/);
+  assert.match(journalSource, /<MoodPath/);
   assert.match(journalSource, /What is on your mind today\?/);
-  assert.match(journalSource, /-mt-14[\s\S]*lg:pb-12/);
+  assert.match(journalSource, /pb-28 lg:pb-12/);
 });
 
 test("design previews are not shipped with the app", () => {
