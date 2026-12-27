@@ -341,20 +341,6 @@ export default function IdeaBoardPage() {
             <button key={id} type="button" aria-pressed={filterType === id} onClick={() => setFilterType(id)}>{label}</button>
           ))}
         </div>
-        <div className="ib-adder" onKeyDown={(event) => { if (event.key === "Escape") setAdding(false); }}>
-          <button type="button" data-guide="new-notebook" className="ib-plus" aria-label="New Notebook" title="New Notebook" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
-            <Plus weight="bold" size={22} />
-          </button>
-          {adding && (
-            <div className="ib-choices">
-              {([["journal", "New idea notebook", Lightbulb], ["todo", "New to-do list", CheckSquare]] as const).map(([type, label, Icon]) => (
-                <button key={type} type="button" data-guide={type === "todo" ? "add-todos" : "add-ideas"} onClick={() => { setFolderType(type); setAdding(false); setFolderModalOpen(true); }}>
-                  <Icon weight="bold" size={18} /> {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
 
       {query && (
@@ -393,6 +379,21 @@ export default function IdeaBoardPage() {
       )}
       {!loading && !query && !found.folders.length && <p data-guide="board-empty" className="ib-empty">Nothing here yet. Press + to start your first one.</p>}
       {!loading && query && !found.folders.length && !found.notes.length && <p className="ib-empty">Nothing matches &ldquo;{searchQuery.trim()}&rdquo;.</p>}
+
+      <div className="ib-adder" onKeyDown={(event) => { if (event.key === "Escape") setAdding(false); }}>
+        {adding && (
+          <div className="ib-choices">
+            {([["journal", "New idea notebook", Lightbulb], ["todo", "New to-do list", CheckSquare]] as const).map(([type, label, Icon]) => (
+              <button key={type} type="button" data-guide={type === "todo" ? "add-todos" : "add-ideas"} onClick={() => { setFolderType(type); setAdding(false); setFolderModalOpen(true); }}>
+                <Icon weight="bold" size={18} /> {label}
+              </button>
+            ))}
+          </div>
+        )}
+        <button type="button" data-guide="new-notebook" className="ib-plus" aria-label="New Notebook" title="New Notebook" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
+          <Plus weight="bold" size={34} />
+        </button>
+      </div>
     </section>
   );
 
