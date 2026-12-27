@@ -12,7 +12,7 @@ import {
   normaliseMemoryCategory,
   normaliseMemoryContent,
 } from "../../lib/aiPolicy";
-import { assessSafety, getSafetyFallback, shouldRetrieveForSafety, journalSafetyLead, urgentSafetyReply, type SafetyLevel } from "../../lib/chatSafety";
+import { assessSafety, getSafetyFallback, shouldRetrieveForSafety, journalEventPrompt, journalSafetyLead, urgentSafetyReply, type SafetyLevel } from "../../lib/chatSafety";
 import { formatRecentChatContext, normaliseRecentChats } from "../../lib/recentChatContext";
 import { runRecallAgent, type RecallHit, type RecallSearch, type RecallSource } from "../../lib/recallAgent";
 import { createRouteNeonClient } from "../../lib/serverNeon";
@@ -427,7 +427,7 @@ export async function POST(req: Request) {
       const entrySafety = assessSafety(newEntryText);
       if (entrySafety.level === "urgent" || safety.level === "none") safety.level = entrySafety.level;
     }
-    const entryLead = newEntry && assessSafety(latestUserText).level !== "urgent" ? journalSafetyLead(newEntry.title) : "";
+    const entryRaisedAlarm = newEntry && assessSafety(latestUserText).level !== "urgent" ? newEntry : null;
     const aboutAttachedEntry = attachedJournals.length > 0 && asksAboutAttachedJournal(latestUserText, Boolean(newEntry));
     const retrievalPlan = aboutAttachedEntry ? { memories: false, journals: false } : planRetrieval(latestUserText);
 
@@ -776,7 +776,21 @@ export async function POST(req: Request) {
         let succeeded = true;
         let errorCode: string | null = null;
         try {
-          if (safety.level === "urgent") send(controller, { type: "delta", text: entryLead + urgentSafetyReply });
+          if (safety.level === "urgent") {
+            let lead = "";
+            if (entryRaisedAlarm) {
+              // Acknowledge the day first. Never hold the safety words back for long.
+              let happened = "";
+              await streamChatProvider(
+                [{ role: "system", content: journalEventPrompt }, { role: "user", content: `${entryRaisedAlarm.title}\n${journalNote(entryRaisedAlarm)}`.slice(0, 4000) }],
+                (text) => { happened += text; },
+                AbortSignal.any([providerSignal, AbortSignal.timeout(8_000)]),
+                300
+              ).catch(() => { happened = ""; });
+              lead = journalSafetyLead(entryRaisedAlarm.title, happened);
+            }
+            send(controller, { type: "delta", text: lead + urgentSafetyReply });
+          }
           else usage = await streamChatProvider(
             modelMessages,
             (text) => send(controller, { type: "delta", text }),

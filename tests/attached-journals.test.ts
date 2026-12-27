@@ -43,8 +43,9 @@ test("the attached entry is the subject unless the student asks for something el
   assert.equal(asksAboutAttachedJournal("what did I write last week", false), false);
 });
 
-test("an alarm raised by an attached entry says which entry and keeps the title as plain words", () => {
-  const lead = journalSafetyLead("Hari **pelik** [x]");
-  assert.match(lead, /catatan awak \*\*Hari +pelik +x\*\*/);
-  assert.ok(lead.endsWith("\n\n"));
+test("an alarm raised by an attached entry talks about the day first, and only about the day", () => {
+  assert.match(journalSafetyLead("Hari pelik", "Awak jatuh longkang hari tu, mesti malu dan penat."), /^Awak jatuh longkang/);
+  for (const unsafe of ["", "Awak tanya pasal bunuh diri.", "x".repeat(401)]) {
+    assert.match(journalSafetyLead("Hari **pelik** [x]", unsafe), /^Saya dah baca catatan awak \*\*Hari pelik x\*\*\./);
+  }
 });
