@@ -1,0 +1,65 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import type { Box } from "../lib/guideTour";
+
+export type GuidePose = "wave" | "point" | "think" | "cheer" | "bye";
+
+// Two poses have open eyes. Those are drawn here, over artwork without eyes, so
+// they can blink and look around. The other poses smile with closed eyes.
+const ART: Record<GuidePose, { width: number; height: number; eyes: [number, number][] }> = {
+  wave: { width: 452, height: 480, eyes: [] },
+  point: { width: 480, height: 473, eyes: [[220, 167.5], [303.5, 167.5]] },
+  think: { width: 415, height: 480, eyes: [[176, 168], [254.5, 157]] },
+  cheer: { width: 480, height: 466, eyes: [] },
+  bye: { width: 428, height: 480, eyes: [] },
+};
+
+/** Bintang. Looks at the thing it is explaining, or follows the pointer. */
+export default function GuideStar({ pose, flip, lookAt }: { pose: GuidePose; flip: boolean; lookAt: Box | null }) {
+  const art = ART[pose];
+  const ref = useRef<HTMLDivElement>(null);
+  const [gaze, setGaze] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (!art.eyes.length) return;
+    const look = (x: number, y: number) => {
+      const box = ref.current?.getBoundingClientRect();
+      if (!box) return;
+      const dx = x - (box.left + box.width / 2);
+      const dy = y - (box.top + box.height / 3);
+      const far = Math.hypot(dx, dy) || 1;
+      setGaze({ x: (flip ? -dx : dx) / far, y: dy / far });
+    };
+    if (lookAt) {
+      const timer = window.setTimeout(() => look(lookAt.left + lookAt.width / 2, lookAt.top + lookAt.height / 2), 500);
+      return () => window.clearTimeout(timer);
+    }
+    const follow = (event: PointerEvent) => look(event.clientX, event.clientY);
+    window.addEventListener("pointermove", follow);
+    return () => window.removeEventListener("pointermove", follow);
+  }, [art, flip, lookAt]);
+
+  return (
+    <div ref={ref} aria-hidden="true" className="guide-star -ml-1 w-[104px] shrink-0 sm:w-[124px]">
+      <div className={flip ? "-scale-x-100" : ""}>
+        <div className={`guide-body guide-body-${pose} relative`}>
+          <Image src={`/assets/guide/star-${pose}.webp`} alt="" width={art.width} height={art.height} unoptimized priority className="h-auto w-full" />
+          {art.eyes.length > 0 && (
+            <svg viewBox={`0 0 ${art.width} ${art.height}`} className="absolute inset-0 h-full w-full">
+              <g className="guide-gaze" style={{ transform: `translate(${gaze.x * 5}px, ${gaze.y * 4}px)` }}>
+                {art.eyes.map(([x, y]) => (
+                  <g key={x} className="guide-eye">
+                    <ellipse cx={x} cy={y} rx="17.3" ry="23.4" fill="#3c1465" />
+                    <ellipse cx={x} cy={y - 4} rx="5.6" ry="6.8" fill="#fff" className="guide-shine" style={{ transform: `translate(${gaze.x * 7}px, ${gaze.y * 8}px)` }} />
+                  </g>
+                ))}
+              </g>
+            </svg>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

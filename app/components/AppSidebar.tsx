@@ -17,10 +17,12 @@ import {
   Sparkle,
   SidebarSimple,
   SlidersHorizontal,
+  Star,
   ChartLineUp,
 } from "@phosphor-icons/react";
 import type { ThemeTokens } from "./useAppTheme";
 import PersonalizationModal from "./PersonalizationModal";
+import { startGuide } from "../lib/guideTour";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 
 export const navItems = [
@@ -160,6 +162,7 @@ export default function AppSidebar({
           </div>
           <SidebarTabs />
           <div className="mt-auto border-t border-[#e4e2ee] pt-2">
+            <button type="button" onClick={startGuide} className={sideRow}><Star size={21} className="text-[#5d5f72]" /> Take the tour</button>
             <button type="button" onClick={() => setPersonalising(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
             <button type="button" onClick={logout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
           </div>

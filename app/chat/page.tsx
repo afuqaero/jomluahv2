@@ -22,10 +22,10 @@ import {
   BookOpen,
   MagnifyingGlass,
   SidebarSimple,
+  Star,
   SignOut,
 } from "@phosphor-icons/react";
 import Image from "next/image";
-import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -50,6 +50,7 @@ import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import { SidebarTabs, sideRow, useSidebarCollapsed } from "../components/AppSidebar";
 import ChatJournalCard, { type ChatJournalEntry, type ChatJournalOffer } from "../components/ChatJournalCard";
 import JournalPicker, { JournalButton, JournalCard } from "../components/JournalPicker";
+import { signalChat, startGuide } from "../lib/guideTour";
 import PersonalizationModal from "../components/PersonalizationModal";
 
 type Message = {
@@ -769,6 +770,7 @@ export default function ChatPage() {
   // is set (opening a chat straight from a journal entry).
   const simulateBotResponse = async (userText: string, currentMessages: Message[], sessionId: string, userId: string) => {
     setIsTyping(true);
+    signalChat("sent");
     const requestController = new AbortController();
     activeRequestRef.current = requestController;
     if (stopRequestedRef.current) {
@@ -912,6 +914,7 @@ export default function ChatPage() {
         ));
       }
 
+      signalChat(safetyLevel === "none" ? "answered" : "sensitive");
       // Never put a journal prompt under a reply about the student's safety.
       if (safetyLevel === "none") {
         const askedMessageId = currentMessages[currentMessages.length - 1]?.id;
@@ -933,9 +936,11 @@ export default function ChatPage() {
         setIsTyping(false);
         setInputValue(userText);
         setStoppedNotice("Message stopped. You can edit it and send again.");
+        signalChat("stopped");
         return;
       }
       console.error(err);
+      signalChat("failed");
       setIsTyping(false);
       
       const replyText = "I'm having a bit of trouble connecting right now, but I am still here. Take a gentle breath.";
@@ -1299,7 +1304,7 @@ export default function ChatPage() {
         <button type="button" onClick={closeHistory} aria-label="Close conversation history" className="grid h-10 w-10 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#ecebf5] lg:hidden"><X size={19} weight="bold" /></button>
       </div>
       <SidebarTabs />
-      <button type="button" onClick={startNewChat} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#635bdf] py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] lg:mt-4">
+      <button type="button" data-guide="new-chat" onClick={startNewChat} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#635bdf] py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] lg:mt-4">
         <Plus size={18} weight="bold" /> New chat
       </button>
       <label className="mt-2 flex items-center gap-3 rounded-xl px-3 text-[#5d5f72] focus-within:ring-2 focus-within:ring-[#635bdf]">
@@ -1322,6 +1327,7 @@ export default function ChatPage() {
         )}
       </div>
       <div className="mt-2 border-t border-[#e4e2ee] pt-2">
+        <button type="button" onClick={() => { if (isHistoryOpen) closeHistory(); startGuide(); }} className={sideRow}><Star size={21} className="text-[#5d5f72]" /> Take the tour</button>
         <button type="button" onClick={() => setIsPersonalizationOpen(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
         <button type="button" onClick={handleChatLogout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
       </div>
@@ -1336,7 +1342,7 @@ export default function ChatPage() {
           <button type="button" onClick={() => setReplyingTo(null)} aria-label="Cancel reply" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#5d5f72] hover:bg-white"><X size={16} weight="bold" /></button>
         </div>
       )}
-      <div className="rounded-[28px] border border-[#dcd9ee] bg-white p-2 shadow-[0_10px_32px_rgba(78,71,199,0.10)] transition-colors focus-within:border-[#635bdf]">
+      <div data-guide="composer" className="rounded-[28px] border border-[#dcd9ee] bg-white p-2 shadow-[0_10px_32px_rgba(78,71,199,0.10)] transition-colors focus-within:border-[#635bdf]">
         {attachedJournal && <div className="mb-1.5"><JournalCard journal={attachedJournal} onRemove={() => setAttachedJournal(null)} /></div>}
         <div className="flex items-end gap-1 sm:gap-2">
           <textarea
@@ -1360,7 +1366,7 @@ export default function ChatPage() {
           </button>
         </div>
         {!hasMessages && (
-          <div className="mt-1 grid grid-cols-4 gap-1.5 px-1 pb-1 sm:flex sm:items-center" role="group" aria-label="Start with how you feel">
+          <div data-guide="moods" className="mt-1 grid grid-cols-4 gap-1.5 px-1 pb-1 sm:flex sm:items-center" role="group" aria-label="Start with how you feel">
             <span className="mr-1 hidden pl-2 text-sm text-[#5d5f72] sm:inline">I’m feeling</span>
             {MOOD_STARTERS.map((mood) => (
               <button key={mood.name} type="button" onClick={() => pickMood(mood.name)} aria-pressed={selectedMood === mood.name} className={`flex h-10 items-center justify-center gap-1 rounded-full text-[13px] font-medium transition-colors sm:gap-1.5 sm:pl-1.5 sm:pr-3 sm:text-sm ${selectedMood === mood.name ? "bg-[#635bdf] text-white" : "bg-[#f3f2fe] text-[#1d2030] hover:bg-[#e3e0fd]"}`}>
@@ -1431,7 +1437,7 @@ export default function ChatPage() {
                 <span className="hidden sm:inline">{savedToJournal ? "Saved to journal" : "Save to journal"}</span>
               </button>
             )}
-            {hasMessages && <button type="button" onClick={startNewChat} aria-label="Start a new chat" title="New chat" className={`h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] ${isConversationSidebarCollapsed ? "grid" : "grid lg:hidden"}`}><Plus size={22} /></button>}
+            {hasMessages && <button type="button" data-guide="new-chat" onClick={startNewChat} aria-label="Start a new chat" title="New chat" className={`h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] ${isConversationSidebarCollapsed ? "grid" : "grid lg:hidden"}`}><Plus size={22} /></button>}
           </header>
           {hasMessages && conversationTopics.length > 1 && (
             <aside className="pointer-events-auto absolute right-2 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-end opacity-60 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">

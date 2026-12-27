@@ -524,3 +524,31 @@ input[type="number"] {
   appearance: textfield;
 }
 
+
+/* Star guide */
+.guide-card { transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), top 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.guide-bubble { animation: guideBubble 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: 100% 85%; }
+.guide-bubble::after { content: ""; position: absolute; right: -7px; bottom: 34px; width: 18px; height: 18px; border-radius: 4px; background: #fff; transform: rotate(45deg); }
+.guide-star { animation: guidePose 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.guide-body { transform-origin: 50% 96%; }
+.guide-body-wave { animation: guideWave 2.6s ease-in-out infinite; }
+.guide-body-point { animation: guidePoint 2.2s ease-in-out infinite; }
+.guide-body-think { animation: guideThink 3.2s ease-in-out infinite; }
+.guide-body-cheer { animation: guideJump 0.72s cubic-bezier(0.3, 0, 0.4, 1) 3; }
+.guide-body-bye { animation: guideNod 2.8s ease-in-out infinite; }
+.guide-eye { transform-box: fill-box; transform-origin: 50% 60%; animation: guideBlink 3.4s linear infinite; }
+.guide-gaze, .guide-shine { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.guide-ring { box-shadow: 0 0 0 3px #635bdf, 0 0 0 9px rgba(99, 91, 223, 0.24); animation: guideRing 1.5s ease-in-out infinite; }
+@keyframes guideBubble { from { opacity: 0; transform: scale(0.9); } }
+@keyframes guidePose { from { opacity: 0; scale: 0.7; } }
+@keyframes guideWave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(8deg); } 20%, 40% { transform: rotate(-6deg); } }
+@keyframes guidePoint { 0%, 55%, 100% { transform: none; } 12%, 36% { transform: translateX(-8px) rotate(-6deg); } 24% { transform: translateX(-1px) rotate(-1deg); } }
+@keyframes guideThink { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes guideJump { 0%, 100% { transform: scale(1.06, 0.9); } 45% { transform: translateY(-24px) scale(0.97, 1.04); } }
+@keyframes guideNod { 0%, 50%, 100% { transform: none; } 12%, 36% { transform: translateY(3px) scale(1.03, 0.95); } 24% { transform: translateY(-2px); } }
+@keyframes guideBlink { 0%, 44%, 50%, 90%, 94%, 98%, 100% { transform: none; } 47%, 92%, 96% { transform: scaleY(0.08); } }
+@keyframes guideRing { 50% { box-shadow: 0 0 0 3px #635bdf, 0 0 0 15px rgba(99, 91, 223, 0.08); } }
+@media (prefers-reduced-motion: reduce) {
+  .guide-card { transition: none; }
+  .guide-bubble, .guide-star, .guide-body, .guide-eye, .guide-ring { animation: none; }
+}

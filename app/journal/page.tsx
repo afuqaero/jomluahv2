@@ -262,7 +262,7 @@ export default function JournalPage() {
                 <span className="hidden h-10 w-10 place-items-center rounded-[14px] bg-[#f0efff] text-[#5f5de8] sm:grid"><PencilSimple size={19} weight="duotone" /></span>
               </div>
 
-              <div className="mt-6 grid grid-cols-4 gap-2 sm:hidden">
+              <div data-guide="diary-moods" className="mt-6 grid grid-cols-4 gap-2 sm:hidden">
                 {moods.map((mood) => (
                   <button
                     key={mood.name}
@@ -277,7 +277,7 @@ export default function JournalPage() {
                 ))}
               </div>
 
-              <div className="mt-7 hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4">
+              <div data-guide="diary-moods" className="mt-7 hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4">
                 {moods.map((mood) => {
                   const isActive = activeMood === mood.name;
                   return <button key={mood.name} type="button" onClick={() => openNewEntry(mood.name)} aria-label={`Log mood ${mood.name}`} aria-pressed={isActive} className={`relative rounded-[20px] border p-4 text-left transition-[transform,background-color,border-color] duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8] ${isActive ? "border-[#5f5de8] bg-[#f0efff]" : isDarkMode ? "border-white/10 bg-white/5" : "border-[#e7e9f1] bg-[#fafbfe]"}`}><div className="flex items-center justify-between gap-2">{mood.icon}{isActive && <span className="grid h-5 w-5 place-items-center rounded-full bg-[#5f5de8] text-white"><Check size={12} weight="bold" /></span>}</div><p className={`mt-4 text-sm font-semibold ${isActive || !isDarkMode ? "text-[#2b3155]" : "text-white"}`}>{mood.name}</p><p className="mt-1 text-[11px] leading-4 text-[#8b91a8]">{mood.note}</p></button>;
