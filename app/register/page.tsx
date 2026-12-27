@@ -255,7 +255,7 @@ export default function RegisterPage() {
           </header>
 
           <div className="text-center flex-1 flex flex-col justify-center mb-8">
-            <BuddyCrowd />
+            <BuddyCrowd say="Hi! 👋" />
             <h1 className="text-4xl sm:text-5xl font-black leading-tight tracking-tight text-[#1e1b4b] mb-5">Hi there,<br />I&apos;m <span className="text-[#635bdf]">Proxima!</span></h1>
             <p className="text-lg text-[#5b6278] leading-relaxed max-w-[320px] mx-auto">Your AI companion throughout your journey</p>
           </div>
@@ -285,7 +285,7 @@ export default function RegisterPage() {
           </header>
 
           <div key={step} className="text-center flex-1 flex flex-col justify-center mb-8 animate-slide-step">
-            <Buddy who={(["wave", "sprout", "drop", "moon", "heart"] as const)[step - 1]} />
+            <Buddy who={(["wave", "sprout", "drop", "moon", "heart"] as const)[step - 1]} say={["What's your name?", "Student ID, please!", "I'll send it here!", "Lock it up!", "One more time!"][step - 1]} />
             
             <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-[#1e1b4b] mb-8 max-w-[380px] mx-auto text-center">
               {step === 1 && "So nice to meet you! What do your friends call you?"}
@@ -434,7 +434,7 @@ export default function RegisterPage() {
           </header>
 
           <div className="flex-1 flex flex-col justify-center w-full mb-8">
-            <Buddy who="cloud" />
+            <Buddy who="cloud" say="Welcome back!" />
             
             <div className="text-center text-xl font-bold text-[#1e1b4b] mb-8 leading-relaxed max-w-[360px] mx-auto">
               Welcome back! Enter your email and password to sign in.

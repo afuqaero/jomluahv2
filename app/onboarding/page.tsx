@@ -250,7 +250,7 @@ export default function OnboardingPage() {
 
         {/* Wizard Main Content */}
         <div className="text-center flex-1 flex flex-col justify-center mb-8">
-          {step === 6 && !needsPassword ? <BuddyCrowd /> : <Buddy who={(["cheer", "drop", "heart", "cloud", "sprout", "wave", "moon"] as const)[step - 1]} />}
+          {step === 6 && !needsPassword ? <BuddyCrowd say="Yay! 🎉" /> : <Buddy who={(["cheer", "drop", "heart", "cloud", "sprout", "wave", "moon"] as const)[step - 1]} say={["Let's get to know you!", "How old?", "About you", "I'm listening.", "Aim for it!", "Almost there!", "Lock it up!"][step - 1]} />}
 
           {/* Step titles */}
           <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-[#1e1b4b] mb-6 max-w-[380px] mx-auto">

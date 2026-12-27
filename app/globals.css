@@ -658,8 +658,10 @@ input[type="number"] {
 .buddy-crowd .buddy-heart { left: -2%; bottom: 0; rotate: 8deg; }
 .buddy-crowd .buddy-wave { left: 29%; bottom: 0; width: 43%; z-index: 1; }
 .buddy-crowd .buddy-drop { right: 0; bottom: 2%; width: 27%; rotate: -8deg; }
-.buddy-crowd > span:nth-child(even) .buddy-art { animation-delay: -1.6s; }
+.buddy-crowd > span:nth-child(odd) .buddy-art { animation-delay: -1.6s; }
+.buddy-say { position: absolute; z-index: 2; top: -6px; right: 4%; max-width: 46%; border-radius: 18px 18px 18px 4px; background: #fff; padding: 8px 14px; color: #3c3489; font-size: 14px; font-weight: 800; line-height: 1.35; box-shadow: 0 6px 18px rgba(99, 91, 223, 0.2); animation: buddyPop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) 0.35s backwards; }
+.buddy-crowd .buddy-say { right: auto; left: 57%; top: 34%; }
 @keyframes buddySway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: translateY(-9px) rotate(3deg); } }
 @keyframes buddyPop { from { opacity: 0; transform: translateY(30px) scale(0.5); } }
 @keyframes buddyMorph { 50% { border-radius: 45% 55% 42% 58% / 58% 45% 55% 42%; rotate: 4deg; } }
-@media (prefers-reduced-motion: reduce) { .buddy-patch, .buddy-art { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .buddy-patch, .buddy-art, .buddy-say { animation: none !important; } }

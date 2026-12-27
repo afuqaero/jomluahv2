@@ -13,21 +13,23 @@ const CAST = {
 export type BuddyName = keyof typeof CAST;
 
 /** The character leading a sign-up step, on its own patch of colour. */
-export function Buddy({ who }: { who: BuddyName }) {
+export function Buddy({ who, say }: { who: BuddyName; say: string }) {
   const { src, width, height, tint } = CAST[who];
   return (
     <div aria-hidden="true" className="buddy-scene">
       <span className="buddy-patch" style={{ background: tint }} />
       <Image className="buddy-art" src={src} alt="" width={width} height={height} sizes="200px" priority />
+      <span className="buddy-say">{say}</span>
     </div>
   );
 }
 
 /** Everyone together, for the first and last screens. */
-export function BuddyCrowd() {
+export function BuddyCrowd({ say }: { say: string }) {
   const crowd: BuddyName[] = ["moon", "sprout", "wave", "cloud", "heart", "drop"];
   return (
     <div aria-hidden="true" className="buddy-crowd">
+      <span className="buddy-say">{say}</span>
       {crowd.map((who) => (
         <span key={who} className={`buddy-${who}`}>
           <Image className="buddy-art" src={CAST[who].src} alt="" width={CAST[who].width} height={CAST[who].height} sizes="180px" priority />
