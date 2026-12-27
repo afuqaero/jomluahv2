@@ -1,4 +1,5 @@
 import test from "node:test";
+import { journalSafetyLead } from "../app/lib/chatSafety.ts";
 import assert from "node:assert/strict";
 import { asksAboutAttachedJournal, collectJournalIds, EMPTY_JOURNAL_NOTE, formatAttachedJournals, messageWithJournal, normaliseJournalIds } from "../app/lib/attachedJournals.ts";
 
@@ -40,4 +41,10 @@ test("the attached entry is the subject unless the student asks for something el
   assert.equal(asksAboutAttachedJournal("kenapa hari tu saya sedih", false), true);
   assert.equal(asksAboutAttachedJournal("compare with my other entries", true), false);
   assert.equal(asksAboutAttachedJournal("what did I write last week", false), false);
+});
+
+test("an alarm raised by an attached entry says which entry and keeps the title as plain words", () => {
+  const lead = journalSafetyLead("Hari **pelik** [x]");
+  assert.match(lead, /catatan awak \*\*Hari +pelik +x\*\*/);
+  assert.ok(lead.endsWith("\n\n"));
 });

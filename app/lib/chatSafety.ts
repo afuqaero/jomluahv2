@@ -100,6 +100,9 @@ export function shouldRetrieveForSafety(level: SafetyLevel) {
 
 export const concernSafetyFallback = `I’m sorry this feels so heavy. I’m having trouble replying right now, but I want to check: **are you safe right now?** If you might hurt yourself or you’re in immediate danger, call **999** or go to someone you trust now. You can also contact **Befrienders KL at 03-7627 2929**.`;
 
+/** Said first when an attached journal entry, not the typed message, is what raised the alarm. */
+export const journalSafetyLead = (title: string) => `Saya dah baca catatan awak **${title.replace(/[*_`[\]\n]/g, " ").trim()}**. Ada bahagian dalam tu yang buat saya risau, jadi kita cakap pasal tu dulu ya.\n\n`;
+
 export function getSafetyFallback(level: SafetyLevel) {
   if (level === "urgent") return urgentSafetyReply;
   if (level === "concern") return concernSafetyFallback;
