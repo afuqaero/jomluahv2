@@ -68,3 +68,26 @@ export async function POST(request: Request) {
   }
   return NextResponse.json({ checkin: data }, { status: 201, headers });
 }
+
+export async function DELETE(request: Request) {
+  const originResponse = rejectUntrustedOrigin(request);
+  if (originResponse) return originResponse;
+  const db = await createRouteNeonClient();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401, headers });
+
+  const params = new URL(request.url).searchParams;
+  const date = params.get("date") || "";
+  const period = params.get("period") || "";
+  if (!datePattern.test(date) || (period !== "morning" && period !== "evening")) {
+    return NextResponse.json({ error: "Choose a valid check-in." }, { status: 400, headers });
+  }
+
+  const { error } = await db.from("mood_checkins")
+    .delete()
+    .eq("student_id", user.id)
+    .eq("checkin_date", date)
+    .eq("period", period);
+  if (error) return NextResponse.json({ error: "Your mood check-in could not be removed." }, { status: 500, headers });
+  return NextResponse.json({ removed: true }, { headers });
+}

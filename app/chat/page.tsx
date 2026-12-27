@@ -41,6 +41,7 @@ import {
 } from "../lib/chatEncryption";
 import { upsertBotFallback } from "../lib/chatFallback";
 import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChatContext";
+import { getCheckinSlot, readMoodCheckin, syncMoodOnlyCheckin, undoMoodCheckin } from "../lib/syncMoodOnlyCheckin";
 import { shouldStartNewChat } from "../lib/chatLanding";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import { navItems } from "../components/AppSidebar";
@@ -56,6 +57,18 @@ type Message = {
   replyToSender?: "bot" | "user";
   feedback?: 1 | -1;
   memorySaved?: boolean;
+};
+
+// A mood picked on the new chat screen. It is saved when the message is sent,
+// and can then be kept in the journal once Proxima has replied.
+type MoodLog = {
+  messageId: string;
+  mood: string;
+  text: string;
+  timestamp: number;
+  previousMood: string | null;
+  checkin: "saving" | "saved" | "failed" | "undoing" | "undone";
+  journal: "waiting" | "offer" | "saving" | "failed" | "saved" | "dismissed";
 };
 
 type RecentChatSession = {
@@ -145,6 +158,8 @@ const MOOD_STARTERS = [
   { name: "Sad", image: "/assets/companions/mood-sad.png", text: "I’m feeling sad today because " },
 ];
 
+const moodImage = (name: string) => MOOD_STARTERS.find((mood) => mood.name === name)?.image ?? MOOD_STARTERS[2].image;
+
 const STARTERS = [
   { icon: HandHeart, title: "I need a safe place to say this", text: "I need a safe place to say what I have been holding in" },
   { icon: MagnifyingGlass, title: "Help me understand what I’m feeling", text: "Help me understand what I’m feeling" },
@@ -200,6 +215,8 @@ export default function ChatPage() {
   const [summaryMessageCount, setSummaryMessageCount] = useState(0);
   const [contextProfile, setContextProfile] = useState<ContextProfile>(DEFAULT_CONTEXT_PROFILE);
   const [firstName, setFirstName] = useState("");
+  const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [moodLog, setMoodLog] = useState<MoodLog | null>(null);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
@@ -243,6 +260,55 @@ export default function ChatPage() {
       input?.focus();
       input?.setSelectionRange(input.value.length, input.value.length);
     });
+  };
+
+  // Tapping a mood starts the sentence but never replaces the student's own words.
+  const pickMood = (mood: string) => {
+    const starter = (name: string | null) => MOOD_STARTERS.find((item) => item.name === name)?.text ?? "";
+    const untouched = !inputValue.trim() || inputValue === starter(selectedMood);
+    const next = selectedMood === mood ? null : mood;
+    setSelectedMood(next);
+    fillComposer(untouched ? starter(next) : inputValue);
+  };
+
+  const updateMoodLog = (messageId: string, changes: Partial<MoodLog>) => {
+    setMoodLog((current) => current?.messageId === messageId ? { ...current, ...changes } : current);
+  };
+
+  const saveMoodFromChat = async (messageId: string, mood: string, text: string, timestamp: number) => {
+    setMoodLog({ messageId, mood, text, timestamp, previousMood: null, checkin: "saving", journal: "waiting" });
+    try {
+      // Read the mood this one replaces first, so Undo can put it back.
+      const previousMood = await readMoodCheckin(getCheckinSlot(timestamp));
+      const saved = await syncMoodOnlyCheckin(mood, timestamp);
+      updateMoodLog(messageId, { previousMood, checkin: saved ? "saved" : "failed" });
+    } catch (error) {
+      console.error("Could not save the mood from chat:", error);
+      updateMoodLog(messageId, { checkin: "failed" });
+    }
+  };
+
+  const undoMoodFromChat = async (log: MoodLog) => {
+    updateMoodLog(log.messageId, { checkin: "undoing" });
+    const undone = await undoMoodCheckin(log.timestamp, log.previousMood);
+    updateMoodLog(log.messageId, undone ? { checkin: "undone", journal: "dismissed" } : { checkin: "saved" });
+  };
+
+  const keepInJournal = async (log: MoodLog) => {
+    if (!chatUserId || !log.text.trim()) return;
+    updateMoodLog(log.messageId, { journal: "saving" });
+    const { error } = await neon.from("journal_entries").insert({
+      user_id: chatUserId,
+      timestamp: new Date(log.timestamp).toISOString(),
+      title: `Feeling ${log.mood}`,
+      mood: log.mood,
+      excerpt: log.text.trim(),
+      tags: [],
+      images: [],
+      favorite: false,
+    });
+    if (error) console.error("Could not save the journal entry from chat:", error);
+    updateMoodLog(log.messageId, { journal: error ? "failed" : "saved" });
   };
 
   const copyMessage = async (message: Message) => {
@@ -619,7 +685,7 @@ export default function ChatPage() {
     const justOpened = scrolledSessionRef.current !== currentSessionId;
     if (messagePane) scrolledSessionRef.current = currentSessionId;
     messagePane?.scrollTo({ top: messagePane.scrollHeight, behavior: justOpened ? "auto" : "smooth" });
-  }, [messages, isTyping, isAuthReady, currentSessionId]);
+  }, [messages, isTyping, isAuthReady, currentSessionId, moodLog?.journal]);
 
   const getFormattedTime = () => {
     return new Date().toLocaleTimeString("en-US", {
@@ -702,6 +768,7 @@ export default function ChatPage() {
       const decoder = new TextDecoder();
       let buffer = "";
       let replyText = "";
+      let safetyLevel = "none";
       let summaryUpdate: { contextSummary: string; summaryMessageCount: number } | null = null;
 
       const processLine = (line: string) => {
@@ -713,6 +780,7 @@ export default function ChatPage() {
             summaryMessageCount: Number(event.summaryMessageCount),
           };
         }
+        if (event.type === "meta" && typeof event.safetyLevel === "string") safetyLevel = event.safetyLevel;
         if (event.type === "meta" && event.memorySaved === true) {
           setMessages((prev) => prev.map((message) =>
           message.id === botMsgId ? { ...message, memorySaved: true } : message
@@ -773,6 +841,12 @@ export default function ChatPage() {
         setMessages((prev) => prev.map((message) =>
           message.id === botMsgId ? { ...message, id: savedBotMessage.id } : message
         ));
+      }
+
+      // Never put a journal prompt under a reply about the student's safety.
+      if (safetyLevel === "none") {
+        const askedMessageId = currentMessages[currentMessages.length - 1]?.id;
+        setMoodLog((current) => current?.messageId === askedMessageId && current?.journal === "waiting" ? { ...current, journal: "offer" } : current);
       }
 
       void refreshConversationTitle(sessionId, [...currentMessages, { id: botMsgId, sender: "bot", text: replyText, timestamp: getFormattedTime() }], userId);
@@ -982,11 +1056,13 @@ export default function ChatPage() {
       replyToSender: replyingTo ? replyingTo.sender : undefined,
     };
     const updatedMessages = [...messages, userMsg];
+    const pickedMood = textToSend ? null : selectedMood;
 
     // Optimistic UI: show the sent bubble and clear the composer before any
     // authentication, session creation, or database round trips begin.
     setMessages(updatedMessages);
     if (!textToSend) setInputValue("");
+    setSelectedMood(null);
     setReplyingTo(null);
 
     setThinkingPhraseIndex((current) => {
@@ -1044,6 +1120,7 @@ export default function ChatPage() {
         });
 
       if (msgErr) console.error("Error saving user message:", msgErr);
+      if (pickedMood) void saveMoodFromChat(userMsg.id, pickedMood, text, new Date().getTime());
 
       // Reload sidebar list
       loadRecentChats(uid);
@@ -1056,6 +1133,7 @@ export default function ChatPage() {
       console.error("Error sending message:", err);
       setMessages((previous) => previous.filter((message) => message.id !== userMsg.id));
       setInputValue(text);
+      setSelectedMood(pickedMood);
       setIsTyping(false);
     }
   };
@@ -1076,6 +1154,7 @@ export default function ChatPage() {
 
   const startNewChat = () => {
     setReplyingTo(null);
+    setSelectedMood(null);
     setStoppedNotice("");
     setMessages([]);
     setCurrentSessionId(null);
@@ -1206,7 +1285,7 @@ export default function ChatPage() {
           <div className="mt-1 grid grid-cols-4 gap-1.5 px-1 pb-1 sm:flex sm:items-center" role="group" aria-label="Start with how you feel">
             <span className="mr-1 hidden pl-2 text-sm text-[#5d5f72] sm:inline">I’m feeling</span>
             {MOOD_STARTERS.map((mood) => (
-              <button key={mood.name} type="button" onClick={() => fillComposer(mood.text)} className="flex h-10 items-center justify-center gap-1 rounded-full bg-[#f3f2fe] text-[13px] sm:gap-1.5 sm:pl-1.5 sm:pr-3 sm:text-sm font-medium text-[#1d2030] transition-colors hover:bg-[#e3e0fd]">
+              <button key={mood.name} type="button" onClick={() => pickMood(mood.name)} aria-pressed={selectedMood === mood.name} className={`flex h-10 items-center justify-center gap-1 rounded-full text-[13px] font-medium transition-colors sm:gap-1.5 sm:pl-1.5 sm:pr-3 sm:text-sm ${selectedMood === mood.name ? "bg-[#635bdf] text-white" : "bg-[#f3f2fe] text-[#1d2030] hover:bg-[#e3e0fd]"}`}>
                 <Image src={mood.image} alt="" width={28} height={26} className="h-[22px] w-6 object-contain sm:h-[26px] sm:w-7" />
                 {mood.name}
               </button>
@@ -1349,6 +1428,20 @@ export default function ChatPage() {
                         {renderFormattedText(msg.text)}
                       </div>
                       <span className="mt-1.5 px-1 text-[13px] text-[#5d5f72]">{msg.timestamp}</span>
+                      {moodLog?.messageId === msg.id && (
+                        <div role="status" className="mt-1.5 flex max-w-full flex-wrap items-center justify-end gap-x-2.5 gap-y-1 px-1 text-sm text-[#5d5f72]">
+                          {moodLog.checkin === "saving" && <span>Saving your mood…</span>}
+                          {moodLog.checkin === "failed" && <><span>Your mood could not be saved.</span><button type="button" onClick={() => void saveMoodFromChat(moodLog.messageId, moodLog.mood, moodLog.text, moodLog.timestamp)} className="py-1 font-semibold text-[#5148cf] hover:underline">Try again</button></>}
+                          {moodLog.checkin === "undone" && <span>Mood removed</span>}
+                          {(moodLog.checkin === "saved" || moodLog.checkin === "undoing") && (
+                            <>
+                              <span className="flex items-center gap-1.5 font-semibold text-[#1d2030]"><Image src={moodImage(moodLog.mood)} alt="" width={24} height={22} className="h-[22px] w-6 object-contain" />Mood saved: {moodLog.mood}</span>
+                              <button type="button" disabled={moodLog.checkin === "undoing"} onClick={() => void undoMoodFromChat(moodLog)} className="py-1 font-semibold text-[#5148cf] hover:underline disabled:opacity-60">Undo</button>
+                              <span className="w-full text-right text-[13px]">An assigned counsellor can see this mood, not your message.</span>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </>
                   ) : (
                     <>
@@ -1383,6 +1476,32 @@ export default function ChatPage() {
                   )}
                 </div>
               ))}
+
+              {moodLog && ["offer", "saving", "failed", "saved"].includes(moodLog.journal) && !isTyping && shownMessages.some((msg) => msg.id === moodLog.messageId) && (
+                moodLog.journal === "saved" ? (
+                  <p role="status" className="my-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[20px] bg-[#f3f2fe] px-4 py-3.5 text-left text-[15px] text-[#1d2030]">
+                    <Check size={19} weight="bold" className="text-[#635bdf]" />
+                    <span className="font-semibold">Saved to your journal</span>
+                    <Link href="/journal" className="font-semibold text-[#5148cf] hover:underline">Open journal</Link>
+                  </p>
+                ) : (
+                  <section aria-labelledby="keep-in-journal" className="my-3 rounded-[24px] border border-[#dcd9ee] bg-[#faf9ff] p-4 text-left animate-fade-slide-up sm:p-5">
+                    <div className="flex items-center gap-3">
+                      <Image src={moodImage(moodLog.mood)} alt="" width={44} height={41} className="h-[41px] w-11 object-contain" />
+                      <div>
+                        <h2 id="keep-in-journal" className="text-[17px] font-semibold text-[#1d2030]">Keep this in your journal?</h2>
+                        <p className="text-sm text-[#5d5f72]">Feeling {moodLog.mood}. You can edit the words first.</p>
+                      </div>
+                    </div>
+                    <textarea value={moodLog.text} onChange={(event) => updateMoodLog(moodLog.messageId, { text: event.target.value })} disabled={moodLog.journal === "saving"} rows={3} aria-label="Journal entry" className="scrollbar-thin mt-3.5 block w-full resize-y rounded-2xl border border-[#dcd9ee] bg-white px-4 py-3 text-base leading-[1.65] text-[#1d2030] outline-none focus:border-[#635bdf]" />
+                    {moodLog.journal === "failed" && <p role="alert" className="mt-2 text-sm text-rose-600">This could not be saved. Check your connection and try again.</p>}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => void keepInJournal(moodLog)} disabled={moodLog.journal === "saving" || !moodLog.text.trim()} className="h-11 rounded-xl bg-[#635bdf] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] disabled:opacity-60">{moodLog.journal === "saving" ? "Saving…" : "Save to journal"}</button>
+                      <button type="button" onClick={() => updateMoodLog(moodLog.messageId, { journal: "dismissed" })} disabled={moodLog.journal === "saving"} className="h-11 rounded-xl px-4 text-[15px] font-semibold text-[#5d5f72] transition-colors hover:bg-[#ecebf5]">Not now</button>
+                    </div>
+                  </section>
+                )
+              )}
 
               {isTyping && (
                 <div className="flex items-center gap-3 py-4 animate-fade-slide-up">
