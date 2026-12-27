@@ -896,7 +896,7 @@ input[type="number"] {
 .tb-chat { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 10px; border-radius: 12px; padding: 0 14px; font-size: 16px; font-weight: 700; color: #5148cf; }
 .tb-chat:hover { background: #f3f2ff; }
 .tb-rest, .tb-wait { display: grid; justify-items: center; gap: 8px; border-radius: 24px; background: #ece8ff; padding: 32px 22px; text-align: center; }
-.tb-rest img, .tb-wait img { width: auto; height: 150px; } .tb-wait p { max-width: 46ch; font-size: 17px; line-height: 1.55; }
+.tb-wait img { width: auto; height: 150px; } .tb-wait p { max-width: 46ch; font-size: 17px; line-height: 1.55; }
 .tb-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; margin-top: 12px; border-radius: 99px; background: #635bdf; padding: 0 24px; font-weight: 700; color: #fff; }
 .tb-button:hover { background: #453cb8; }
 .tb-end { border-top: 1px solid #e4e1fb; padding-top: 22px; font-size: 16px; text-align: center; color: #5c6180; } .tb-end a { font-weight: 700; color: #5148cf; text-decoration: underline; }

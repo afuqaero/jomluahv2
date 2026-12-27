@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChatCircleDots, X } from "@phosphor-icons/react";
+import GuideStar from "../components/GuideStar";
 import { artFor, firstReturn, lookBack, pickThrowbacks, type LookBack, type ThrowbackEntry } from "../lib/throwback";
 
 const FACES: Record<string, string> = { Happy: "happy", Good: "good", Okay: "neutral", Sad: "sad" };
@@ -83,7 +84,7 @@ export default function ThrowbackFeed({ entries, now }: Props) {
                 <p className="tb-date">Throwback Memory from {fullDate(entry.timestamp)}</p>
                 {resting ? (
                   <div className="tb-rest">
-                    <Image src="/assets/guide/star-care.webp" alt="" width={420} height={480} />
+                    <GuideStar pose="care" flip={false} lookAt={null} />
                     <h3>This was a heavy day</h3>
                     <p>Look back only if you feel like it.</p>
                     <button type="button" className="tb-button" onClick={() => setReady([...ready, entry.id])}>Show me</button>
