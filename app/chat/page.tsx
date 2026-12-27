@@ -13,6 +13,7 @@ import {
   XCircle,
   Copy,
   HandHeart,
+  BookBookmark,
   Signpost,
   ArrowRight,
   SlidersHorizontal,
@@ -43,9 +44,11 @@ import { upsertBotFallback } from "../lib/chatFallback";
 import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChatContext";
 import { getCheckinSlot, readMoodCheckin, syncMoodOnlyCheckin, undoMoodCheckin } from "../lib/syncMoodOnlyCheckin";
 import { collectJournalIds, type JournalReference } from "../lib/attachedJournals";
+import { ownWords } from "../lib/chatJournalDraft";
 import { shouldStartNewChat } from "../lib/chatLanding";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import { navItems } from "../components/AppSidebar";
+import ChatJournalCard, { type ChatJournalEntry, type ChatJournalOffer } from "../components/ChatJournalCard";
 import JournalPicker, { JournalButton, JournalCard } from "../components/JournalPicker";
 import PersonalizationModal from "../components/PersonalizationModal";
 
@@ -60,6 +63,7 @@ type Message = {
   feedback?: 1 | -1;
   memorySaved?: boolean;
   journal?: JournalReference;
+  createdAt?: number;
 };
 
 // Sent when a journal entry is shared without any words of its own.
@@ -74,7 +78,7 @@ type MoodLog = {
   timestamp: number;
   previousMood: string | null;
   checkin: "saving" | "saved" | "failed" | "undoing" | "undone";
-  journal: "waiting" | "offer" | "saving" | "failed" | "saved" | "dismissed";
+  offerJournal: boolean;
 };
 
 type RecentChatSession = {
@@ -225,6 +229,9 @@ export default function ChatPage() {
   const [moodLog, setMoodLog] = useState<MoodLog | null>(null);
   const [attachedJournal, setAttachedJournal] = useState<JournalReference | null>(null);
   const [isJournalPickerOpen, setIsJournalPickerOpen] = useState(false);
+  const [journalOffer, setJournalOffer] = useState<ChatJournalOffer | null>(null);
+  // The latest message already covered by a saved entry in this visit.
+  const [journalSavedAfter, setJournalSavedAfter] = useState<string | null>(null);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [chatUserId, setChatUserId] = useState<string | null>(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
@@ -284,7 +291,7 @@ export default function ChatPage() {
   };
 
   const saveMoodFromChat = async (messageId: string, mood: string, text: string, timestamp: number) => {
-    setMoodLog({ messageId, mood, text, timestamp, previousMood: null, checkin: "saving", journal: "waiting" });
+    setMoodLog({ messageId, mood, text, timestamp, previousMood: null, checkin: "saving", offerJournal: true });
     try {
       // Read the mood this one replaces first, so Undo can put it back.
       const previousMood = await readMoodCheckin(getCheckinSlot(timestamp));
@@ -299,25 +306,81 @@ export default function ChatPage() {
   const undoMoodFromChat = async (log: MoodLog) => {
     updateMoodLog(log.messageId, { checkin: "undoing" });
     const undone = await undoMoodCheckin(log.timestamp, log.previousMood);
-    updateMoodLog(log.messageId, undone ? { checkin: "undone", journal: "dismissed" } : { checkin: "saved" });
+    updateMoodLog(log.messageId, undone ? { checkin: "undone", offerJournal: false } : { checkin: "saved" });
+    if (undone) setJournalOffer((current) => current?.key === log.messageId && current.status === "ready" && !current.edited ? null : current);
   };
 
-  const keepInJournal = async (log: MoodLog) => {
-    if (!chatUserId || !log.text.trim()) return;
-    updateMoodLog(log.messageId, { journal: "saving" });
+  // Drafts a diary entry from the whole chat, in the student's own voice. It
+  // works at any time, also after "Not now" or when an old chat is reopened.
+  const draftJournalFromChat = async () => {
+    const own = messages.filter((message) => message.sender === "user");
+    const last = own.at(-1);
+    if (!last) return;
+    const key = crypto.randomUUID();
+    const mood = moodLog && moodLog.checkin !== "undone" && own.some((message) => message.id === moodLog.messageId) ? moodLog.mood : null;
+    const offer: ChatJournalOffer = {
+      key, mood, title: "", diary: null, exact: ownWords(messages), draftFailed: false,
+      timestamp: last.createdAt ?? new Date().getTime(), lastMessageId: last.id, edited: false,
+      // One message is already the student's own words, so there is nothing to rewrite.
+      status: own.length > 1 ? "drafting" : "ready",
+    };
+    setJournalOffer(offer);
+    if (own.length === 1) return;
+    let draft: { title: string; text: string } | null = null;
+    try {
+      const response = await fetch("/api/chat/journal-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: messages.map(({ sender, text }) => ({ sender, text })) }),
+      });
+      if (response.ok) draft = await response.json();
+    } catch (error) {
+      console.warn("Could not draft a journal entry:", error);
+    }
+    setJournalOffer((current) => current?.key === key
+      ? { ...current, status: "ready", title: draft?.title ?? "", diary: draft?.text ?? null, draftFailed: !draft }
+      : current);
+  };
+
+  const saveChatToJournal = async (entry: ChatJournalEntry) => {
+    if (!chatUserId) return false;
     const { error } = await neon.from("journal_entries").insert({
       user_id: chatUserId,
-      timestamp: new Date(log.timestamp).toISOString(),
-      title: `Feeling ${log.mood}`,
-      mood: log.mood,
-      excerpt: log.text.trim(),
+      timestamp: new Date(entry.timestamp).toISOString(),
+      title: entry.title,
+      mood: entry.mood,
+      excerpt: entry.text,
       tags: [],
       images: [],
       favorite: false,
     });
-    if (error) console.error("Could not save the journal entry from chat:", error);
-    updateMoodLog(log.messageId, { journal: error ? "failed" : "saved" });
+    if (error) {
+      console.error("Could not save the journal entry from chat:", error);
+      return false;
+    }
+    // The journal page saves a mood check-in with every entry, so do the same here.
+    const slot = getCheckinSlot(entry.timestamp);
+    const logSlot = moodLog?.checkin === "saved" ? getCheckinSlot(moodLog.timestamp) : null;
+    const sameSlot = logSlot?.checkinDate === slot.checkinDate && logSlot.period === slot.period;
+    if (!sameSlot || moodLog?.mood !== entry.mood) {
+      const synced = await syncMoodOnlyCheckin(entry.mood, entry.timestamp);
+      // Keep the label under the message true when the mood was changed here.
+      if (synced && sameSlot && moodLog) updateMoodLog(moodLog.messageId, { mood: entry.mood });
+    }
+    setJournalOffer((current) => current && { ...current, status: "saved" });
+    setJournalSavedAfter(journalOffer?.lastMessageId ?? null);
+    return true;
   };
+
+  // Called when a reply finishes, which may be after the mood changed or was undone.
+  const offerMoodInJournalRef = useRef<(messageId?: string) => void>(() => {});
+  useEffect(() => {
+    offerMoodInJournalRef.current = (messageId) => {
+      if (!moodLog?.offerJournal || moodLog.messageId !== messageId) return;
+      setMoodLog({ ...moodLog, offerJournal: false });
+      setJournalOffer({ key: moodLog.messageId, status: "ready", mood: moodLog.mood, title: `Feeling ${moodLog.mood}`, diary: null, exact: moodLog.text, draftFailed: false, timestamp: moodLog.timestamp, lastMessageId: moodLog.messageId, edited: false });
+    };
+  }, [moodLog]);
 
   const copyMessage = async (message: Message) => {
     try {
@@ -619,6 +682,7 @@ export default function ChatPage() {
     }
     setCurrentSessionId(chatId);
     setAttachedJournal(null);
+    setJournalOffer(null);
     setContextSummary("");
     setSummaryMessageCount(0);
     
@@ -673,6 +737,7 @@ export default function ChatPage() {
               sender: m.sender as "bot" | "user",
               text: payload.text,
               timestamp: timeStr,
+              createdAt: dateObj.getTime(),
               options: payload.options,
               replyToText: payload.replyToText,
               replyToSender: payload.replyToSender,
@@ -695,8 +760,15 @@ export default function ChatPage() {
     // Opening a conversation jumps to its latest message; new messages glide in.
     const justOpened = scrolledSessionRef.current !== currentSessionId;
     if (messagePane) scrolledSessionRef.current = currentSessionId;
+    // Show the journal card from its first line, so the date and mood are not cut off.
+    const card = journalOffer?.status === "ready" ? messagePane?.querySelector("[data-journal-card]") : null;
+    if (messagePane && card) {
+      const top = messagePane.scrollTop + card.getBoundingClientRect().top - messagePane.getBoundingClientRect().top - 12;
+      messagePane.scrollTo({ top, behavior: "smooth" });
+      return;
+    }
     messagePane?.scrollTo({ top: messagePane.scrollHeight, behavior: justOpened ? "auto" : "smooth" });
-  }, [messages, isTyping, isAuthReady, currentSessionId, moodLog?.journal]);
+  }, [messages, isTyping, isAuthReady, currentSessionId, journalOffer?.status]);
 
   const getFormattedTime = () => {
     return new Date().toLocaleTimeString("en-US", {
@@ -859,7 +931,7 @@ export default function ChatPage() {
       // Never put a journal prompt under a reply about the student's safety.
       if (safetyLevel === "none") {
         const askedMessageId = currentMessages[currentMessages.length - 1]?.id;
-        setMoodLog((current) => current?.messageId === askedMessageId && current?.journal === "waiting" ? { ...current, journal: "offer" } : current);
+        offerMoodInJournalRef.current(askedMessageId);
       }
 
       void refreshConversationTitle(sessionId, [...currentMessages, { id: botMsgId, sender: "bot", text: replyText, timestamp: getFormattedTime() }], userId);
@@ -983,6 +1055,7 @@ export default function ChatPage() {
         sender: "user",
         text: userText,
         timestamp: getFormattedTime(),
+        createdAt: new Date().getTime(),
         journal,
       };
 
@@ -1068,6 +1141,7 @@ export default function ChatPage() {
       sender: "user",
       text,
       timestamp: getFormattedTime(),
+      createdAt: new Date().getTime(),
       replyToText: replyingTo ? replyingTo.text : undefined,
       replyToSender: replyingTo ? replyingTo.sender : undefined,
       journal: journal ?? undefined,
@@ -1084,6 +1158,8 @@ export default function ChatPage() {
     }
     setSelectedMood(null);
     setReplyingTo(null);
+    // The chat has moved on, so close an untouched offer. The header button stays.
+    setJournalOffer((current) => current?.edited && current.status === "ready" ? current : null);
 
     setThinkingPhraseIndex((current) => {
       let next = Math.floor(Math.random() * THINKING_PHRASES.length);
@@ -1178,6 +1254,7 @@ export default function ChatPage() {
     setReplyingTo(null);
     setSelectedMood(null);
     setAttachedJournal(null);
+    setJournalOffer(null);
     setStoppedNotice("");
     setMessages([]);
     setCurrentSessionId(null);
@@ -1344,6 +1421,8 @@ export default function ChatPage() {
 
   const shownMessages = messages.filter((msg) => !(isTyping && msg.sender === "bot" && !msg.text.trim()));
   const lastBotMessageId = [...shownMessages].reverse().find((msg) => msg.sender === "bot")?.id;
+  const lastUserMessageId = [...messages].reverse().find((msg) => msg.sender === "user")?.id;
+  const savedToJournal = Boolean(lastUserMessageId) && lastUserMessageId === journalSavedAfter;
   const currentTitle = recentChats.find((chat) => chat.id === currentSessionId)?.title;
   const latestChat = [...recentChats].sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime())[0];
   const actionButton = "grid h-9 w-9 place-items-center rounded-lg transition-colors hover:bg-[#f3f2fe] hover:text-[#635bdf]";
@@ -1370,6 +1449,12 @@ export default function ChatPage() {
             </button>
             {isConversationSidebarCollapsed && <button type="button" onClick={toggleConversationSidebar} aria-label="Expand conversation sidebar" title="Expand conversation sidebar" className="hidden h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] lg:grid"><SidebarSimple size={22} /></button>}
             <p className="min-w-0 flex-1 truncate px-2 text-[15px] font-semibold text-[#1d2030]">{hasMessages ? currentTitle : ""}</p>
+            {lastUserMessageId && (
+              <button type="button" onClick={() => void draftJournalFromChat()} disabled={isTyping || savedToJournal || journalOffer?.status === "drafting" || journalOffer?.status === "ready"} aria-label={savedToJournal ? "Saved to journal" : "Save to journal"} title={savedToJournal ? "Saved to journal" : "Save this chat to your journal"} className="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-[#5148cf] transition-colors hover:bg-[#f3f2fe] disabled:text-[#74768a] disabled:hover:bg-transparent">
+                {savedToJournal ? <Check size={20} weight="bold" /> : <BookBookmark size={21} weight="duotone" />}
+                <span className="hidden sm:inline">{savedToJournal ? "Saved to journal" : "Save to journal"}</span>
+              </button>
+            )}
             {hasMessages && <button type="button" onClick={startNewChat} aria-label="Start a new chat" title="New chat" className={`h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] ${isConversationSidebarCollapsed ? "grid" : "grid lg:hidden"}`}><Plus size={22} /></button>}
           </header>
           {hasMessages && conversationTopics.length > 1 && (
@@ -1503,30 +1588,13 @@ export default function ChatPage() {
                 </div>
               ))}
 
-              {moodLog && ["offer", "saving", "failed", "saved"].includes(moodLog.journal) && !isTyping && shownMessages.some((msg) => msg.id === moodLog.messageId) && (
-                moodLog.journal === "saved" ? (
-                  <p role="status" className="my-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[20px] bg-[#f3f2fe] px-4 py-3.5 text-left text-[15px] text-[#1d2030]">
-                    <Check size={19} weight="bold" className="text-[#635bdf]" />
-                    <span className="font-semibold">Saved to your journal</span>
-                    <Link href="/journal" className="font-semibold text-[#5148cf] hover:underline">Open journal</Link>
-                  </p>
-                ) : (
-                  <section aria-labelledby="keep-in-journal" className="my-3 rounded-[24px] border border-[#dcd9ee] bg-[#faf9ff] p-4 text-left animate-fade-slide-up sm:p-5">
-                    <div className="flex items-center gap-3">
-                      <Image src={moodImage(moodLog.mood)} alt="" width={44} height={41} className="h-[41px] w-11 object-contain" />
-                      <div>
-                        <h2 id="keep-in-journal" className="text-[17px] font-semibold text-[#1d2030]">Keep this in your journal?</h2>
-                        <p className="text-sm text-[#5d5f72]">Feeling {moodLog.mood}. You can edit the words first.</p>
-                      </div>
-                    </div>
-                    <textarea value={moodLog.text} onChange={(event) => updateMoodLog(moodLog.messageId, { text: event.target.value })} disabled={moodLog.journal === "saving"} rows={3} aria-label="Journal entry" className="scrollbar-thin mt-3.5 block w-full resize-y rounded-2xl border border-[#dcd9ee] bg-white px-4 py-3 text-base leading-[1.65] text-[#1d2030] outline-none focus:border-[#635bdf]" />
-                    {moodLog.journal === "failed" && <p role="alert" className="mt-2 text-sm text-rose-600">This could not be saved. Check your connection and try again.</p>}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => void keepInJournal(moodLog)} disabled={moodLog.journal === "saving" || !moodLog.text.trim()} className="h-11 rounded-xl bg-[#635bdf] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9] disabled:opacity-60">{moodLog.journal === "saving" ? "Saving…" : "Save to journal"}</button>
-                      <button type="button" onClick={() => updateMoodLog(moodLog.messageId, { journal: "dismissed" })} disabled={moodLog.journal === "saving"} className="h-11 rounded-xl px-4 text-[15px] font-semibold text-[#5d5f72] transition-colors hover:bg-[#ecebf5]">Not now</button>
-                    </div>
-                  </section>
-                )
+              {journalOffer && !isTyping && (
+                <ChatJournalCard
+                  offer={journalOffer}
+                  onEdit={() => setJournalOffer((current) => current && { ...current, edited: true })}
+                  onSave={saveChatToJournal}
+                  onDecline={() => setJournalOffer((current) => current && { ...current, status: "declined" })}
+                />
               )}
 
               {isTyping && (
