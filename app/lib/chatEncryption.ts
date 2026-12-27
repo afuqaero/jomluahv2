@@ -5,6 +5,26 @@ const PBKDF2_ITERATIONS = 600_000;
 const DEVICE_KEY_DATABASE = "jomluah-chat-keys";
 const DEVICE_KEY_STORE = "keys";
 const keyCache = new Map<string, CryptoKey>();
+// Set when the user signs in without "Remember this device". The key must still
+// survive page loads, so it is stored until sign-out or until the browser closes
+// (the session cookie below disappears then).
+const TEMPORARY_KEY_USER = "jomluah:temporary-chat-key";
+const TEMPORARY_KEY_COOKIE = "jl_tmpkey";
+
+function markTemporaryKey(userId: string) {
+  localStorage.setItem(TEMPORARY_KEY_USER, userId);
+  document.cookie = `${TEMPORARY_KEY_COOKIE}=1; path=/; SameSite=Lax`;
+}
+
+function unmarkTemporaryKey() {
+  localStorage.removeItem(TEMPORARY_KEY_USER);
+  document.cookie = `${TEMPORARY_KEY_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+}
+
+function temporaryKeyExpired(userId: string) {
+  return localStorage.getItem(TEMPORARY_KEY_USER) === userId
+    && !document.cookie.split("; ").includes(`${TEMPORARY_KEY_COOKIE}=1`);
+}
 
 type VaultRow = {
   salt: string;
@@ -257,9 +277,15 @@ async function migrateLegacyJournalPhotos(userId: string, key: CryptoKey) {
   }
 }
 
+// New rows are always written encrypted, so one complete pass per browser is
+// enough. Repeating it on every page load reads every conversation again.
+const MIGRATION_DONE_PREFIX = "jomluah:history-encrypted:";
+
 async function migrateUnlockedUserData(userId: string, key: CryptoKey) {
+  if (localStorage.getItem(MIGRATION_DONE_PREFIX + userId) === "1") return;
   await migrateLegacyHistory(userId, key);
   await migrateLegacyJournalPhotos(userId, key);
+  localStorage.setItem(MIGRATION_DONE_PREFIX + userId, "1");
 }
 
 async function validateStoredKey(userId: string, key: CryptoKey) {
@@ -402,8 +428,9 @@ async function prepareChatKey(userId: string, password: string, rememberDevice =
   const key = await createOrLoadKey(userId, password);
   keyCache.set(userId, key);
   try {
-    if (rememberDevice) await saveDeviceKey(userId, key);
-    else await deleteDeviceKey(userId);
+    if (rememberDevice) unmarkTemporaryKey();
+    else markTemporaryKey(userId);
+    await saveDeviceKey(userId, key);
   } catch {
     // The in-memory key still lets the current session work if IndexedDB is unavailable.
   }
@@ -445,6 +472,11 @@ export async function unlockChatForLogin(userId: string, password: string, remem
 export async function restoreChatEncryptionKey(userId: string) {
   if (keyCache.has(userId)) return true;
   try {
+    if (temporaryKeyExpired(userId)) {
+      await deleteDeviceKey(userId);
+      unmarkTemporaryKey();
+      return false;
+    }
     const key = await readDeviceKey(userId);
     if (!key || key.extractable || key.algorithm.name !== "AES-GCM") return false;
     if (!(await validateStoredKey(userId, key))) return false;
@@ -489,6 +521,12 @@ export function clearChatEncryptionKey(userId: string) {
 
 export function clearChatEncryptionKeys() {
   keyCache.clear();
+  const temporaryUserId = localStorage.getItem(TEMPORARY_KEY_USER);
+  if (!temporaryUserId) return;
+  // Expire the cookie first: even if the delete is cut short by navigation, the
+  // stored key is refused and removed on the next visit.
+  document.cookie = `${TEMPORARY_KEY_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+  void deleteDeviceKey(temporaryUserId).then(unmarkTemporaryKey).catch(() => undefined);
 }
 
 export async function encryptChatPayload(userId: string, value: EncryptedPayload) {

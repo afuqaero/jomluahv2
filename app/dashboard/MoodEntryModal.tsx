@@ -51,12 +51,14 @@ interface MoodEntryModalProps {
   initialEntry?: ModalInitialEntry | null;
   isReadOnly?: boolean;
   isSubmitting?: boolean;
+  isEditing?: boolean;
+  errorMessage?: string | null;
   onClose: () => void;
   onSubmit: (entry: MoodEntryPayload, action: "save" | "continue") => void;
   onDelete?: () => void;
 }
 
-export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry, isReadOnly = false, isSubmitting = false, onClose, onSubmit, onDelete }: MoodEntryModalProps) {
+export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry, isReadOnly = false, isSubmitting = false, isEditing: isEditingProp, errorMessage, onClose, onSubmit, onDelete }: MoodEntryModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -105,7 +107,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
 
   if (!isOpen || !mood) return null;
 
-  const isEditing = Boolean(initialEntry);
+  const isEditing = isEditingProp ?? Boolean(initialEntry);
 
   // Date calculations for custom picker
   const monthNames = [
@@ -714,6 +716,12 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
                 </div>
               </div>
             </div>
+          )}
+
+          {errorMessage && (
+            <p role="alert" className="mt-6 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-left text-sm font-semibold text-rose-800">
+              {errorMessage}
+            </p>
           )}
 
           {/* Actions */}

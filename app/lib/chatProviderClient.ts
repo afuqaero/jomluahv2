@@ -56,7 +56,9 @@ export async function callChatProvider(
         stream: false,
         max_tokens: options.maxTokens ?? (options.purpose === "summary" ? 450 : 700),
         temperature: options.purpose === "risk" ? 0 : options.purpose === "summary" ? 0.1 : 0.4,
-        ...(options.purpose === "risk" ? { thinking: { type: "disabled" } } : {}),
+        // Risk labels and chat titles have very small token limits. With thinking
+        // on, the reasoning uses up the limit and the answer comes back empty.
+        ...(options.purpose === "risk" || options.purpose === "summary" ? { thinking: { type: "disabled" } } : {}),
         ...(options.toolset ? {
           tools: options.toolset,
           tool_choice: options.toolChoice ?? "auto",

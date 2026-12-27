@@ -192,6 +192,7 @@ export default function StudentDashboard() {
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [editingEntryId, setEditingEntryId] = useState<number | string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const submitInFlightRef = useRef(false);
   const [modalReadOnly, setModalReadOnly] = useState(false);
   const [user, setUser] = useState<any>(null);
@@ -218,10 +219,9 @@ export default function StudentDashboard() {
   };
 
   // Selected date states (for mock weekly calendar view)
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const today = new Date();
-    return today.getDate().toString().padStart(2, "0");
-  });
+  // Set on the client only: this page is prerendered, so a date chosen here
+  // would leave the day of the last deploy highlighted.
+  const [selectedDate, setSelectedDate] = useState("");
   const [selectedTimestamp, setSelectedTimestamp] = useState<number | null>(null);
 
   // Device-type detection state
@@ -292,7 +292,11 @@ export default function StudentDashboard() {
         return;
       }
       // Fetch real entries from DB — empty array if none yet
-      await loadDiaryEntries(session.user.id);
+      try {
+        await loadDiaryEntries(session.user.id);
+      } catch (error) {
+        console.error("Could not load diary entries:", error);
+      }
 
       // Fetch dynamic quotes from database
       const { data: dbQuotes, error: qErr } = await neon
@@ -324,7 +328,9 @@ export default function StudentDashboard() {
 
   // Live clock
   useEffect(() => {
-    setNow(new Date());
+    const today = new Date();
+    setNow(today);
+    setSelectedDate(today.getDate().toString().padStart(2, "0"));
     const interval = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(interval);
   }, []);
@@ -466,6 +472,7 @@ export default function StudentDashboard() {
     setActiveMood(name);
     setEditingEntryId(null);
     setModalReadOnly(false);
+    setSaveError(null);
     setMoodModalOpen(true);
   };
 
@@ -474,6 +481,7 @@ export default function StudentDashboard() {
     setEditingEntryId(entry.id);
     setSelectedTimestamp(entry.timestamp);
     setModalReadOnly(false);
+    setSaveError(null);
     setMoodModalOpen(true);
   };
 
@@ -482,6 +490,7 @@ export default function StudentDashboard() {
     setEditingEntryId(entry.id);
     setSelectedTimestamp(entry.timestamp);
     setModalReadOnly(true);
+    setSaveError(null);
     setMoodModalOpen(true);
   };
 
@@ -489,6 +498,7 @@ export default function StudentDashboard() {
     if (submitInFlightRef.current) return;
     submitInFlightRef.current = true;
     setIsSubmitting(true);
+    setSaveError(null);
     try {
       const title = entry.title.trim() || `Feeling ${entry.mood}`;
 
@@ -507,26 +517,25 @@ export default function StudentDashboard() {
           })
           .eq("id", editingEntryId);
 
-        if (!error) {
-          await syncMoodOnlyCheckin(entry.mood, entry.timestamp);
-          setRecentEntries((prev) =>
-            prev.map((existing) =>
-              existing.id === editingEntryId
-                ? {
-                    ...existing,
-                    timestamp: entry.timestamp,
-                    title,
-                    mood: entry.mood,
-                    excerpt: entry.description.trim() || "No additional notes for this entry.",
-                    tags: entry.tags,
-                    images: entry.images,
-                  }
-                : existing
-            )
-          );
-          if (action === "continue") {
-            router.push(`/chat?entryId=${editingEntryId}`);
-          }
+        if (error) throw error;
+        await syncMoodOnlyCheckin(entry.mood, entry.timestamp);
+        setRecentEntries((prev) =>
+          prev.map((existing) =>
+            existing.id === editingEntryId
+              ? {
+                  ...existing,
+                  timestamp: entry.timestamp,
+                  title,
+                  mood: entry.mood,
+                  excerpt: entry.description.trim() || "No additional notes for this entry.",
+                  tags: entry.tags,
+                  images: entry.images,
+                }
+              : existing
+          )
+        );
+        if (action === "continue") {
+          router.push(`/chat?entryId=${editingEntryId}`);
         }
         } else {
           const { data, error } = await neon
@@ -544,23 +553,22 @@ export default function StudentDashboard() {
             .select()
             .single();
 
-        if (!error && data) {
-          await syncMoodOnlyCheckin(entry.mood, new Date(data.timestamp).getTime());
-          const newEntry: JournalEntry = {
-            id: data.id,
-            timestamp: new Date(data.timestamp).getTime(),
-            title: data.title,
-            mood: data.mood,
-            excerpt: data.excerpt,
-            tags: data.tags || [],
-            favorite: data.favorite,
-            isNew: true,
-            images: entry.images,
-          };
-          setRecentEntries((prev) => [newEntry, ...prev]);
-          if (action === "continue") {
-            router.push(`/chat?entryId=${data.id}`);
-          }
+        if (error) throw error;
+        await syncMoodOnlyCheckin(entry.mood, new Date(data.timestamp).getTime());
+        const newEntry: JournalEntry = {
+          id: data.id,
+          timestamp: new Date(data.timestamp).getTime(),
+          title: data.title,
+          mood: data.mood,
+          excerpt: data.excerpt,
+          tags: data.tags || [],
+          favorite: data.favorite,
+          isNew: true,
+          images: entry.images,
+        };
+        setRecentEntries((prev) => [newEntry, ...prev]);
+        if (action === "continue") {
+          router.push(`/chat?entryId=${data.id}`);
         }
         }
       } else {
@@ -605,6 +613,7 @@ export default function StudentDashboard() {
       if (action === "save") setSavedToast(`"${title}" saved`);
     } catch (error) {
       console.error("Failed to save mood entry:", error);
+      setSaveError("Your entry could not be saved. Check your connection and try again.");
     } finally {
       submitInFlightRef.current = false;
       setIsSubmitting(false);
@@ -1004,7 +1013,7 @@ export default function StudentDashboard() {
         </div>
 
         {/* Modal & Toast */}
-        <MoodEntryModal isOpen={moodModalOpen} mood={activeMoodObj} isDarkMode={isDarkMode} initialEntry={modalInitialEntry} isReadOnly={modalReadOnly} isSubmitting={isSubmitting} onClose={() => { setMoodModalOpen(false); setEditingEntryId(null); setSelectedTimestamp(null); }} onSubmit={handleMoodSubmit} onDelete={handleDeleteEntry} />
+        <MoodEntryModal isOpen={moodModalOpen} mood={activeMoodObj} isDarkMode={isDarkMode} initialEntry={modalInitialEntry} isReadOnly={modalReadOnly} isSubmitting={isSubmitting} isEditing={editingEntryId !== null} errorMessage={saveError} onClose={() => { setMoodModalOpen(false); setEditingEntryId(null); setSelectedTimestamp(null); }} onSubmit={handleMoodSubmit} onDelete={handleDeleteEntry} />
         {savedToast && (
           <div role="status" className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-2 px-5 py-3 rounded-full shadow-2xl animate-toast-in ${isDarkMode ? "bg-white text-stone-950" : "bg-[#1a202c] text-white"}`}>
             <CheckCircle weight="fill" className="w-4 h-4 text-emerald-500" />
@@ -1073,11 +1082,11 @@ export default function StudentDashboard() {
                 <div>
                   <p className={`text-xs font-semibold ${theme.textMuted}`}>Your week</p>
                   <h2 className={`mt-1 text-xl font-semibold ${theme.textHeading}`}>
-                    {weeklyLogsCount > 0 ? "Mostly steady, with room to breathe" : "A quiet place to begin"}
+                    {weeklyLogsCount > 0 ? "Mostly steady, with room to breathe" : isLoading ? "Gathering your week" : "A quiet place to begin"}
                   </h2>
                 </div>
                 <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${weeklyLogsCount > 0 ? "bg-[#edf6ee] text-[#47734e]" : "bg-[#f3f1ed] text-[#89839a]"}`}>
-                  {weeklyLogsCount > 0 ? `${dominantMood} overall` : "No entries yet"}
+                  {weeklyLogsCount > 0 ? `${dominantMood} overall` : isLoading ? "Loading..." : "No entries yet"}
                 </span>
               </div>
 
@@ -1144,7 +1153,7 @@ export default function StudentDashboard() {
           isDarkMode={isDarkMode}
           initialEntry={modalInitialEntry}
           isReadOnly={modalReadOnly}
-          isSubmitting={isSubmitting}
+          isSubmitting={isSubmitting} isEditing={editingEntryId !== null} errorMessage={saveError}
           onClose={() => { setMoodModalOpen(false); setEditingEntryId(null); setSelectedTimestamp(null); }}
           onSubmit={handleMoodSubmit}
           onDelete={handleDeleteEntry}
@@ -1596,7 +1605,7 @@ export default function StudentDashboard() {
         isDarkMode={isDarkMode}
         initialEntry={modalInitialEntry}
         isReadOnly={modalReadOnly}
-        isSubmitting={isSubmitting}
+        isSubmitting={isSubmitting} isEditing={editingEntryId !== null} errorMessage={saveError}
         onClose={() => {
           setMoodModalOpen(false);
           setEditingEntryId(null);

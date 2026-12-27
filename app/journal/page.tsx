@@ -145,6 +145,7 @@ export default function JournalPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const submitInFlightRef = useRef(false);
 
   const loadEntries = async (uid: string) => {
@@ -189,23 +190,30 @@ export default function JournalPage() {
   const editingEntry = editingId ? entries.find((entry) => entry.id === editingId) ?? null : null;
   const initialEntry: ModalInitialEntry | null = editingEntry ? { title: editingEntry.title, tags: editingEntry.tags, description: editingEntry.excerpt, images: editingEntry.images, timestamp: editingEntry.timestamp } : null;
   const activeMoodOption = moods.find((mood) => mood.name === activeMood) ?? moods[1];
-  const openNewEntry = (mood: MoodName = activeMood) => { setActiveMood(mood); setEditingId(null); setModalOpen(true); };
+  const openNewEntry = (mood: MoodName = activeMood) => { setActiveMood(mood); setEditingId(null); setSaveError(null); setModalOpen(true); };
 
-  const handleSubmit = async (payload: MoodEntryPayload) => {
+  const handleSubmit = async (payload: MoodEntryPayload, action: "save" | "continue") => {
     if (!user || submitInFlightRef.current) return;
     submitInFlightRef.current = true;
     setIsSubmitting(true);
+    setSaveError(null);
     try {
       const title = payload.title.trim() || `Feeling ${payload.mood}`;
       const values = { timestamp: new Date(payload.timestamp).toISOString(), title, mood: payload.mood, excerpt: payload.description.trim() || "No additional notes for this entry.", tags: payload.tags, images: await encryptJournalImages(user.id, payload.images) };
+      let entryId = editingId;
       if (editingId) {
         const { error } = await neon.from("journal_entries").update(values).eq("id", editingId).select("id").single();
         if (error) throw error;
       } else {
-        const { error } = await neon.from("journal_entries").insert({ ...values, user_id: user.id, favorite: false });
+        const { data, error } = await neon.from("journal_entries").insert({ ...values, user_id: user.id, favorite: false }).select("id").single();
         if (error) throw error;
+        entryId = data.id;
       }
       const moodSaved = await syncMoodOnlyCheckin(payload.mood, new Date(values.timestamp).getTime());
+      if (action === "continue" && entryId) {
+        router.push(`/chat?entryId=${entryId}`);
+        return;
+      }
       await loadEntries(user.id);
       setModalOpen(false);
       setEditingId(null);
@@ -213,6 +221,7 @@ export default function JournalPage() {
       window.setTimeout(() => setSavedMessage(null), 3000);
     } catch (error) {
       console.error("Could not save journal entry:", error);
+      setSaveError("Your entry could not be saved. Check your connection and try again.");
     } finally {
       submitInFlightRef.current = false;
       setIsSubmitting(false);
@@ -288,7 +297,7 @@ export default function JournalPage() {
             </div>
           </section>
 
-          <section className="text-left" aria-labelledby="recent-entries"><div className="flex flex-col gap-4 px-1 sm:flex-row sm:items-end sm:justify-between"><div><p className={`text-xs font-semibold uppercase tracking-[0.16em] ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>Keep the little moments</p><h2 id="recent-entries" className={`mt-2 text-2xl font-semibold tracking-[-0.03em] ${isDarkMode ? "text-white" : "text-[#202548]"}`}>Recent entries</h2></div><label className={`flex w-full items-center gap-2 rounded-full border px-4 py-2.5 sm:w-72 ${isDarkMode ? "border-white/10 bg-white/5" : "border-white bg-white"}`}><MagnifyingGlass className={isDarkMode ? "text-white/50" : "text-[#858aa3]"} size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search entries" className={`w-full bg-transparent text-sm outline-none ${isDarkMode ? "text-white placeholder:text-white/40" : "text-[#202548] placeholder:text-[#9ba2b8]"}`} /></label></div>{loading ? <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className={`h-52 animate-pulse rounded-[24px] ${isDarkMode ? "bg-white/5" : "bg-white/70"}`} />)}</div> : filteredEntries.length === 0 ? <div className={`mt-4 rounded-[24px] border border-dashed p-12 text-center ${isDarkMode ? "border-white/10" : "border-[#cfd7e8]"}`}><Notebook className={`mx-auto h-10 w-10 ${isDarkMode ? "text-white/45" : "text-[#858aa3]"}`} /><p className={`mt-4 font-semibold ${isDarkMode ? "text-white" : "text-[#202548]"}`}>{search ? "No entries match your search." : "Your first entry is waiting here."}</p><p className={`mt-1 text-sm ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>Write a few lines about what today feels like.</p></div> : <div className="mt-4 grid gap-4 lg:grid-cols-3">{filteredEntries.map((entry, index) => { const mood = moods.find((item) => item.name === entry.mood) ?? moods[index % moods.length]; return <article key={entry.id} className={`group relative overflow-hidden rounded-[24px] border border-white/80 p-5 shadow-[0_10px_26px_rgba(54,63,121,0.06)] ${isDarkMode ? "border-white/10 bg-[#22294a]" : mood.entryTint} transition-transform duration-200 hover:-translate-y-1`}><div className="flex items-start justify-between gap-3"><span className={`text-[11px] font-medium ${isDarkMode ? "text-white/55" : "text-[#7f849b]"}`}>{displayDate(entry.timestamp)}</span><span className="grid h-11 w-11 place-items-center rounded-[13px] bg-white/75"><MoodAsset mood={(mood.name as MoodName)} size="sm" /></span></div><h3 className={`mt-5 line-clamp-1 text-xl font-semibold tracking-[-0.02em] ${isDarkMode ? "text-white" : "text-[#2c3155]"}`}>{entry.title}</h3><p className={`mt-2 line-clamp-3 min-h-[4.5rem] text-sm leading-6 ${isDarkMode ? "text-white/65" : "text-[#68708e]"}`}>{entry.excerpt || "Nothing written yet."}</p>{entry.images.length > 0 && <div className="mt-4 flex gap-2 overflow-hidden" aria-label={`${entry.images.length} photo${entry.images.length === 1 ? "" : "s"} attached`}><div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-neutral-200/70 bg-neutral-100 dark:border-white/10 dark:bg-white/5"><Image src={entry.images[0]} alt={`Photo attached to ${entry.title}`} fill unoptimized sizes="80px" className="object-cover" /></div>{entry.images.length > 1 && <span className={`self-center text-xs font-semibold ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>+{entry.images.length - 1}</span>}</div>}<div className={`mt-5 flex items-center justify-between border-t pt-3 ${isDarkMode ? "border-white/10" : "border-white/70"}`}><span className={`flex items-center gap-2 text-xs font-medium ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}><Clock size={14} /> {entry.mood} day · {wordCount(entry)}</span><button type="button" onClick={() => { setActiveMood((mood.name as MoodName)); setEditingId(entry.id); setModalOpen(true); }} aria-label={`Edit ${entry.title}`} className={`rounded-full p-2 opacity-70 transition hover:bg-[#5f5de8]/10 hover:text-[#5f5de8] sm:opacity-0 sm:group-hover:opacity-100 ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}><PencilSimple size={16} /></button></div></article>; })}</div>}</section>
+          <section className="text-left" aria-labelledby="recent-entries"><div className="flex flex-col gap-4 px-1 sm:flex-row sm:items-end sm:justify-between"><div><p className={`text-xs font-semibold uppercase tracking-[0.16em] ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>Keep the little moments</p><h2 id="recent-entries" className={`mt-2 text-2xl font-semibold tracking-[-0.03em] ${isDarkMode ? "text-white" : "text-[#202548]"}`}>Recent entries</h2></div><label className={`flex w-full items-center gap-2 rounded-full border px-4 py-2.5 sm:w-72 ${isDarkMode ? "border-white/10 bg-white/5" : "border-white bg-white"}`}><MagnifyingGlass className={isDarkMode ? "text-white/50" : "text-[#858aa3]"} size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search entries" className={`w-full bg-transparent text-sm outline-none ${isDarkMode ? "text-white placeholder:text-white/40" : "text-[#202548] placeholder:text-[#9ba2b8]"}`} /></label></div>{loading ? <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className={`h-52 animate-pulse rounded-[24px] ${isDarkMode ? "bg-white/5" : "bg-white/70"}`} />)}</div> : filteredEntries.length === 0 ? <div className={`mt-4 rounded-[24px] border border-dashed p-12 text-center ${isDarkMode ? "border-white/10" : "border-[#cfd7e8]"}`}><Notebook className={`mx-auto h-10 w-10 ${isDarkMode ? "text-white/45" : "text-[#858aa3]"}`} /><p className={`mt-4 font-semibold ${isDarkMode ? "text-white" : "text-[#202548]"}`}>{search ? "No entries match your search." : "Your first entry is waiting here."}</p><p className={`mt-1 text-sm ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>Write a few lines about what today feels like.</p></div> : <div className="mt-4 grid gap-4 lg:grid-cols-3">{filteredEntries.map((entry, index) => { const mood = moods.find((item) => item.name === entry.mood) ?? moods[index % moods.length]; return <article key={entry.id} className={`group relative overflow-hidden rounded-[24px] border border-white/80 p-5 shadow-[0_10px_26px_rgba(54,63,121,0.06)] ${isDarkMode ? "border-white/10 bg-[#22294a]" : mood.entryTint} transition-transform duration-200 hover:-translate-y-1`}><div className="flex items-start justify-between gap-3"><span className={`text-[11px] font-medium ${isDarkMode ? "text-white/55" : "text-[#7f849b]"}`}>{displayDate(entry.timestamp)}</span><span className="grid h-11 w-11 place-items-center rounded-[13px] bg-white/75"><MoodAsset mood={(mood.name as MoodName)} size="sm" /></span></div><h3 className={`mt-5 line-clamp-1 text-xl font-semibold tracking-[-0.02em] ${isDarkMode ? "text-white" : "text-[#2c3155]"}`}>{entry.title}</h3><p className={`mt-2 line-clamp-3 min-h-[4.5rem] text-sm leading-6 ${isDarkMode ? "text-white/65" : "text-[#68708e]"}`}>{entry.excerpt || "Nothing written yet."}</p>{entry.images.length > 0 && <div className="mt-4 flex gap-2 overflow-hidden" aria-label={`${entry.images.length} photo${entry.images.length === 1 ? "" : "s"} attached`}><div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-neutral-200/70 bg-neutral-100 dark:border-white/10 dark:bg-white/5"><Image src={entry.images[0]} alt={`Photo attached to ${entry.title}`} fill unoptimized sizes="80px" className="object-cover" /></div>{entry.images.length > 1 && <span className={`self-center text-xs font-semibold ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>+{entry.images.length - 1}</span>}</div>}<div className={`mt-5 flex items-center justify-between border-t pt-3 ${isDarkMode ? "border-white/10" : "border-white/70"}`}><span className={`flex items-center gap-2 text-xs font-medium ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}><Clock size={14} /> {entry.mood} day · {wordCount(entry)}</span><button type="button" onClick={() => { setActiveMood((mood.name as MoodName)); setEditingId(entry.id); setSaveError(null); setModalOpen(true); }} aria-label={`Edit ${entry.title}`} className={`rounded-full p-2 opacity-70 transition hover:bg-[#5f5de8]/10 hover:text-[#5f5de8] sm:opacity-0 sm:group-hover:opacity-100 ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}><PencilSimple size={16} /></button></div></article>; })}</div>}</section>
 
           <section className="grid gap-4 pb-6 lg:grid-cols-[1.3fr_0.7fr]">
             <WeeklyMoodChart entries={entries} today={today} />
@@ -296,7 +305,7 @@ export default function JournalPage() {
         </main>
       </div>
       {savedMessage && <div role="status" className="fixed bottom-6 left-1/2 z-[9999] -translate-x-1/2 rounded-full bg-[#2d3260] px-5 py-3 text-sm font-semibold text-white shadow-xl">{savedMessage}</div>}
-      <MoodEntryModal isOpen={modalOpen} mood={activeMoodOption} isDarkMode={isDarkMode} initialEntry={initialEntry} isSubmitting={isSubmitting} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
+      <MoodEntryModal isOpen={modalOpen} mood={activeMoodOption} isDarkMode={isDarkMode} initialEntry={initialEntry} isSubmitting={isSubmitting} errorMessage={saveError} onClose={() => { setModalOpen(false); setEditingId(null); }} onSubmit={handleSubmit} onDelete={editingId ? handleDelete : undefined} />
     </div>
   );
 }

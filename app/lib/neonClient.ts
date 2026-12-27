@@ -63,7 +63,7 @@ async function fetchBrowserAuthJwt() {
   }
 }
 
-async function getAccessToken() {
+async function requestAccessToken() {
   // Prefer the SDK token when it is already a real JWT. A cached get-session
   // response can otherwise expose the opaque session id, which the Data API
   // rejects with "not a valid JWT encoding".
@@ -74,6 +74,44 @@ async function getAccessToken() {
     // Fall through to a fresh session request below.
   }
   return fetchBrowserAuthJwt();
+}
+
+// Every Data API query asks for a token. Without a cache each query costs an extra
+// session round trip, which made pages with many chats take 20+ seconds to open.
+const TOKEN_EXPIRY_MARGIN_MS = 60_000;
+let cachedToken: { value: string; expiresAt: number } | null = null;
+let pendingToken: Promise<string | null> | null = null;
+
+function clearAccessToken() {
+  cachedToken = null;
+  pendingToken = null;
+}
+
+function tokenExpiry(token: string) {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload)) as { exp?: number };
+    return typeof exp === "number" ? exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function getAccessToken(): Promise<string | null> {
+  if (cachedToken && cachedToken.expiresAt - TOKEN_EXPIRY_MARGIN_MS > Date.now()) return cachedToken.value;
+  if (pendingToken) return pendingToken;
+
+  const request = requestAccessToken().then((token) => {
+    // A sign-in or sign-out during the request makes this result stale.
+    if (pendingToken === request) {
+      cachedToken = token ? { value: token, expiresAt: tokenExpiry(token) } : null;
+    }
+    return token;
+  }).finally(() => {
+    if (pendingToken === request) pendingToken = null;
+  });
+  pendingToken = request;
+  return request;
 }
 
 const dataClient = createClient({
@@ -114,6 +152,7 @@ export async function syncPendingProfile(user: { id: string; email: string }) {
 async function getCompatibleSession() {
   const { data, error } = await authClient.getSession();
   if (error || !data?.user) {
+    clearAccessToken();
     return { data: { session: null }, error: error ?? null };
   }
 
@@ -144,12 +183,14 @@ export const neon = {
         data?: { full_name?: string; student_id?: string };
       };
     }) {
+      clearAccessToken();
       const result = await authClient.signUp.email({
         email,
         password,
         name: options?.data?.full_name?.trim() || email,
         callbackURL: options?.emailRedirectTo,
       });
+      clearAccessToken();
       if (result.error) return { data: null, error: result.error };
       const session = await getCompatibleSession();
       return {
@@ -162,7 +203,9 @@ export const neon = {
     },
 
     async signInWithPassword({ email, password }: { email: string; password: string }) {
+      clearAccessToken();
       const result = await authClient.signIn.email({ email, password });
+      clearAccessToken();
       if (result.error) return { data: { user: null, session: null }, error: result.error };
       const session = await getCompatibleSession();
       return {
@@ -244,7 +287,9 @@ export const neon = {
     },
 
     async signOut() {
+      clearAccessToken();
       const { data, error } = await authClient.signOut();
+      clearAccessToken();
       return { data, error };
     },
   },

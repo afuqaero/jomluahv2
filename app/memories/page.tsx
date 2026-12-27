@@ -117,6 +117,7 @@ export default function MemoriesPage() {
   const [editingEntryId, setEditingEntryId] = useState<number | string | null>(null);
   const [activeMood, setActiveMood] = useState("Good");
   const [modalReadOnly, setModalReadOnly] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
 
   const moods = [
@@ -182,6 +183,7 @@ export default function MemoriesPage() {
     setActiveMood(entry.mood);
     setEditingEntryId(entry.id);
     setModalReadOnly(false);
+    setSaveError(null);
     setMoodModalOpen(true);
   };
 
@@ -189,6 +191,7 @@ export default function MemoriesPage() {
     setActiveMood(entry.mood);
     setEditingEntryId(entry.id);
     setModalReadOnly(true);
+    setSaveError(null);
     setMoodModalOpen(true);
   };
 
@@ -228,6 +231,7 @@ export default function MemoriesPage() {
           .eq("id", editingEntryId);
         if (error) {
           console.error("Error updating entry:", error.message);
+          setSaveError("Your entry could not be saved. Check your connection and try again.");
           return;
         }
       }
@@ -732,6 +736,7 @@ export default function MemoriesPage() {
           isDarkMode={isDarkMode}
           initialEntry={modalInitialEntry}
           isReadOnly={modalReadOnly}
+          errorMessage={saveError}
           onClose={() => {
             setMoodModalOpen(false);
             setEditingEntryId(null);

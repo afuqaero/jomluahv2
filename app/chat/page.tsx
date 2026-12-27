@@ -454,8 +454,8 @@ export default function ChatPage() {
     setPinnedChatIds(next);
   };
 
-  const refreshConversationTitle = async (sessionId: string, conversation: Message[]) => {
-    if (conversation.length < 2 || !chatUserId || manuallyRenamedChatIds.current.has(sessionId)) return;
+  const refreshConversationTitle = async (sessionId: string, conversation: Message[], userId: string) => {
+    if (conversation.length < 2 || manuallyRenamedChatIds.current.has(sessionId)) return;
     try {
       const response = await fetch("/api/chat/title", {
         method: "POST",
@@ -467,7 +467,7 @@ export default function ChatPage() {
       if (!title) return;
       const { error } = await neon
         .from("chat_sessions")
-        .update({ title: await encryptSessionText(chatUserId, title) })
+        .update({ title: await encryptSessionText(userId, title) })
         .eq("id", sessionId);
       if (error) return;
       setRecentChats((previous) => previous.map((chat) => chat.id === sessionId ? { ...chat, title } : chat));
@@ -568,7 +568,9 @@ export default function ChatPage() {
 
   // Simulates AI responses based on message flow with a realistic typewriter effect
   // Fetches AI response from local API endpoint with a realistic typewriter effect
-  const simulateBotResponse = async (userText: string, currentMessages: Message[], sessionId: string) => {
+  // userId is passed in because the first call can run before chatUserId state
+  // is set (opening a chat straight from a journal entry).
+  const simulateBotResponse = async (userText: string, currentMessages: Message[], sessionId: string, userId: string) => {
     setIsTyping(true);
     const requestController = new AbortController();
     activeRequestRef.current = requestController;
@@ -686,7 +688,7 @@ export default function ChatPage() {
         const { error: summaryDbError } = await neon
           .from("chat_sessions")
           .update({
-            context_summary: await encryptSessionText(chatUserId!, nextSummary.contextSummary),
+            context_summary: await encryptSessionText(userId, nextSummary.contextSummary),
             summary_message_count: nextSummary.summaryMessageCount,
           })
           .eq("id", sessionId);
@@ -698,7 +700,7 @@ export default function ChatPage() {
         .insert({
           session_id: sessionId,
           sender: "bot",
-          text: await encryptChatPayload(chatUserId!, { text: replyText }),
+          text: await encryptChatPayload(userId, { text: replyText }),
         })
         .select("id")
         .single();
@@ -709,7 +711,7 @@ export default function ChatPage() {
         ));
       }
 
-      void refreshConversationTitle(sessionId, [...currentMessages, { id: botMsgId, sender: "bot", text: replyText, timestamp: getFormattedTime() }]);
+      void refreshConversationTitle(sessionId, [...currentMessages, { id: botMsgId, sender: "bot", text: replyText, timestamp: getFormattedTime() }], userId);
 
       // Reload sidebar list to show updated preview
       const { data: { session } } = await neon.auth.getSession();
@@ -745,7 +747,7 @@ export default function ChatPage() {
         .insert({
           session_id: sessionId,
           sender: "bot",
-          text: await encryptChatPayload(chatUserId!, { text: replyText })
+          text: await encryptChatPayload(userId, { text: replyText })
         });
     } finally {
       if (activeRequestRef.current === requestController) activeRequestRef.current = null;
@@ -848,7 +850,7 @@ export default function ChatPage() {
       loadRecentChats(uid);
 
       // Query companion response
-      simulateBotResponse(userText, [userMsg], sessionId);
+      simulateBotResponse(userText, [userMsg], sessionId, uid);
     } catch (err) {
       console.error("Error handling initial entry:", err);
     }
@@ -977,7 +979,7 @@ export default function ChatPage() {
       
       // 3. Query companion response
       if (sessionId) {
-        simulateBotResponse(text, updatedMessages, sessionId);
+        simulateBotResponse(text, updatedMessages, sessionId, uid);
       }
     } catch (err) {
       console.error("Error sending message:", err);
@@ -1603,7 +1605,7 @@ function renderFormattedText(text: string) {
         const numberMatch = block.lines[0].match(/^\d+\.\s+(.*)$/);
         const content = numberMatch ? numberMatch[1] : block.lines[0];
         return (
-          <ol key={blockIdx} className="list-decimal pl-5 my-1 text-sm sm:text-base leading-relaxed">
+          <ol key={blockIdx} start={Number.parseInt(block.lines[0], 10) || 1} className="list-decimal pl-5 my-1 text-sm sm:text-base leading-relaxed">
             <li>{parseInlineMarkdown((numberMatch && numberMatch[1]) || content)}</li>
           </ol>
         );
