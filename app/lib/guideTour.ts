@@ -123,7 +123,6 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "diary-photos", topic: "journal", pose: "heart", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-photos")], say: "Awak boleh **tambah gambar** untuk simpan kenangan." },
   { id: "diary-save", topic: "journal", on: "/journal", inside: "diary", press: openDiary, target: [guide("diary-save")], say: "**Save Mood** untuk simpan. **Chat with AI** untuk simpan dan terus borak dengan saya. Tak nak simpan? Tekan **Seterusnya**.", cheer: "Bagus! Senang, kan?" },
   { id: "entries", topic: "journal", pose: "search", on: "/journal", target: [guide("entries")], say: "Ini **laluan mood** awak. Setiap muka ialah satu hari, **tekan** untuk tengok diarinya. Taip di kotak atas untuk **cari**." },
-  { id: "weekly", topic: "journal", pose: "chart", on: "/journal", target: [guide("weekly-mood")], say: "Ini **mood awak minggu ini**. Markahnya sampai 5. Lagi tinggi, lagi gembira hari itu." },
 
   { id: "memories", topic: "memories", pose: "read", path: "/memories", target: tab("/memories"), say: "Nak baca semula **cerita lama**? Tekan **Memories**.", cheer: "Bagus! **Semua diari lama** awak ada di sini, ikut bulan." },
   { id: "memory-filters", topic: "memories", pose: "search", on: "/memories", target: [guide("memory-filters")], say: "Cari kenangan guna **perkataan**, **bulan** atau **mood**. Contohnya, tekan **Happy** untuk tengok hari yang gembira saja." },

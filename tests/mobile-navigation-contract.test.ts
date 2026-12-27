@@ -49,7 +49,6 @@ test("student pages expose mobile logout that routes to login", () => {
 test("mobile layouts omit desktop-only chat logout and keep mobile-first journal content", () => {
   assert.doesNotMatch(chatSource, /<MobileLogoutButton \/>/);
   assert.match(journalSource, /sm:hidden/);
-  assert.match(journalSource, /How are you feeling\?/);
   assert.match(ideasSource, /<div className="hidden text-left max-w-xl lg:block">/);
 });
 
@@ -63,14 +62,12 @@ test("mood analysis mobile uses the responsive desktop information architecture"
 });
 
 test("journal mobile shell keeps the mood card content", () => {
+  const moodPathSource = readFileSync(new URL("../app/journal/MoodPath.tsx", import.meta.url), "utf8");
   assert.match(journalSource, /bg-\[#5f5de8\][\s\S]*sm:hidden/);
-  assert.match(journalSource, /Your private journal/);
-  assert.match(journalSource, /How are you feeling\?/);
-  assert.match(journalSource, /onClick=\{\(\) => openNewEntry\(mood\.name\)\}/);
-  assert.match(journalSource, /aria-label=\{`Log mood \$\{mood\.name\}`\}/);
-  assert.match(journalSource, /Start with how you feel/);
+  assert.match(moodPathSource, /How are you feeling right now\?/);
+  assert.match(moodPathSource, /onClick=\{\(\) => onWrite\(mood, selected\)\}/);
+  assert.match(moodPathSource, /aria-label=\{`Log mood \$\{mood\}`\}/);
   assert.match(journalSource, /<MoodPath/);
-  assert.match(journalSource, /What is on your mind today\?/);
   assert.match(journalSource, /pb-28 lg:pb-12/);
 });
 

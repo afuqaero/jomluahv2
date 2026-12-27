@@ -155,7 +155,7 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
           <section className="mp-stop" aria-label="Selected day">
             <button type="button" className="mp-step" aria-label="Earlier entry" disabled={earlier === undefined} onClick={() => earlier !== undefined && onPick(earlier)}><ArrowLeft size={22} weight="bold" /></button>
             <div className="mp-card" key={selected} aria-live="polite">
-              {list.length ? list.map((entry) => (
+              {list.length ? <>{list.map((entry) => (
                 <article key={entry.id}>
                   <Face mood={entry.mood} size={104} />
                   <div className="mp-text">
@@ -170,15 +170,17 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
                     <button type="button" onClick={() => onChat(entry)}><ChatCircleDots size={18} weight="duotone" />Chat about this</button>
                   </div>
                 </article>
-              )) : !count ? (
+              ))}
+                <div data-guide={selected === currentDay ? "diary-moods" : undefined} className="mp-more"><span>Write another</span>{LEVELS.map((mood) => <button key={mood} type="button" aria-label={`Log mood ${mood}`} title={mood} onClick={() => onWrite(mood, selected)}><Face mood={mood} size={34} /></button>)}</div>
+              </> : !count ? (
                 <p className="mp-empty">This month has not started yet.</p>
-              ) : selected === currentDay ? (
-                <div className="mp-empty"><h3>Nothing written today yet</h3><p>Pick a mood above. One honest line is enough.</p></div>
               ) : (
-                <div className="mp-empty">
-                  <p className="mp-date">{longDate(dayNoon(selected))}</p>
-                  <h3>You didn&apos;t write on this day. How was it?</h3>
-                  <div className="mp-pick">{LEVELS.map((mood) => <button key={mood} type="button" onClick={() => onWrite(mood, selected)}><Face mood={mood} size={48} />{mood}</button>)}</div>
+                <div className="mp-ask">
+                  <div>
+                    <h3>{selected === currentDay ? "Today" : longDate(dayNoon(selected))}</h3>
+                    <p>{selected === currentDay ? "How are you feeling right now?" : "You didn\u2019t write on this day. How was it?"}</p>
+                  </div>
+                  <div data-guide={selected === currentDay ? "diary-moods" : undefined} className="mp-pick">{LEVELS.map((mood) => <button key={mood} type="button" aria-label={`Log mood ${mood}`} onClick={() => onWrite(mood, selected)}><Face mood={mood} size={48} />{mood}</button>)}</div>
                 </div>
               )}
             </div>

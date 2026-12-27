@@ -1,10 +1,10 @@
 "use client";
 
-import { moodScores, syncMoodOnlyCheckin } from "../lib/syncMoodOnlyCheckin";
+import { syncMoodOnlyCheckin } from "../lib/syncMoodOnlyCheckin";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDots, Sparkle } from "@phosphor-icons/react";
+import { Sparkle } from "@phosphor-icons/react";
 import { neon } from "../lib/neonClient";
 import { decryptJournalImages, encryptJournalImages, restoreChatEncryptionKey } from "../lib/chatEncryption";
 import AppSidebar, { MobileBottomNav, MobileLogoutButton } from "../components/AppSidebar";
@@ -32,63 +32,9 @@ const moods: MoodOption[] = [
   { name: "Sad", color: "bg-indigo-100", icon: <MoodAsset mood="Sad" size="card" /> },
 ];
 
-function MoodAsset({ mood, size = "sm", className = "" }: { mood: MoodName; size?: "sm" | "card"; className?: string }) {
+function MoodAsset({ mood, size = "card" }: { mood: MoodName; size?: "sm" | "card" }) {
   const dimensions = size === "card" ? 72 : 48;
-  return <Image src={moodAssets[mood]} alt="" width={dimensions} height={dimensions} className={`h-auto w-auto object-contain ${className}`} />;
-}
-
-const dayMs = 86400000;
-// Malaysia observes UTC+8 year-round.
-const malaysiaDay = (timestamp: number) => Math.floor((timestamp + 8 * 3600000) / dayMs);
-
-function WeeklyMoodChart({ entries, today }: { entries: JournalEntry[]; today: number }) {
-  const currentDay = malaysiaDay(today);
-  const weekday = (new Date(currentDay * dayMs).getUTCDay() + 6) % 7;
-  const monday = currentDay - weekday;
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(label => ({
-    label, total: 0, count: 0,
-  }));
-  for (const entry of entries) {
-    const day = days[malaysiaDay(entry.timestamp) - monday];
-    const score = moodScores[entry.mood];
-    if (!day || !Number.isFinite(score)) continue;
-    day.total += score;
-    day.count++;
-  }
-
-  return (
-    <div data-guide="weekly-mood" className="min-w-0 rounded-[24px] bg-[#dce8fb] p-6 text-left text-[#3c3489] sm:p-7">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#53638b]">Your weekly mood</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">Daily average out of 5</h2>
-        </div>
-        <CalendarDots size={28} weight="duotone" className="text-[#5f5de8]" />
-      </div>
-      {days.some(day => day.count) ? (
-        <ul className="mt-5 grid grid-cols-7 gap-1 text-center text-[11px] sm:gap-2 sm:text-xs">
-          {days.map(({ label, total, count }, index) => {
-            const average = count ? total / count : 0;
-            const isToday = index === weekday;
-            return (
-              <li key={label} aria-current={isToday ? "date" : undefined}>
-                <div className="flex h-24 flex-col justify-end gap-1 border-b border-[#aabce6]">
-                  {count > 0 ? <>
-                    <span>{average.toFixed(1)}</span>
-                    <span className="sr-only">from {count} saved journal entries</span>
-                    <div className={isToday ? "rounded-t-lg bg-[#5f5de8]" : "rounded-t-lg bg-[#aabce6]"}
-                      style={{ height: (average / 5) * 72 }} />
-                  </> : <span className="sr-only">No saved mood</span>}
-                </div>
-                <div className={isToday ? "mt-2 font-bold text-[#403dc4]" : "mt-2"}>{label}</div>
-                {isToday && <div className="text-[10px] text-[#403dc4]">Today</div>}
-              </li>
-            );
-          })}
-        </ul>
-      ) : <p className="mt-7 text-sm">Save a journal entry to see your mood here this week.</p>}
-    </div>
-  );
+  return <Image src={moodAssets[mood]} alt="" width={dimensions} height={dimensions} className="h-auto w-auto object-contain" />;
 }
 
 export default function JournalPage() {
@@ -213,31 +159,7 @@ export default function JournalPage() {
 
         <MobileBottomNav />
 
-        <main className={`relative z-10 w-full pb-28 lg:pb-12 ${isDarkMode ? "mp-dark" : ""}`}>
-          <section className={`flex flex-col gap-4 px-4 py-5 text-left lg:flex-row lg:items-center lg:justify-between lg:px-11 ${isDarkMode ? "bg-[#22294a]" : "bg-white"}`} aria-labelledby="mood-prompt">
-            <div>
-              <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${isDarkMode ? "text-white/55" : "text-[#858aa3]"}`}>Your private journal</p>
-              <h1 id="mood-prompt" className={`mt-1 text-2xl font-semibold tracking-[-0.03em] ${isDarkMode ? "text-white" : "text-[#3c3489]"}`}>
-                <span className="sm:hidden">How are you feeling?</span><span className="hidden sm:inline">What is on your mind today?</span>
-              </h1>
-              <button type="button" onClick={() => openNewEntry(activeMood)} className="mt-1 hidden items-center gap-2 text-sm font-semibold text-[#5f5de8] hover:text-[#4542c8] sm:inline-flex">Start with how you feel, or open a blank page <ArrowRight size={16} weight="bold" /></button>
-            </div>
-            <div data-guide="diary-moods" className="grid grid-cols-4 gap-2 sm:gap-3">
-              {moods.map((mood) => (
-                <button
-                  key={mood.name}
-                  type="button"
-                  onClick={() => openNewEntry(mood.name)}
-                  aria-label={`Log mood ${mood.name}`}
-                  className={`flex min-w-0 flex-col items-center gap-1.5 rounded-[18px] border px-2 py-2.5 transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5f5de8] sm:min-w-[92px] ${isDarkMode ? "border-white/10 bg-white/5 text-white" : "border-[#e7e9f1] bg-[#fafbfe] text-[#3c3489]"}`}
-                >
-                  <MoodAsset mood={mood.name} size="sm" className="!h-12 !w-12" />
-                  <span className="text-xs font-semibold">{mood.name}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
+        <main className={`relative z-10 flex min-h-screen w-full flex-col pb-28 lg:pb-12 ${isDarkMode ? "mp-dark bg-[#453cb8]" : "bg-[#635bdf]"}`}>
           <MoodPath
             entries={entries}
             today={today}
@@ -251,10 +173,9 @@ export default function JournalPage() {
             onPick={setPickedDay}
             onOpen={openEntry}
             onChat={(entry) => router.push(`/chat?entryId=${entry.id}`)}
-            onWrite={(mood, day) => openNewEntry(mood, dayNoon(day))}
+            onWrite={(mood, day) => openNewEntry(mood, day === dayKey(Date.now()) ? null : dayNoon(day))}
           />
 
-          <div className="px-4 py-6 lg:px-11"><WeeklyMoodChart entries={entries} today={today} /></div>
         </main>
       </div>
       {savedMessage && <div role="status" className="fixed bottom-6 left-1/2 z-[9999] -translate-x-1/2 rounded-full bg-[#5148cf] px-5 py-3 text-sm font-semibold text-white shadow-xl">{savedMessage}</div>}
