@@ -111,11 +111,11 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
     <div data-guide="entries" className="mp">
       <header className="mp-head">
         <h2 id="recent-entries" className="mp-month">{monthName(dayNoon(first))}</h2>
-        <div className="mp-arrows">
-          <button type="button" aria-label="Previous month" onClick={() => onMonth(month - 1)}><ArrowLeft size={20} weight="bold" /></button>
-          <button type="button" aria-label="Next month" disabled={month >= currentMonth} onClick={() => onMonth(month + 1)}><ArrowRight size={20} weight="bold" /></button>
+        <div data-guide="months" className="mp-arrows">
+          <button type="button" aria-label="Previous month" title="Previous month" onClick={() => onMonth(month - 1)}><ArrowLeft size={20} weight="bold" /></button>
+          <button type="button" aria-label="Next month" title="Next month" disabled={month >= currentMonth} onClick={() => onMonth(month + 1)}><ArrowRight size={20} weight="bold" /></button>
         </div>
-        <label className="mp-search"><MagnifyingGlass size={17} /><input value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search entries" aria-label="Search entries" /></label>
+        <label data-guide="entry-search" className="mp-search"><MagnifyingGlass size={17} /><input value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search entries" aria-label="Search entries" /></label>
       </header>
 
       {loading ? <div className="mp-loading" role="status">Opening your journal…</div> : query ? (
@@ -153,8 +153,8 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
           </div>
 
           <section className="mp-stop" aria-label="Selected day">
-            <button type="button" className="mp-step" aria-label="Earlier entry" disabled={earlier === undefined} onClick={() => earlier !== undefined && onPick(earlier)}><ArrowLeft size={22} weight="bold" /></button>
-            <div className={list.length || !count ? "mp-card" : "mp-blank"} key={selected} aria-live="polite">
+            <button type="button" className="mp-step" aria-label="Earlier entry" title="Earlier entry" disabled={earlier === undefined} onClick={() => earlier !== undefined && onPick(earlier)}><ArrowLeft size={22} weight="bold" /></button>
+            <div data-guide={list.length ? "day-card" : undefined} className={list.length || !count ? "mp-card" : "mp-blank"} key={selected} aria-live="polite">
               {list.length ? <>{list.map((entry) => (
                 <article key={entry.id}>
                   <Face mood={entry.mood} size={104} />
@@ -166,7 +166,7 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
                     {entry.images.length > 0 && <div className="mp-photos" aria-label={`${entry.images.length} photo${entry.images.length === 1 ? "" : "s"} attached`}>{entry.images.slice(0, 4).map((src, i) => <Image key={i} src={src} alt={`Photo ${i + 1} attached to ${entry.title}`} width={80} height={64} unoptimized />)}</div>}
                   </div>
                   <div className="mp-actions">
-                    <button type="button" aria-label={`Open ${entry.title}`} onClick={() => onOpen(entry)}>Open</button>
+                    <button type="button" data-guide="entry-open" aria-label={`Open ${entry.title}`} onClick={() => onOpen(entry)}>Open</button>
                     <button type="button" onClick={() => onChat(entry)}><ChatCircleDots size={18} weight="duotone" />Chat about this</button>
                   </div>
                 </article>
@@ -176,7 +176,7 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
                 <p className="mp-empty">This month has not started yet.</p>
               ) : null}
             </div>
-            <button type="button" className="mp-step" aria-label="Later entry" disabled={later === undefined} onClick={() => later !== undefined && onPick(later)}><ArrowRight size={22} weight="bold" /></button>
+            <button type="button" className="mp-step" aria-label="Later entry" title="Later entry" disabled={later === undefined} onClick={() => later !== undefined && onPick(later)}><ArrowRight size={22} weight="bold" /></button>
           </section>
         </>
       )}

@@ -84,7 +84,7 @@ export default function ScrollButtons({ paneRef, topLabel = "Go to top", bottomL
   };
 
   return (
-    <div role="group" aria-label="Scroll" className={`fixed top-1/2 z-30 flex -translate-y-1/2 flex-col overflow-hidden rounded-full border border-[#635bdf]/25 bg-white/55 backdrop-blur-sm transition-[opacity,background-color] duration-300 focus-within:bg-white focus-within:opacity-100 hover:bg-white hover:opacity-100 xl:opacity-100 ${isScrolling ? "opacity-100" : "opacity-45"} ${className}`}>
+    <div data-guide="scroll-buttons" role="group" aria-label="Scroll" className={`fixed top-1/2 z-30 flex -translate-y-1/2 flex-col overflow-hidden rounded-full border border-[#635bdf]/25 bg-white/55 backdrop-blur-sm transition-[opacity,background-color] duration-300 focus-within:bg-white focus-within:opacity-100 hover:bg-white hover:opacity-100 xl:opacity-100 ${isScrolling ? "opacity-100" : "opacity-45"} ${className}`}>
       {[
         { label: topLabel, icon: ArrowUp, toTop: true, done: position.atTop },
         { label: bottomLabel, icon: ArrowDown, toTop: false, done: position.atBottom },

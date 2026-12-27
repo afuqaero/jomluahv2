@@ -23,7 +23,7 @@ export function JournalCard({ journal, userId, onRemove }: { journal: JournalRef
 
   return (
     <div className="flex w-full items-center gap-3 rounded-2xl border border-[#dcd9ee] bg-[#faf9ff] py-2.5 pl-3 pr-2 text-left text-[#1d2030]">
-      <button type="button" onClick={() => setPeeking(true)} disabled={!userId} aria-haspopup="dialog" aria-label={`Read your journal entry: ${journal.title}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:opacity-80">
+      <button type="button" onClick={() => setPeeking(true)} disabled={!userId} aria-haspopup="dialog" data-guide={userId ? "read-entry" : undefined} aria-label={`Read your journal entry: ${journal.title}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left hover:opacity-80">
         <Image src={journalMoodImage(journal.mood)} alt="" width={36} height={33} className="h-[33px] w-9 shrink-0 object-contain" />
         <span className="min-w-0 flex-1 pr-2">
           <span className="block truncate text-[15px] font-semibold">{journal.title}</span>

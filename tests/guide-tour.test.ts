@@ -23,7 +23,7 @@ test("every step marks its important words", () => {
 });
 
 test("the things the guide points at exist in the app", () => {
-  const sources = ["app/chat/page.tsx", "app/journal/page.tsx", "app/journal/MoodPath.tsx", "app/memories/page.tsx", "app/memories/ThrowbackFeed.tsx", "app/moodanalysis/page.tsx", "app/moodanalysis/MoodTiles.tsx", "app/ideaboard/page.tsx", "app/journal/NewFolderModal.tsx", "app/components/ChatJournalCard.tsx", "app/components/JournalPicker.tsx", "app/components/PersonalizationModal.tsx", "app/dashboard/MoodEntryModal.tsx"].map(read).join("\n");
+  const sources = ["app/chat/page.tsx", "app/journal/page.tsx", "app/journal/MoodPath.tsx", "app/memories/page.tsx", "app/memories/ThrowbackFeed.tsx", "app/moodanalysis/page.tsx", "app/moodanalysis/MoodTiles.tsx", "app/ideaboard/page.tsx", "app/journal/NewFolderModal.tsx", "app/components/ChatJournalCard.tsx", "app/components/JournalPicker.tsx", "app/components/PersonalizationModal.tsx", "app/components/JournalPeek.tsx", "app/components/ScrollButtons.tsx", "app/dashboard/MoodEntryModal.tsx"].map(read).join("\n");
   const selectors = GUIDE_STEPS.flatMap((step) => [...(step.target ?? []), ...(step.press ?? []), step.appears ?? ""]).concat(Object.values(GUIDE_DIALOGS));
   for (const selector of selectors) {
     for (const [, name] of selector.matchAll(/data-guide="([^"]+)"/g)) assert.match(sources, new RegExp(`data-guide"?[=:][^>]{0,70}"${name}"`), name);
@@ -38,7 +38,7 @@ test("Next passes over what is done, and Back passes over opening pages", () => 
   assert.equal(nextGuideStep(0, 1, () => false), 0);
   assert.equal(nextGuideStep(at("chat"), 1, (step) => step.id === "chat"), at("new-chat"));
   assert.equal(nextGuideStep(GUIDE_STEPS.length, 1, () => false), GUIDE_STEPS.length);
-  assert.equal(nextGuideStep(at("journal"), -1, () => false), at("emergency"));
+  assert.equal(nextGuideStep(at("journal"), -1, () => false), at("logout"));
   assert.equal(nextGuideStep(-1, -1, () => false), 0);
 });
 

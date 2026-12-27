@@ -267,7 +267,9 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
           {localReadOnly && (
             <button
               onClick={() => setLocalReadOnly(false)}
+              data-guide="view-tools"
               aria-label="Edit entry"
+              title="Edit entry"
               className={`absolute top-4 right-16 z-10 w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
                 "border-transparent bg-white text-[#3c3489] shadow-sm hover:text-[#635bdf]"
               }`}
@@ -288,6 +290,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
                 }
               }}
               aria-label="Delete entry"
+              title="Delete entry"
               className={`absolute top-4 z-10 ${localReadOnly ? "right-28" : "right-16"} w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
                 "border-transparent bg-white text-[#3c3489] shadow-sm hover:text-rose-600"
               }`}
@@ -340,7 +343,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
               )}
 
               <div className="flex justify-end pt-1">
-                <button type="button" onClick={() => onSubmit(payload(), "continue")} className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#635bdf] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#635bdf]/25 transition hover:-translate-y-0.5 hover:bg-[#5148cf] sm:w-auto">
+                <button type="button" data-guide="view-chat" onClick={() => onSubmit(payload(), "continue")} className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#635bdf] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#635bdf]/25 transition hover:-translate-y-0.5 hover:bg-[#5148cf] sm:w-auto">
                   <ChatCircleDots weight="fill" className="h-5 w-5" /> Chat with AI
                 </button>
               </div>

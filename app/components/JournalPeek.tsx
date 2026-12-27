@@ -61,7 +61,7 @@ export default function JournalPeek({ userId, journal, onClose }: { userId: stri
           </div>
           <button type="button" onClick={() => dialogRef.current?.close()} aria-label="Close" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#5d5f72] hover:bg-[#ecebf5]"><X size={18} weight="bold" /></button>
         </header>
-        <div className="scrollbar-thin min-h-0 overflow-y-auto px-5 py-4">
+        <div data-guide="peek-body" className="scrollbar-thin min-h-0 overflow-y-auto px-5 py-4">
           {!entry && <p role="status" className="text-[15px] text-[#5d5f72]">{problem || "Opening your entry…"}</p>}
           {entry && <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed">{note || "Only a mood was saved, with no words."}</p>}
           {!!entry?.tags?.length && <ul className="mt-4 flex flex-wrap gap-1.5">{entry.tags.map((tag) => <li key={tag} className="rounded-full bg-[#ecebfb] px-3 py-1 text-[13px] font-semibold text-[#5148cf]">{tag}</li>)}</ul>}

@@ -255,15 +255,15 @@ export default function IdeaBoardPage() {
             <p>{note.body || "Nothing written yet."}</p>
             <div className="ib-card-actions">
               <button type="button" data-guide="idea-edit" className="ib-pill ib-ink" onClick={() => openNote(note.id)}><NotePencil weight="bold" size={18} /> Edit idea</button>
-              <button type="button" className="ib-round" onClick={() => deleteNote(note.id)} aria-label={`Delete idea ${note.title || "Untitled"}`}><TrashSimple weight="bold" size={18} /></button>
+              <button type="button" className="ib-round" onClick={() => deleteNote(note.id)} aria-label={`Delete idea ${note.title || "Untitled"}`} title="Delete idea"><TrashSimple weight="bold" size={18} /></button>
             </div>
           </article>
         </div>
         {total > 1 && (
           <div data-guide="idea-flip" className="ib-flip">
-            <button type="button" onClick={() => setCardAt((at - 1 + total) % total)} aria-label="Previous idea"><CaretLeft weight="bold" size={20} /></button>
+            <button type="button" onClick={() => setCardAt((at - 1 + total) % total)} aria-label="Previous idea" title="Previous idea"><CaretLeft weight="bold" size={20} /></button>
             <span aria-live="polite">{at + 1} of {total}</span>
-            <button type="button" onClick={() => setCardAt((at + 1) % total)} aria-label="Next idea"><CaretRight weight="bold" size={20} /></button>
+            <button type="button" onClick={() => setCardAt((at + 1) % total)} aria-label="Next idea" title="Next idea"><CaretRight weight="bold" size={20} /></button>
           </div>
         )}
       </>
@@ -287,13 +287,13 @@ export default function IdeaBoardPage() {
               <EditableTitle value={task.title} kind="task" onSave={(title) => renameNote(folder.id, task.id, title)}>
                 <span className={task.completed ? "line-through opacity-60" : ""}>{task.title}</span>
               </EditableTitle>
-              <button type="button" className="ib-round" onClick={() => deleteNote(task.id)} aria-label={`Delete task ${task.title}`}><TrashSimple weight="bold" size={16} /></button>
+              <button type="button" className="ib-round" onClick={() => deleteNote(task.id)} aria-label={`Delete task ${task.title}`} title="Delete task"><TrashSimple weight="bold" size={16} /></button>
             </li>
           ))}
         </ul>
         <form data-guide="task-add" className="ib-add" onSubmit={addTask}>
           <input value={taskText} onChange={(event) => { setTaskText(event.target.value); setTaskProblem(""); }} placeholder="Add a new task..." aria-label="New task" aria-invalid={Boolean(taskProblem)} />
-          <button type="submit" aria-label="Add task"><Plus weight="bold" size={20} /></button>
+          <button type="submit" aria-label="Add task" title="Add task"><Plus weight="bold" size={20} /></button>
           {taskProblem && <span role="alert" className="ib-problem">{taskProblem}</span>}
         </form>
       </div>
@@ -306,7 +306,7 @@ export default function IdeaBoardPage() {
         <button type="button" data-guide="all-notebooks" className="ib-pill ib-white" onClick={() => openFolder(null)}><CaretLeft weight="bold" size={16} /> All notebooks</button>
         <div className="ib-bar-end">
           {folder.type === "journal" && <button type="button" data-guide="new-note" className="ib-pill ib-ink" onClick={() => openNote(null)}><Plus weight="bold" size={16} /> New Note</button>}
-          <button type="button" className="ib-round" onClick={() => deleteFolder(folder)} aria-label="Delete notebook"><TrashSimple weight="bold" size={18} /></button>
+          <button type="button" className="ib-round" onClick={() => deleteFolder(folder)} aria-label="Delete notebook" title="Delete notebook"><TrashSimple weight="bold" size={18} /></button>
         </div>
       </div>
       <header className="ib-inside-head">

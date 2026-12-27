@@ -113,7 +113,7 @@ export default function ThrowbackFeed({ entries, now }: Props) {
           {memories.length > 0 ? (
             <p className="tb-end">That&apos;s all for today. To read or write any day, open your <Link href="/journal">Journal</Link>.</p>
           ) : (
-            <section className="tb-wait">
+            <section data-guide="memory-wait" className="tb-wait">
               <Image src="/assets/friends/friend-cloud.webp" alt="" width={467} height={480} />
               <h2>{comesBack ? `Your first memory comes back on ${weekday(comesBack)}` : "Write a diary, and it will come back to you"}</h2>
               <p>A week after you write something, JomLuah brings it back here. Then again after a month, three months, six months and every year.</p>
@@ -140,7 +140,7 @@ export default function ThrowbackFeed({ entries, now }: Props) {
             <header>
               {part && reading && <button type="button" onClick={() => setReading(null)} aria-label={`Back to ${part.title}`}><ArrowLeft weight="bold" size={18} /></button>}
               <h2 id="tb-dialog-title">{reading ? reading.title : part?.month ? `${part.title}, ${part.month}` : part?.title}</h2>
-              <button type="button" onClick={close} aria-label="Close memories"><X weight="bold" size={18} /></button>
+              <button type="button" onClick={close} aria-label="Close memories" title="Close"><X weight="bold" size={18} /></button>
             </header>
             {reading ? (
               <article className="tb-read">

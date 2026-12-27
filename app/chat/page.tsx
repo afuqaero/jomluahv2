@@ -12,9 +12,7 @@ import {
   Check,
   XCircle,
   Copy,
-  HandHeart,
   BookBookmark,
-  Signpost,
   ArrowRight,
   SlidersHorizontal,
   ThumbsUp,
@@ -174,12 +172,6 @@ const MOOD_STARTERS = [
 ];
 
 const moodImage = (name: string) => MOOD_STARTERS.find((mood) => mood.name === name)?.image ?? MOOD_STARTERS[2].image;
-
-const STARTERS = [
-  { icon: HandHeart, title: "I need a safe place to say this", text: "I need a safe place to say what I have been holding in" },
-  { icon: MagnifyingGlass, title: "Help me understand what I’m feeling", text: "Help me understand what I’m feeling" },
-  { icon: Signpost, title: "Help me choose a gentle next step", text: "Help me choose a gentle next step" },
-];
 
 function getGreeting() {
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kuala_Lumpur", hour: "numeric", hourCycle: "h23" }).format(new Date()));
@@ -1374,7 +1366,7 @@ export default function ChatPage() {
       <div className="mt-1 border-t border-[#e4e2ee] pt-1.5">
         <button type="button" onClick={() => { if (isHistoryOpen) closeHistory(); startGuide(); }} className={sideRow}><Star size={21} className="text-[#5d5f72]" /> Take the tour</button>
         <button type="button" data-guide="personalise" onClick={() => setIsPersonalizationOpen(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
-        <button type="button" onClick={handleChatLogout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
+        <button type="button" data-guide="logout" onClick={handleChatLogout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
       </div>
     </div>
   );
@@ -1406,12 +1398,12 @@ export default function ChatPage() {
             className={`scrollbar-thin max-h-48 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-left text-[16px] leading-6 text-[#1d2030] outline-none placeholder:text-[#6f7183] ${hasMessages ? "min-h-11" : "min-h-[72px]"}`}
           />
           <JournalButton onClick={() => setIsJournalPickerOpen(true)} disabled={!chatUserId} />
-          <button type="button" onClick={() => isTyping ? handleStopMessage() : handleSendMessage()} disabled={!isTyping && !inputValue.trim() && !attachedJournal} aria-label={isTyping ? "Stop message" : "Send message"} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-colors hover:bg-[#524ac9] disabled:bg-[#ebe9f8] disabled:text-[#8c88b8]">
+          <button type="button" onClick={() => isTyping ? handleStopMessage() : handleSendMessage()} disabled={!isTyping && !inputValue.trim() && !attachedJournal} title={isTyping ? "Stop" : "Send"} aria-label={isTyping ? "Stop message" : "Send message"} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#635bdf] text-white transition-colors hover:bg-[#524ac9] disabled:bg-[#ebe9f8] disabled:text-[#8c88b8]">
             {isTyping ? <Stop size={17} weight="fill" /> : <ArrowUp size={20} weight="bold" />}
           </button>
         </div>
         {!hasMessages && (
-          <div data-guide="moods" className="mt-1 grid grid-cols-4 gap-1.5 px-1 pb-1 sm:flex sm:items-center" role="group" aria-label="Start with how you feel">
+          <div data-guide="moods" className="mt-3 grid grid-cols-4 gap-1.5 px-1 pb-1.5 sm:flex sm:items-center sm:gap-2.5 sm:px-2" role="group" aria-label="Start with how you feel">
             <span className="mr-1 hidden pl-2 text-sm text-[#5d5f72] sm:inline">I’m feeling</span>
             {MOOD_STARTERS.map((mood) => (
               <button key={mood.name} type="button" onClick={() => pickMood(mood.name)} aria-pressed={selectedMood === mood.name} className={`flex h-10 items-center justify-center gap-1 rounded-full text-[13px] font-medium transition-colors sm:gap-1.5 sm:pl-1.5 sm:pr-3 sm:text-sm ${selectedMood === mood.name ? "bg-[#635bdf] text-white" : "bg-[#f3f2fe] text-[#1d2030] hover:bg-[#e3e0fd]"}`}>
@@ -1485,7 +1477,7 @@ export default function ChatPage() {
             {hasMessages && <button type="button" data-guide="new-chat" onClick={startNewChat} aria-label="Start a new chat" title="New chat" className={`h-11 w-11 place-items-center rounded-xl text-[#5d5f72] hover:bg-[#f3f2fe] hover:text-[#635bdf] ${isConversationSidebarCollapsed ? "grid" : "grid lg:hidden"}`}><Plus size={22} /></button>}
           </header>
           {hasMessages && conversationTopics.length > 1 && (
-            <aside className="pointer-events-auto absolute right-2 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-end opacity-60 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
+            <aside data-guide="topic-map" className="pointer-events-auto absolute right-2 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-end opacity-60 transition-opacity duration-200 hover:opacity-100 xl:flex" aria-label="Conversation topics">
               <div className="flex max-h-[44vh] flex-col items-end gap-2 overflow-y-auto px-1 py-2 scrollbar-none">
                 {conversationTopics.map((topic) => {
                   const showLabel = (element: HTMLElement) => {
@@ -1523,22 +1515,14 @@ export default function ChatPage() {
             <div className="scrollbar-thin relative z-10 min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto flex min-h-full w-full max-w-[776px] flex-col items-center justify-center px-4 pb-6 text-center sm:px-6 lg:pb-10">
                 <ProximaOrb size={124} state={inputValue.trim() ? "listening" : "composing"} />
-                <h1 className="mb-5 mt-3 text-balance text-[30px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#3c3489] sm:text-[42px]">
+                <h1 className="mb-8 mt-6 text-balance text-[30px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#3c3489] sm:text-[42px]">
                   {getGreeting()}{firstName ? `, ${firstName}` : ""}
                   <span className="block text-[#635bdf]">What’s on your mind?</span>
                 </h1>
                 {composer}
-                {safetyNotice}
-                <div className="mt-5 grid w-full gap-2.5 text-left md:grid-cols-3 md:gap-3">
-                  {STARTERS.map(({ icon: Icon, title, text }) => (
-                    <button type="button" key={title} onClick={() => fillComposer(text)} className="flex items-center gap-3 rounded-[20px] border border-[#e4e1f5] bg-white p-3.5 text-left transition-colors hover:border-[#a9a3f0] hover:bg-[#faf9ff]">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#efedfe] text-[#635bdf]"><Icon size={21} weight="duotone" /></span>
-                      <span className="text-[15px] font-semibold leading-snug text-[#3c3489]">{title}</span>
-                    </button>
-                  ))}
-                </div>
+                <div className="mt-3">{safetyNotice}</div>
                 {latestChat && (
-                  <button type="button" onClick={() => handleLoadChat(latestChat.id)} className="mt-5 flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-[15px] text-[#5d5f72] transition-colors hover:bg-[#f3f2fe] hover:text-[#5148cf]">
+                  <button type="button" onClick={() => handleLoadChat(latestChat.id)} className="mt-7 flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-[15px] text-[#5d5f72] transition-colors hover:bg-[#f3f2fe] hover:text-[#5148cf]">
                     <span className="shrink-0">Continue last chat:</span>
                     <span className="truncate font-semibold text-[#5148cf]">{latestChat.title}</span>
                     <ArrowRight size={16} weight="bold" className="shrink-0 text-[#5148cf]" />

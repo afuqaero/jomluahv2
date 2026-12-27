@@ -36,7 +36,7 @@ export default function EditableTitle({ value, kind, onSave, children }: Props) 
     return (
       <span className="ib-title">
         {children}
-        <button type="button" className="ib-round" onClick={() => setDraft(value)} aria-label={`Rename ${kind} ${value}`}>
+        <button type="button" className="ib-round" onClick={() => setDraft(value)} aria-label={`Rename ${kind} ${value}`} title="Rename">
           <PencilSimple weight="bold" size={16} />
         </button>
       </span>
@@ -54,8 +54,8 @@ export default function EditableTitle({ value, kind, onSave, children }: Props) 
         aria-label={`New name for this ${kind}`}
         aria-invalid={Boolean(problem)}
       />
-      <button type="submit" className="ib-round" disabled={saving} aria-label="Save name"><Check weight="bold" size={16} /></button>
-      <button type="button" className="ib-round" disabled={saving} onClick={close} aria-label="Cancel renaming"><X weight="bold" size={16} /></button>
+      <button type="submit" className="ib-round" disabled={saving} aria-label="Save name" title="Save name"><Check weight="bold" size={16} /></button>
+      <button type="button" className="ib-round" disabled={saving} onClick={close} aria-label="Cancel renaming" title="Cancel"><X weight="bold" size={16} /></button>
       {problem && <span role="alert" className="ib-problem">{problem}</span>}
     </form>
   );
