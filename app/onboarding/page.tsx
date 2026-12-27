@@ -6,6 +6,7 @@ import { ArrowLeft, Check, Sparkle } from "@phosphor-icons/react";
 import { neon as neon } from "../lib/neonClient";
 import { clearChatEncryptionKeys } from "../lib/chatEncryption";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
+import { goalOptions, mentalHistoryOptions, toggleGoal, toggleMentalHistory } from "../lib/onboardingProfile";
 
 function CuteRobotFace({ className }: { className?: string }) {
   return (
@@ -47,27 +48,6 @@ export default function OnboardingPage() {
   const [gender, setGender] = useState<"Male" | "Female" | "">("");
   const [selectedIllness, setSelectedIllness] = useState<string[]>([]);
   const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
-
-  const mentalIllnessOptions = [
-    "Anxiety",
-    "Depression",
-    "ADHD",
-    "PTSD",
-    "Bipolar Disorder",
-    "OCD",
-    "Eating Disorder",
-    "Other",
-    "None / Rather not say"
-  ];
-
-  const goalOptions = [
-    "Track my mood trends",
-    "Chat with my AI companion",
-    "Write private journals",
-    "Manage daily tasks",
-    "Practice mindfulness",
-    "Reflect on old memories"
-  ];
 
   // Auth session check
   useEffect(() => {
@@ -190,27 +170,12 @@ export default function OnboardingPage() {
 
   const toggleIllness = (option: string) => {
     setErrorMsg("");
-    if (option === "None / Rather not say") {
-      setSelectedIllness(["None / Rather not say"]);
-      return;
-    }
-
-    let updated = [...selectedIllness].filter((item) => item !== "None / Rather not say");
-    if (updated.includes(option)) {
-      updated = updated.filter((item) => item !== option);
-    } else {
-      updated.push(option);
-    }
-    setSelectedIllness(updated);
+    setSelectedIllness(toggleMentalHistory(selectedIllness, option));
   };
 
-  const toggleGoal = (option: string) => {
+  const handleGoalToggle = (option: string) => {
     setErrorMsg("");
-    if (selectedGoals.includes(option)) {
-      setSelectedGoals(selectedGoals.filter((item) => item !== option));
-    } else {
-      setSelectedGoals([...selectedGoals, option]);
-    }
+    setSelectedGoals(toggleGoal(selectedGoals, option));
   };
 
   const saveOnboardingData = async () => {
@@ -330,7 +295,7 @@ export default function OnboardingPage() {
             
             {step === 1 && (
               <p className="text-white/85 text-base sm:text-lg leading-relaxed max-w-[320px] mx-auto">
-                I will ask you a few quick questions to align the app tools to support you best.
+                I will ask you a few quick questions so your AI companion can support you best. You can change your answers later in User personalisation.
               </p>
             )}
 
@@ -367,7 +332,7 @@ export default function OnboardingPage() {
 
             {step === 4 && (
               <div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto scrollbar-thin pr-1">
-                {mentalIllnessOptions.map((option) => {
+                {mentalHistoryOptions.map((option) => {
                   const isSelected = selectedIllness.includes(option);
                   return (
                     <button
@@ -394,7 +359,7 @@ export default function OnboardingPage() {
                   return (
                     <button
                       key={option}
-                      onClick={() => toggleGoal(option)}
+                      onClick={() => handleGoalToggle(option)}
                       className={`w-full py-3 px-5 rounded-full border text-sm font-semibold transition-all flex items-center justify-between hover:scale-[1.005] ${
                         isSelected
                           ? "bg-white text-indigo-600 border-white shadow-md"

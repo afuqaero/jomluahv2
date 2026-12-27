@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createRouteNeonClient } from "../../../lib/serverNeon";
 import { rejectUntrustedOrigin } from "../../../lib/apiSecurity";
+import { parseOnboardingProfile, type OnboardingProfile } from "../../../lib/onboardingProfile";
 
 const noStoreHeaders = { "Cache-Control": "private, no-store" };
 const contextProfiles = new Set(["quick", "balanced", "deep"]);
@@ -30,6 +31,36 @@ function isSchemaMismatch(error: { message?: string } | null) {
   return /PGRST204|column .* does not exist|schema cache/i.test(message);
 }
 
+type RouteClient = Awaited<ReturnType<typeof createRouteNeonClient>>;
+
+const emptyProfile: OnboardingProfile = { age: null, gender: null, mental_history: [], goals: [] };
+
+// Onboarding saves these answers to profiles, so read them from there instead of
+// keeping a second copy that could drift.
+async function loadProfile(neon: RouteClient, user: { id: string; name?: string | null }) {
+  const { data, error } = await neon.from("profiles")
+    .select("full_name, age, gender, mental_history, goals")
+    .eq("id", user.id).maybeSingle();
+  if (error) console.error("Could not load onboarding answers:", error.message);
+  return {
+    registeredName: String(data?.full_name || user.name || "").trim(),
+    profile: data
+      ? { age: data.age, gender: data.gender, mental_history: data.mental_history ?? [], goals: data.goals ?? [] }
+      : emptyProfile,
+    failed: Boolean(error),
+  };
+}
+
+function withProfile(preferences: Record<string, unknown>, loaded: Awaited<ReturnType<typeof loadProfile>>) {
+  return {
+    ...preferences,
+    display_name: preferences.display_name || loaded.registeredName,
+    // Leave the answers out when they could not be read, so the form does not
+    // show blanks that a save would then write over the real answers.
+    ...(loaded.failed ? {} : loaded.profile),
+  };
+}
+
 async function authenticatedClient() {
   const neon = await createRouteNeonClient();
   const { data: { user } } = await neon.auth.getUser();
@@ -42,23 +73,26 @@ export async function GET(req: Request) {
   const { neon, user } = await authenticatedClient();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStoreHeaders });
 
-  const { data, error } = await neon.from("ai_preferences")
-    .select(extendedPreferenceColumns)
-    .eq("user_id", user.id).maybeSingle();
+  const [{ data, error }, loadedProfile] = await Promise.all([
+    neon.from("ai_preferences")
+      .select(extendedPreferenceColumns)
+      .eq("user_id", user.id).maybeSingle(),
+    loadProfile(neon, user),
+  ]);
   if (error) {
     if (isSchemaMismatch(error)) {
       const fallback = await neon.from("ai_preferences")
         .select(basePreferenceColumns)
         .eq("user_id", user.id).maybeSingle();
       if (!fallback.error) {
-        return NextResponse.json({ preferences: { ...defaultPreferences, ...(fallback.data ?? {}) } }, { headers: noStoreHeaders });
+        return NextResponse.json({ preferences: withProfile({ ...defaultPreferences, ...(fallback.data ?? {}) }, loadedProfile) }, { headers: noStoreHeaders });
       }
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   }
 
   return NextResponse.json({
-    preferences: data || defaultPreferences,
+    preferences: withProfile(data || defaultPreferences, loadedProfile),
   }, { headers: noStoreHeaders });
 }
 
@@ -76,8 +110,22 @@ export async function PATCH(req: Request) {
   const occupation = normaliseText(body.occupation, 160);
   const aboutUser = normaliseText(body.about_user, 1200);
   const customInstructions = normaliseText(body.custom_instructions, 2000);
-  if (memoryEnabled === undefined && journalRagEnabled === undefined && contextProfile === undefined && displayName === undefined && occupation === undefined && aboutUser === undefined && customInstructions === undefined) {
+  const { values: profileValues, error: profileInputError } = parseOnboardingProfile(body);
+  if (profileInputError) {
+    return NextResponse.json({ error: profileInputError }, { status: 400, headers: noStoreHeaders });
+  }
+  const hasProfileValues = Object.keys(profileValues).length > 0;
+  if (!hasProfileValues && memoryEnabled === undefined && journalRagEnabled === undefined && contextProfile === undefined && displayName === undefined && occupation === undefined && aboutUser === undefined && customInstructions === undefined) {
     return NextResponse.json({ error: "No valid preference supplied" }, { status: 400, headers: noStoreHeaders });
+  }
+
+  if (hasProfileValues) {
+    const { error: profileError } = await neon.from("profiles")
+      .update(profileValues).eq("id", user.id).select("id").single();
+    if (profileError) {
+      console.error("Could not save onboarding answers:", profileError.message);
+      return NextResponse.json({ error: "Could not save your details. Please try again." }, { status: 500, headers: noStoreHeaders });
+    }
   }
 
   const { data: current, error: currentError } = await neon.from("ai_preferences")
@@ -103,7 +151,7 @@ export async function PATCH(req: Request) {
     if (baseError) {
       return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
     }
-    return NextResponse.json({ preferences: { ...defaultPreferences, ...(baseData ?? {}) } }, { headers: noStoreHeaders });
+    return NextResponse.json({ preferences: { ...defaultPreferences, ...(baseData ?? {}), ...profileValues } }, { headers: noStoreHeaders });
   }
 
   const { data, error } = await neon.from("ai_preferences").upsert({
@@ -121,5 +169,5 @@ export async function PATCH(req: Request) {
   if (error) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: noStoreHeaders });
   }
-  return NextResponse.json({ preferences: data }, { headers: noStoreHeaders });
+  return NextResponse.json({ preferences: { ...data, ...profileValues } }, { headers: noStoreHeaders });
 }

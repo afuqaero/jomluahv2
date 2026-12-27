@@ -19,6 +19,7 @@ import { createRouteNeonClient } from "../../lib/serverNeon";
 import { callChatProvider, chatProviderConfig, chatProviderHeaders } from "../../lib/chatProviderClient";
 import { MIN_JOURNAL_RETRIEVAL_SCORE, retrieveJournalRecords, type JournalDatabase, type JournalRecord, type JournalRetrievalMetrics } from "../../lib/journalRetrieval";
 import { enforceChatRateLimit, rejectUntrustedOrigin } from "../../lib/apiSecurity";
+import { onboardingPromptLines } from "../../lib/onboardingProfile";
 
 type IncomingMessage = { sender: "user" | "bot"; text: string };
 type ToolCall = {
@@ -442,8 +443,13 @@ export async function POST(req: Request) {
     const recallTrace: Array<Record<string, unknown>> = [];
 
     if (user && latestUserText && shouldRetrieveForSafety(safety.level)) {
-      const { data: preferences } = await neon.from("ai_preferences")
-        .select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions").eq("user_id", user.id).maybeSingle();
+      const [{ data: preferences }, { data: onboardingProfile }] = await Promise.all([
+        neon.from("ai_preferences")
+          .select("memory_enabled, journal_rag_enabled, context_profile, display_name, occupation, about_user, custom_instructions").eq("user_id", user.id).maybeSingle(),
+        neon.from("profiles")
+          .select("full_name, age, gender, mental_history, goals").eq("id", user.id).maybeSingle(),
+      ]);
+      const preferredName = preferences?.display_name || onboardingProfile?.full_name || user.name;
       memoryEnabled = preferences?.memory_enabled ?? true;
       journalRagEnabled = preferences?.journal_rag_enabled ?? true;
       const savedContextProfile = normaliseContextProfile(preferences?.context_profile);
@@ -452,7 +458,8 @@ export async function POST(req: Request) {
         contextBudget = CONTEXT_BUDGETS[contextProfile];
       }
       const profileLines = [
-        preferences?.display_name && `Preferred name: ${String(preferences.display_name).slice(0, 120)}`,
+        preferredName && `Preferred name: ${String(preferredName).slice(0, 120)}`,
+        ...onboardingPromptLines(onboardingProfile),
         preferences?.occupation && `Occupation or study: ${String(preferences.occupation).slice(0, 160)}`,
         preferences?.about_user && `About the user: ${String(preferences.about_user).slice(0, 1200)}`,
         preferences?.custom_instructions && `How the user wants replies: ${String(preferences.custom_instructions).slice(0, 2000)}`,
