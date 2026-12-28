@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, ChatCircleDots, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 
+import LoadFailed from "../components/LoadFailed";
+
 export type PathMood = "Happy" | "Good" | "Okay" | "Sad";
 export type PathEntry = { id: string; timestamp: number; title: string; mood: string; excerpt: string; tags: string[]; images: string[] };
 
@@ -41,6 +43,7 @@ type Props = {
   entries: PathEntry[];
   today: number;
   loading: boolean;
+  loadFailed: boolean;
   /** The diaries loaded and there are none yet. */
   isFirstDiary: boolean;
   month: number;
@@ -55,7 +58,7 @@ type Props = {
   onWrite: (day: number) => void;
 };
 
-export default function MoodPath({ entries, today, loading, isFirstDiary, month, picked, freshId, search, onSearch, onMonth, onPick, onOpen, onChat, onWrite }: Props) {
+export default function MoodPath({ entries, today, loading, loadFailed, isFirstDiary, month, picked, freshId, search, onSearch, onMonth, onPick, onOpen, onChat, onWrite }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
   const { top: TOP, drop: DROP, height: HEIGHT } = phone ? NARROW : WIDE;
@@ -120,7 +123,7 @@ export default function MoodPath({ entries, today, loading, isFirstDiary, month,
         <label data-guide="entry-search" className="mp-search"><MagnifyingGlass size={17} /><input value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search entries" aria-label="Search entries" /></label>
       </header>
 
-      {loading ? <div className="mp-loading" role="status">Opening your journal…</div> : query ? (
+      {loading ? <div className="mp-loading" role="status">Opening your journal…</div> : loadFailed ? <LoadFailed what="diaries" /> : query ? (
         <div className="mp-found">
           <h3>{found.length} {found.length === 1 ? "entry" : "entries"} found</h3>
           <div>

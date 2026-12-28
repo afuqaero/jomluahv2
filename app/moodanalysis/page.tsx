@@ -37,6 +37,7 @@ import {
 } from "@phosphor-icons/react";
 import JournalIllustration from "../dashboard/JournalIllustration";
 import MoodEntryModal, { type MoodEntryPayload, type ModalInitialEntry } from "../dashboard/MoodEntryModal";
+import LoadFailed from "../components/LoadFailed";
 import AppSidebar, { MobileBottomNav, BackgroundDecor, MobileLogoutButton } from "../components/AppSidebar";
 import InteractiveLiquidOrb from "../components/InteractiveLiquidOrb";
 import { useAppTheme } from "../components/useAppTheme";
@@ -199,6 +200,7 @@ export default function StudentDashboard() {
   const [user, setUser] = useState<any>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const loadDiaryEntries = async (uid: string) => {
     const { data, error } = await neon
@@ -297,6 +299,7 @@ export default function StudentDashboard() {
         await loadDiaryEntries(session.user.id);
       } catch (error) {
         console.error("Could not load diary entries:", error);
+        setLoadFailed(true);
       }
 
       // Fetch dynamic quotes from database
@@ -1048,7 +1051,7 @@ export default function StudentDashboard() {
         <MobileBottomNav hidden={isSidebarOpen} onNewEntry={() => handleMoodSelect(activeMood)} />
 
         <main>
-          <MoodTiles
+          {loadFailed ? <LoadFailed what="diaries" /> : <MoodTiles
             entries={recentEntries}
             loading={isLoading}
             now={now?.getTime() ?? 0}
@@ -1060,7 +1063,7 @@ export default function StudentDashboard() {
             onWriteToday={() => handleMoodSelect(activeMood)}
             onWriteDay={handleDateClick}
             onOpenEntry={handleViewEntry}
-          />
+          />}
         </main>
 
         <MoodEntryModal

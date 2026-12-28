@@ -18,7 +18,8 @@ import { runRecallAgent, type RecallHit, type RecallSearch, type RecallSource } 
 import { createRouteNeonClient } from "../../lib/serverNeon";
 import { callChatProvider, chatProviderConfig, chatProviderHeaders } from "../../lib/chatProviderClient";
 import { MIN_JOURNAL_RETRIEVAL_SCORE, retrieveJournalRecords, type JournalDatabase, type JournalRecord, type JournalRetrievalMetrics } from "../../lib/journalRetrieval";
-import { enforceChatRateLimit, rejectUntrustedOrigin } from "../../lib/apiSecurity";
+import { rejectUntrustedOrigin } from "../../lib/apiSecurity";
+import { enforceChatRateLimit } from "../../lib/chatRateLimit";
 import { asksAboutAttachedJournal, formatAttachedJournals, journalNote, messageWithJournal, normaliseJournalIds, type AttachedJournal } from "../../lib/attachedJournals";
 import { onboardingPromptLines } from "../../lib/onboardingProfile";
 import { dashFilter } from "../../lib/plainDashes";
@@ -388,9 +389,6 @@ export async function POST(req: Request) {
   const startedAt = Date.now();
   const originResponse = rejectUntrustedOrigin(req);
   if (originResponse) return originResponse;
-  const ip = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const rate = await enforceChatRateLimit(ip);
-  if (!rate.allowed) return NextResponse.json({ error: "Too many chat requests. Please try again shortly." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
   const providerSignal = AbortSignal.any([req.signal, AbortSignal.timeout(90_000)]);
   try {
     const neon = await createRouteNeonClient();
@@ -444,6 +442,12 @@ export async function POST(req: Request) {
       : newEntry ? `${finalMessage.text}\n\nThe student's own journal entry from ${newEntry.timestamp.slice(0, 10)}:\n${newEntryText}` : finalMessage.text;
     const previous = messages.slice(-5, -1);
     const followUp = previous.slice(-2).some(turn => hasRiskCue(turn.text));
+    const mayBeAtRisk = safety.level !== "none" || hasRiskCue(currentUserText) || followUp;
+    // Counted per account, because a whole booth or campus can share one address.
+    // Someone who may be at risk has a second allowance, so the limit never cuts them off.
+    let rate = enforceChatRateLimit(user.id);
+    if (!rate.allowed && mayBeAtRisk) rate = enforceChatRateLimit(`risk:${user.id}`);
+    if (!rate.allowed) return NextResponse.json({ error: "Too many chat requests. Please try again shortly." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
     if (currentUserText && (safety.level === "urgent" || hasRiskCue(currentUserText) || followUp)) {
       const review = reviewRisk(currentUserText, previous).catch(() => {
         console.error("Risk review unavailable");
@@ -813,7 +817,7 @@ export async function POST(req: Request) {
             : error instanceof Error ? "provider_stream_error" : "unknown_error";
           console.error("Chat provider streaming failed:", error);
           if (!req.signal.aborted) {
-            const safetyFallback = getSafetyFallback(safety.level);
+            const safetyFallback = getSafetyFallback(safety.level, currentUserText);
             if (safetyFallback) {
               send(controller, { type: "delta", text: safetyFallback });
               send(controller, { type: "done", usage });
