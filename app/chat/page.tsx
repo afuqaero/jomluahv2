@@ -45,7 +45,7 @@ import { getCheckinSlot, readMoodCheckin, syncMoodOnlyCheckin, undoMoodCheckin }
 import ScrollButtons from "../components/ScrollButtons";
 import { collectJournalIds, type JournalReference } from "../lib/attachedJournals";
 import { plainJournalCitations, readJournalCitations } from "../lib/journalCitations";
-import { ownWords } from "../lib/chatJournalDraft";
+import { ownWords, storyToOffer } from "../lib/chatJournalDraft";
 import { shouldStartNewChat } from "../lib/chatLanding";
 import AppSidebar, { MobileBottomNav } from "../components/AppSidebar";
 import { SidebarTabs, sideRow, useCollapsed, useSidebarCollapsed } from "../components/AppSidebar";
@@ -81,7 +81,6 @@ type MoodLog = {
   timestamp: number;
   previousMood: string | null;
   checkin: "saving" | "saved" | "failed" | "undoing" | "undone";
-  offerJournal: boolean;
 };
 
 type RecentChatSession = {
@@ -170,6 +169,14 @@ const MOOD_STARTERS = [
   { name: "Okay", image: "/assets/moods/mood-neutral.svg", text: "I’m feeling okay today, but " },
   { name: "Sad", image: "/assets/moods/mood-sad.svg", text: "I’m feeling sad today because " },
 ];
+
+// Chats that have already had their journal card, remembered on this device.
+const OFFERED_KEY = "jomluah:journal-offered";
+const offeredChats = (): string[] => { try { return JSON.parse(window.localStorage.getItem(OFFERED_KEY) ?? "[]") as string[]; } catch { return []; } };
+const wasOffered = (sessionId: string) => offeredChats().includes(sessionId);
+const stopOffering = (sessionId: string) => {
+  try { window.localStorage.setItem(OFFERED_KEY, JSON.stringify([...offeredChats().filter((id) => id !== sessionId), sessionId].slice(-200))); } catch { /* A full or blocked store only means the card may be offered again. */ }
+};
 
 const moodImage = (name: string) => MOOD_STARTERS.find((mood) => mood.name === name)?.image ?? MOOD_STARTERS[2].image;
 
@@ -286,7 +293,7 @@ export default function ChatPage() {
   };
 
   const saveMoodFromChat = async (messageId: string, mood: string, text: string, timestamp: number) => {
-    setMoodLog({ messageId, mood, text, timestamp, previousMood: null, checkin: "saving", offerJournal: true });
+    setMoodLog({ messageId, mood, text, timestamp, previousMood: null, checkin: "saving" });
     try {
       // Read the mood this one replaces first, so Undo can put it back.
       const previousMood = await readMoodCheckin(getCheckinSlot(timestamp));
@@ -301,20 +308,22 @@ export default function ChatPage() {
   const undoMoodFromChat = async (log: MoodLog) => {
     updateMoodLog(log.messageId, { checkin: "undoing" });
     const undone = await undoMoodCheckin(log.timestamp, log.previousMood);
-    updateMoodLog(log.messageId, undone ? { checkin: "undone", offerJournal: false } : { checkin: "saved" });
+    updateMoodLog(log.messageId, undone ? { checkin: "undone" } : { checkin: "saved" });
     if (undone) setJournalOffer((current) => current?.key === log.messageId && current.status === "ready" && !current.edited ? null : current);
   };
 
   // Drafts a diary entry from the whole chat, in the student's own voice. It
   // works at any time, also after "Not now" or when an old chat is reopened.
-  const draftJournalFromChat = async () => {
-    const own = messages.filter((message) => message.sender === "user");
-    const last = own.at(-1);
+  const draftJournalFromChat = async (chat: Message[] = messages, story: Message[] = chat) => {
+    // Once the student has seen the card, Proxima does not bring it up again in this chat.
+    if (currentSessionId) stopOffering(currentSessionId);
+    const own = story.filter((message) => message.sender === "user");
+    const last = chat.filter((message) => message.sender === "user").at(-1);
     if (!last) return;
     const key = crypto.randomUUID();
-    const mood = moodLog && moodLog.checkin !== "undone" && own.some((message) => message.id === moodLog.messageId) ? moodLog.mood : null;
+    const mood = moodLog && moodLog.checkin !== "undone" && chat.some((message) => message.id === moodLog.messageId) ? moodLog.mood : null;
     const offer: ChatJournalOffer = {
-      key, mood, title: "", diary: null, exact: ownWords(messages), draftFailed: false,
+      key, mood, title: "", diary: null, exact: ownWords(story), draftFailed: false,
       timestamp: last.createdAt ?? new Date().getTime(), lastMessageId: last.id, edited: false,
       // One message is already the student's own words, so there is nothing to rewrite.
       status: own.length > 1 ? "drafting" : "ready",
@@ -326,7 +335,7 @@ export default function ChatPage() {
       const response = await fetch("/api/chat/journal-draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: messages.map(({ sender, text }) => ({ sender, text })) }),
+        body: JSON.stringify({ messages: story.map(({ sender, text }) => ({ sender, text })) }),
       });
       if (response.ok) draft = await response.json();
     } catch (error) {
@@ -367,15 +376,17 @@ export default function ChatPage() {
     return true;
   };
 
-  // Called when a reply finishes, which may be after the mood changed or was undone.
-  const offerMoodInJournalRef = useRef<(messageId?: string) => void>(() => {});
+  // Called when a reply finishes. The card waits until there is a story worth keeping.
+  const offerChatInJournalRef = useRef<(chat: Message[], sessionId: string) => void>(() => {});
   useEffect(() => {
-    offerMoodInJournalRef.current = (messageId) => {
-      if (!moodLog?.offerJournal || moodLog.messageId !== messageId) return;
-      setMoodLog({ ...moodLog, offerJournal: false });
-      setJournalOffer({ key: moodLog.messageId, status: "ready", mood: moodLog.mood, title: `Feeling ${moodLog.mood}`, diary: null, exact: moodLog.text, draftFailed: false, timestamp: moodLog.timestamp, lastMessageId: moodLog.messageId, edited: false });
+    offerChatInJournalRef.current = (chat, sessionId) => {
+      const story = storyToOffer(chat);
+      // A card the student is already editing stays as it is.
+      if (!story || journalOffer || wasOffered(sessionId)) return;
+      stopOffering(sessionId);
+      void draftJournalFromChat(chat, story);
     };
-  }, [moodLog]);
+  });
 
   const copyMessage = async (message: Message) => {
     try {
@@ -941,11 +952,9 @@ export default function ChatPage() {
       }
 
       signalChat(safetyLevel === "none" ? "answered" : "sensitive");
-      // Never put a journal prompt under a reply about the student's safety.
-      if (safetyLevel === "none") {
-        const askedMessageId = currentMessages[currentMessages.length - 1]?.id;
-        offerMoodInJournalRef.current(askedMessageId);
-      }
+      // Never put a journal prompt under a reply about the student's safety, then or later in that chat.
+      if (safetyLevel === "none") offerChatInJournalRef.current([...currentMessages, { id: botMsgId, sender: "bot", text: replyText, timestamp: getFormattedTime() }], sessionId);
+      else stopOffering(sessionId);
 
       void refreshConversationTitle(sessionId, [...currentMessages, { id: botMsgId, sender: "bot", text: replyText, timestamp: getFormattedTime() }], userId);
 

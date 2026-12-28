@@ -44,3 +44,24 @@ export function ownWords(turns: ChatTurn[]): string {
 // Malaysia observes UTC+8 year-round.
 export const toMalaysiaInput = (timestamp: number) => new Date(timestamp + MALAYSIA_OFFSET_MS).toISOString().slice(0, 16);
 export const fromMalaysiaInput = (value: string) => Date.parse(`${value}:00+08:00`);
+
+/** Proxima offers to keep a chat only after the student has told it this much about themselves. */
+export const OFFER_AFTER = 3;
+const ASKS_FOR_RECORDS = /\b(?:journals?|jurnal|diar(?:y|i|ies)|ingat tak|do you remember)\b/i;
+const ONLY_A_QUESTION = /^[^.!\n]*\?\s*$/;
+
+/**
+ * The part of a chat that is the student's own story, or null while it is too
+ * early to offer keeping it. A chat about an attached diary is never offered:
+ * that story is already in the journal.
+ */
+export function storyToOffer<Turn extends { sender: string; text: string; journal?: unknown }>(turns: Turn[]): Turn[] | null {
+  if (turns.some((turn) => turn.journal)) return null;
+  const story = turns.filter((turn, at) => turn.sender !== "user" || (
+    turn.text.trim().split(/\s+/).length >= 3
+    && !ONLY_A_QUESTION.test(turn.text.trim())
+    && !ASKS_FOR_RECORDS.test(turn.text)
+    && !turns[at + 1]?.text.includes("[Journal:")
+  ));
+  return story.filter((turn) => turn.sender === "user").length >= OFFER_AFTER ? story : null;
+}
