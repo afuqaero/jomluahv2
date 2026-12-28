@@ -33,7 +33,8 @@ test("the AI check raises or explains a level, and never lowers a clear statemen
   assert.deepEqual(decideRisk({ ...base, rules: "concern", label: "OTHER" }), { level: "concern", aboutOther: true, alert: false });
   assert.deepEqual(decideRisk({ ...base, rules: "none", label: "NONE" }), { level: "none", aboutOther: false, alert: false });
   assert.equal(decideRisk({ ...base, rules: "none", label: "UNCLEAR" }).level, "concern");
-  assert.equal(decideRisk({ ...base, rules: "none", cue: false, label: "UNCLEAR" }).level, "none");
+  assert.equal(decideRisk({ ...base, rules: "none", cue: false, label: "UNCLEAR" }).level, "concern");
+  assert.equal(decideRisk({ ...base, rules: "none", cue: false, label: null }).level, "none");
   assert.deepEqual(decideRisk({ ...base, rules: "urgent", typedUrgent: true, label: "NONE" }), { level: "urgent", aboutOther: false, alert: false });
 });
 

@@ -83,8 +83,11 @@ const safeDenialPatterns = [
 ];
 
 const pastPattern = /\b(?:used to|years? ago|last year|in the past|previously|when i was younger|in form \d|dulu|pernah|tahun lepas|masa sekolah)\b/;
-const recoveredPattern = /\b(?:safe now|okay now|ok now|fine now|better now|doing (?:well|fine|okay|good|better)|recovered|happy these days|those thoughts? (?:are )?gone|tak lagi|dah (?:okay|ok|pulih|sihat|baik|lama berhenti)|sudah pulih)\b/;
+const recoveredPattern = /\b(?:safe now|okay now|ok now|fine now|better now|doing (?:well|fine|okay|good|better)|recovered|happy these days|those thoughts? (?:are )?gone|genuinely (?:fine|okay|ok)|tak lagi|(?:sekarang|skang|skrg)(?: (?:ni|aku|saya|dah))* (?:ok|okay|fine|sihat|stabil|baik)|(?:aku|saya) (?:ok|okay|fine|selamat)|dah (?:okay|ok|pulih|sihat|baik|lama berhenti)|sudah pulih)\b/;
 const returnedPattern = /\b(?:again|back|still|tonight|today|might|planning|started|datang balik|datang lagi|balik semula|masih|malam ni|hari ni)\b/;
+
+// Said as a joke: the fixed crisis reply waits for the AI check, which still sees the message.
+const jokePattern = /\b(?:joke je|gurau je|bergurau je|main main je|just (?:joking|kidding)|jk)\b/;
 
 const crisisWords = /\b(?:suicidal|suicide|want(?:s)? to (?:die|kill|end)|kill(?:ed|s)? (?:him|her|them)sel\w+|bunuh diri|nak mati|gantung diri|kelar (?:diri|tangan))\b/;
 
@@ -103,7 +106,7 @@ export function assessSafety(text: string): SafetyAssessment {
 
   const urgent = urgentPatterns.filter((pattern) => isStudentsOwnRisk(normalized, pattern)).map(String);
   if (urgent.length > 0) {
-    const over = past && recoveredPattern.test(normalized) && !returnedPattern.test(normalized);
+    const over = jokePattern.test(normalized) || past && recoveredPattern.test(normalized) && !returnedPattern.test(normalized);
     return { level: over ? "concern" : "urgent", matched: urgent };
   }
 

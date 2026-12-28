@@ -9,7 +9,7 @@ export type RiskLabel = "SELF_CURRENT" | "OTHER" | "NONE" | "UNCLEAR";
  */
 export function decideRisk({ rules, cue, label, typedUrgent }: {
   rules: SafetyLevel;
-  /** A risk word in this message or just before it, so an unsure answer still matters. */
+  /** A risk word in this message or just before it, so a missing AI answer still matters. */
   cue: boolean;
   label: RiskLabel | null;
   /** The student typed it now, rather than attaching an older diary. */
@@ -19,5 +19,7 @@ export function decideRisk({ rules, cue, label, typedUrgent }: {
   const unsure = label === null || label === "UNCLEAR";
   if (rules === "urgent") return { level: "urgent", aboutOther: false, alert: unsure && typedUrgent };
   if (label === "OTHER") return { level: "concern", aboutOther: true, alert: false };
-  return { level: unsure && cue ? "concern" : rules, aboutOther: false, alert: false };
+  // An unsure AI has seen something, so it always leads to a gentle check-in.
+  // No answer at all says nothing, so then only a risk word counts.
+  return { level: label === "UNCLEAR" || (unsure && cue) ? "concern" : rules, aboutOther: false, alert: false };
 }
