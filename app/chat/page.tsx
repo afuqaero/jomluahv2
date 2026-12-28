@@ -77,6 +77,8 @@ const JOURNAL_OPENER = "I want to talk about this journal entry.";
 // A mood picked on the new chat screen. It is saved when the message is sent,
 // and can then be kept in the journal once Proxima has replied.
 type MoodLog = {
+  /** A diary entry was saved from this chat, so the mood is no longer on its own. */
+  inDiary?: boolean;
   messageId: string;
   mood: string;
   text: string;
@@ -318,6 +320,13 @@ export default function ChatPage() {
     if (undone) setJournalOffer((current) => current?.key === log.messageId && current.status === "ready" && !current.edited ? null : current);
   };
 
+  // A mood on its own is not a diary entry. This opens the card to make it one.
+  const addMoodToJournal = (log: MoodLog) => {
+    if (currentSessionId) stopOffering(currentSessionId);
+    readingUpRef.current = false;
+    setJournalOffer({ key: crypto.randomUUID(), status: "ready", mood: log.mood, title: `Feeling ${log.mood}`, diary: null, exact: log.text, draftFailed: false, timestamp: log.timestamp, lastMessageId: log.messageId, edited: false });
+  };
+
   // Drafts a diary entry from the whole chat, in the student's own voice. It
   // works at any time, also after "Not now" or when an old chat is reopened.
   const draftJournalFromChat = async (chat: Message[] = messages, story: Message[] = chat) => {
@@ -378,6 +387,7 @@ export default function ChatPage() {
       if (synced && sameSlot && moodLog) updateMoodLog(moodLog.messageId, { mood: entry.mood });
     }
     setJournalOffer((current) => current && { ...current, status: "saved" });
+    if (moodLog) updateMoodLog(moodLog.messageId, { inDiary: true });
     setJournalSavedAfter(journalOffer?.lastMessageId ?? null);
     return true;
   };
@@ -1583,7 +1593,8 @@ export default function ChatPage() {
                           {moodLog.checkin === "undone" && <span>Mood removed</span>}
                           {(moodLog.checkin === "saved" || moodLog.checkin === "undoing") && (
                             <>
-                              <span className="flex items-center gap-1.5 font-semibold text-[#1d2030]"><Image src={moodImage(moodLog.mood)} alt="" width={24} height={22} className="h-[22px] w-6 object-contain" />Mood saved: {moodLog.mood}</span>
+                              <span className="flex items-center gap-1.5 font-semibold text-[#1d2030]"><Image src={moodImage(moodLog.mood)} alt="" width={24} height={22} className="h-[22px] w-6 object-contain" />{moodLog.inDiary ? `Saved to journal: ${moodLog.mood}` : `Mood saved: ${moodLog.mood}. No diary entry yet.`}</span>
+                              {!moodLog.inDiary && journalOffer?.status !== "ready" && journalOffer?.status !== "drafting" && <button type="button" data-guide="mood-diary" disabled={isTyping} onClick={() => addMoodToJournal(moodLog)} className="py-1 font-semibold text-[#5148cf] hover:underline disabled:opacity-60">Add to journal</button>}
                               <button type="button" disabled={moodLog.checkin === "undoing"} onClick={() => void undoMoodFromChat(moodLog)} className="py-1 font-semibold text-[#5148cf] hover:underline disabled:opacity-60">Undo</button>
                               <span className="w-full text-right text-[13px]">An assigned counsellor can see this mood, not your message.</span>
                             </>
