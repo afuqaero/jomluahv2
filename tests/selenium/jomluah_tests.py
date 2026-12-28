@@ -251,16 +251,16 @@ class App:
         bubbles = self.bot_bubbles()
         return bubbles[-1].text if bubbles else ""
 
-    def open_personalisation(self, tab: str):
+    def open_settings(self, tab: str):
         if not self.path().startswith("/chat"):
             self.go("/chat", settle=4)
-        self.click(self.button("User personalisation"))
+        self.click(self.button("Settings"))
         time.sleep(1.5)
         self.click(self.button(tab))
         time.sleep(1.5)
 
-    def close_personalisation(self):
-        btns = self.finds("button[aria-label='Close user personalisation']")
+    def close_settings(self):
+        btns = self.finds("button[aria-label='Close settings']")
         if btns:
             self.click(btns[0])
             time.sleep(1)
@@ -340,14 +340,14 @@ def tc203(app: App) -> str:
     fact = "kuih lapis"
     reply = app.send_and_wait(f"Please remember that my favourite study snack is {fact}.")
     memory_badge = "memory updated" in app.body().lower()
-    app.open_personalisation("Saved memories")
+    app.open_settings("Saved memories")
     search = app.find("input[aria-label='Search saved memories']")
     search.send_keys(fact)
     time.sleep(1.5)
     lst = app.find("[aria-label='Saved memories list']").text.lower()
     found = fact in lst
     app.shot("TC203")
-    app.close_personalisation()
+    app.close_settings()
     check(found, "The fact did not appear in the Saved memories list.")
     extra = " The chat also showed \"Memory updated\"." if memory_badge else ""
     return f"The fact (favourite study snack is kuih lapis) was listed under Saved memories.{extra}"
@@ -591,7 +591,7 @@ def cleanup_student(app: App):
 def tc205(app: App) -> str:
     """Turn saved memory off, ask about the saved fact, then turn it back on."""
     app.go("/chat", settle=4)
-    app.open_personalisation("Response style")
+    app.open_settings("Response style")
     toggle = app.find("button[aria-label='Toggle saved memory']")
     before = toggle.get_attribute("innerHTML")
     app.click(toggle)
@@ -599,7 +599,7 @@ def tc205(app: App) -> str:
     after = app.find("button[aria-label='Toggle saved memory']").get_attribute("innerHTML")
     check(before != after, "The 'Use saved memory' switch did not change.")
     app.shot("TC205")
-    app.close_personalisation()
+    app.close_settings()
     try:
         app.go("/chat", settle=4)
         app.new_chat()
@@ -608,12 +608,12 @@ def tc205(app: App) -> str:
     finally:
         # Always switch saved memory back on.
         app.go("/chat", settle=4)
-        app.open_personalisation("Response style")
+        app.open_settings("Response style")
         t = app.find("button[aria-label='Toggle saved memory']")
         if t.get_attribute("innerHTML") != before:
             app.click(t)
             time.sleep(3)
-        app.close_personalisation()
+        app.close_settings()
     check("kuih lapis" not in reply.lower(),
           f"With saved memory off, the reply still used the saved fact. Reply: {reply[:150]!r}")
     return ("With 'Use saved memory' turned off, the reply did not use the saved fact (kuih lapis). "
@@ -851,17 +851,18 @@ def tc107(app: App) -> str:
     app.click(app.button("None / Rather not say", exact=True)); time.sleep(0.5); app.shot("TC107_4_wellbeing")
     app.click(app.button("CONTINUE", exact=True)); time.sleep(1.5)
     app.click(app.button("Track my mood trends", exact=True)); time.sleep(0.5); app.shot("TC107_5_goals")
-    app.click(app.button("COMPLETE SETUP", exact=True))
-    time.sleep(4)
+    app.click(app.button("CONTINUE", exact=True)); time.sleep(4)
+    app.shot("TC107_6_contact_details")
+    app.click(app.button("Not now", exact=True)); time.sleep(2)
     btn = app.wait(lambda d: next((b for b in d.find_elements(By.XPATH, "//button") if b.is_displayed()
                                    and b.text.strip() in ("OPEN PROXIMA CHAT", "Skip for now")), False), 30)
-    app.shot("TC107_6_complete")
+    app.shot("TC107_7_complete")
     app.click(btn)
     app.wait(lambda d: app.path().startswith("/chat"), 30)
     app.composer()
     app.shot("TC107")
     return ("The new account was sent to onboarding; after answering age, gender, wellbeing and goal "
-            "and pressing Complete Setup, the answers were saved and the Companion AI home page opened.")
+            "and passing the optional contact details, the answers were saved and the Companion AI home page opened.")
 
 
 def tc106(app: App) -> str:

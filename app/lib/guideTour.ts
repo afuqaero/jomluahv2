@@ -36,7 +36,7 @@ export const GUIDE_TOPICS = [
   { id: "hello", title: "Kenali Proxima" },
   { id: "chat", title: "Berbual" },
   { id: "attach", title: "Diari dalam chat" },
-  { id: "personal", title: "Personalisation" },
+  { id: "personal", title: "Settings" },
   { id: "safety", title: "Keselamatan" },
   { id: "journal", title: "Diari" },
   { id: "memories", title: "Memories" },
@@ -86,7 +86,7 @@ const tab = (path: string) => [`nav a[href="${path}"]`];
 const guide = (name: string) => `[data-guide="${name}"]`;
 const MENU = '[aria-label="Open conversation history"]';
 const EXPAND = '[aria-label="Expand conversation sidebar"]';
-const openPersonal = [guide("personalise"), EXPAND, MENU];
+const openPersonal = [guide("settings"), EXPAND, MENU];
 const openPicker = ['[data-guide="composer"] [aria-label="Talk about a journal entry"]'];
 const openDiary = [guide("diary-add")];
 const openNotebook = [guide("add-ideas"), guide("new-notebook")];
@@ -126,14 +126,15 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "quote-cards", topic: "attach", pose: "read", on: "/chat", optional: true, target: [guide("sources")], say: "Nampak **nombor kecil** dalam jawapan saya? Nombor tu sama dengan **kad From your journal** di bawah. Kad tu petikan **ayat awak sendiri**. Kalau panjang, tekan **Read all**." },
   { id: "quote-talk", topic: "attach", pose: "listen", on: "/chat", optional: true, target: [guide("source-talk")], say: "Nak sambung borak pasal hari tu? Tekan **Talk about this entry**. Diari tu akan masuk ke kotak mesej, lepas tu awak **tulis soalan** dan hantar." },
 
-  { id: "personal", topic: "personal", pose: "heart", on: "/chat", target: openPersonal, say: "Nak saya **lebih kenal awak**? Tekan **Personalisation**." },
-  { id: "about", topic: "personal", pose: "write", on: "/chat", inside: "personal", press: [guide("tab-about"), ...openPersonal], target: [guide("about-fields")], say: "Ini **maklumat awak**: nama, umur, kursus dan lain-lain. Saya guna ini supaya jawapan saya **sesuai dengan awak**. Awak boleh tukar atau kosongkan." },
+  { id: "counsellor", topic: "personal", pose: "care", on: "/chat", optional: true, press: [EXPAND, MENU], target: [guide("counsellor")], say: "Ini nama **kaunselor awak** di UTHM. Mereka boleh nampak **mood** dan **maklumat awak**, tapi **bukan chat atau diari**." },
+  { id: "personal", topic: "personal", pose: "heart", on: "/chat", target: openPersonal, say: "Nak ubah **maklumat awak** atau **apa yang saya ingat**? Semuanya di sini. Tekan **Settings**." },
+  { id: "contact-details", topic: "personal", pose: "write", on: "/chat", inside: "personal", press: [guide("tab-details"), ...openPersonal], target: [guide("contact-details")], say: "**My details**: nama penuh, fakulti, nombor telefon dan **penjaga awak**. Hanya **kaunselor awak** boleh nampak. Saya tak baca bahagian ini. Bila dah tukar, tekan **Save my details**." },
+  { id: "about", topic: "personal", pose: "write", on: "/chat", inside: "personal", press: [guide("tab-about"), ...openPersonal], target: [guide("about-fields")], say: "**About you** pula untuk saya: nama panggilan, umur, kursus dan lain-lain. Saya guna ini supaya jawapan saya **sesuai dengan awak**. Awak boleh tukar atau kosongkan." },
   { id: "style", topic: "personal", pose: "listen", on: "/chat", inside: "personal", press: [guide("tab-style"), ...openPersonal], target: [guide("style-field")], say: "Beritahu saya **cara awak nak saya jawab**. Contohnya: jawab pendek, guna Bahasa Melayu, jangan terus bagi nasihat." },
   { id: "memory-switch", topic: "personal", pose: "think", on: "/chat", inside: "personal", press: [guide("tab-style"), ...openPersonal], target: [guide("memory-switch")], say: "Suis ini untuk **ingatan saya**. Kalau buka, saya boleh guna ingatan dan chat terbaru awak. Tak selesa? **Tutup saja.**" },
   { id: "saved-memories", topic: "personal", pose: "idea", on: "/chat", inside: "personal", press: [guide("tab-memories"), ...openPersonal], target: [guide("saved-memories")], say: "Semua yang **saya ingat** ada di sini. Awak boleh cari, tambah atau **padam**. Dalam chat pun boleh, tulis: **ingat, saya suka jawapan pendek**.", cheer: "Bagus! **Awak yang kawal** apa yang saya ingat." },
-  { id: "contact-details", topic: "personal", pose: "care", on: "/chat", inside: "personal", press: [guide("tab-contact"), ...openPersonal], target: [guide("contact-details")], say: "Ini **nombor telefon awak dan penjaga**. Hanya **kaunselor awak** boleh nampak, supaya mereka boleh hubungi kalau risau. Saya tak baca bahagian ini. Awak boleh tukar atau **padam**." },
 
-  { id: "safety", topic: "safety", pose: "care", on: "/chat", target: [guide("safety")], say: "Ini penting. Kalau AI kesan awak mungkin **dalam bahaya**, kaunselor awak boleh dapat **amaran**. Mesej dan diari awak **tidak dihantar**." },
+  { id: "safety", topic: "safety", pose: "care", on: "/chat", target: [guide("safety")], say: "Ini penting. Kalau AI kesan awak mungkin **dalam bahaya**, kaunselor awak boleh dapat **amaran** dan mungkin **telefon awak atau penjaga**. Mesej dan diari awak **tidak dihantar**." },
   { id: "emergency", topic: "safety", pose: "care", on: "/chat", target: [guide("safety")], say: "Tapi amaran itu **boleh lambat atau terlepas**. Kalau kecemasan, terus telefon **999**. Nak bercakap dengan orang? Telefon **Talian Kasih 15999**." },
   { id: "logout", topic: "safety", pose: "bye", on: "/chat", optional: true, press: [EXPAND, MENU], target: [guide("logout")], say: "Guna komputer orang lain? Tekan **Logout** bila dah habis. Kalau **5 minit** tak buat apa-apa, JomLuah **logout sendiri**." },
 

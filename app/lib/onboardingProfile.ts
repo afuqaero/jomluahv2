@@ -1,5 +1,5 @@
 // Answers collected during onboarding. They live in public.profiles, and the
-// same record is shown and edited in User personalisation.
+// same record is shown and edited in Settings.
 export const NO_MENTAL_HISTORY = "None / Rather not say";
 
 export const mentalHistoryOptions = [

@@ -7,9 +7,8 @@ import { ConsentBox, StudentDetailsFields } from "../components/StudentDetailsFi
 import { checkStudentDetails, emptyStudentDetails, type StudentDetails, type StudentDetailsErrors } from "../lib/studentDetails";
 
 /** Two screens after the wellbeing questions: who the student is, then who to call. */
-export function StudentDetailsSteps({ needsStudentId, saveStudentId, onDone, onSkip }: {
+export function StudentDetailsSteps({ needsStudentId, onDone, onSkip }: {
   needsStudentId: boolean;
-  saveStudentId: (studentId: string) => Promise<string>;
   onDone: () => void;
   onSkip: () => void;
 }) {
@@ -43,9 +42,7 @@ export function StudentDetailsSteps({ needsStudentId, saveStudentId, onDone, onS
     if (!consent) return setMessage("Tick the box to share these details, or choose Not now.");
     setSaving(true);
     try {
-      const idError = needsStudentId ? await saveStudentId(studentId.trim()) : "";
-      if (idError) return setMessage(idError);
-      const response = await fetch("/api/account/details", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...checked.values, consent }) });
+      const response = await fetch("/api/account/details", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...checked.values, consent, ...(needsStudentId ? { student_number: studentId.trim() } : {}) }) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) { setErrors(result.errors ?? {}); return setMessage(result.error || "Your details could not be saved. Please try again."); }
       onDone();

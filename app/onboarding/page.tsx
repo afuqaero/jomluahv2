@@ -202,12 +202,6 @@ export default function OnboardingPage() {
     }
   };
 
-  const saveStudentId = async (studentId: string) => {
-    if (!userId) return "Sign in again to save your details.";
-    const { error } = await neon.from("profiles").update({ student_id: studentId }).eq("id", userId);
-    return error ? "Your student ID could not be saved. Please try again." : "";
-  };
-
   const finishDetails = () => {
     if (userId) rememberAskedForDetails(userId);
     if (detailsOnly) window.location.href = "/chat";
@@ -271,7 +265,7 @@ export default function OnboardingPage() {
           </button>
         </header>
 
-        {step === 8 && <StudentDetailsSteps needsStudentId={!hasStudentId} saveStudentId={saveStudentId} onDone={finishDetails} onSkip={finishDetails} />}
+        {step === 8 && <StudentDetailsSteps needsStudentId={!hasStudentId} onDone={finishDetails} onSkip={finishDetails} />}
 
         {/* Wizard Main Content */}
         {step !== 8 && <><div className="text-center flex-1 flex flex-col justify-center mb-8">
@@ -299,7 +293,7 @@ export default function OnboardingPage() {
             
             {step === 1 && (
               <p className="text-[#5b6278] text-base sm:text-lg leading-relaxed max-w-[320px] mx-auto">
-                I will ask you a few quick questions so your AI companion can support you best. You can change your answers later in User personalisation.
+                I will ask you a few quick questions so your AI companion can support you best. You can change your answers later in Settings.
               </p>
             )}
 

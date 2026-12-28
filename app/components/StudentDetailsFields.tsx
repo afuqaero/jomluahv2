@@ -4,7 +4,7 @@ import { consentText, facultyOptions, formatPhone, relationshipOptions, type Stu
 
 const field = "mt-1.5 w-full rounded-xl border bg-white px-4 py-3 text-base text-[#1e1b4b] outline-none transition placeholder:text-[#777c96] focus:border-[#635bdf]";
 
-/** The questions behind student_details, shared by onboarding and Personalisation. */
+/** The questions behind student_details, shared by onboarding and Settings. */
 export function StudentDetailsFields({ part, value, errors, onChange, idPrefix = "details" }: {
   part: "student" | "guardian";
   value: StudentDetails;

@@ -106,8 +106,26 @@ BEGIN
 END;
 $$;
 
+-- A student may know who their own counsellor is, by name only.
+CREATE OR REPLACE FUNCTION public.student_get_counselor()
+RETURNS TABLE (counselor_name TEXT, assigned_at TIMESTAMPTZ)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+SET row_security = off
+AS $$
+    SELECT c.full_name::text, a.assigned_at
+    FROM public.counselor_assignments AS a
+    JOIN public.profiles AS c
+      ON c.id = a.counselor_id AND c.role = 'counselor'::public.user_role
+    WHERE a.student_id = auth.uid() AND a.revoked_at IS NULL
+$$;
+
+REVOKE ALL ON FUNCTION public.student_get_counselor() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.counselor_list_students() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.counselor_get_student_details(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.student_get_counselor() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.counselor_list_students() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.counselor_get_student_details(UUID) TO authenticated;
 

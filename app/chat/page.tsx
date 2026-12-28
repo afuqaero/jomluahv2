@@ -14,7 +14,7 @@ import {
   Copy,
   BookBookmark,
   ArrowRight,
-  SlidersHorizontal,
+  GearSix,
   ThumbsUp,
   ThumbsDown,
   BookOpen,
@@ -54,7 +54,8 @@ import ChatJournalCard, { type ChatJournalEntry, type ChatJournalOffer } from ".
 import JournalSources from "../components/JournalSources";
 import JournalPicker, { JournalButton, JournalCard } from "../components/JournalPicker";
 import { onFillExample, signalChat, startGuide } from "../lib/guideTour";
-import PersonalizationModal from "../components/PersonalizationModal";
+import { CounsellorLine } from "../components/YourCounsellor";
+import SettingsModal from "../components/SettingsModal";
 
 type Message = {
   id: string;
@@ -1385,7 +1386,8 @@ export default function ChatPage() {
       </div>
       <div className="mt-1 border-t border-[#e4e2ee] pt-1.5">
         <button type="button" onClick={() => { if (isHistoryOpen) closeHistory(); startGuide(); }} className={sideRow}><Star size={21} className="text-[#5d5f72]" /> Take the tour</button>
-        <button type="button" data-guide="personalise" onClick={() => setIsPersonalizationOpen(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
+        <CounsellorLine onOpen={() => setIsPersonalizationOpen(true)} />
+        <button type="button" data-guide="settings" onClick={() => setIsPersonalizationOpen(true)} className={sideRow}><GearSix size={21} className="text-[#5d5f72]" /> Settings</button>
         <button type="button" data-guide="logout" onClick={handleChatLogout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
       </div>
     </div>
@@ -1716,7 +1718,7 @@ export default function ChatPage() {
           }}
         />
       )}
-      {isPersonalizationOpen && <PersonalizationModal onClose={() => setIsPersonalizationOpen(false)} />}
+      {isPersonalizationOpen && <SettingsModal onClose={() => setIsPersonalizationOpen(false)} />}
     </div>
   );
 }

@@ -16,12 +16,13 @@ import {
   CaretLeft,
   Sparkle,
   SidebarSimple,
-  SlidersHorizontal,
+  GearSix,
   Star,
   ChartLineUp,
 } from "@phosphor-icons/react";
 import type { ThemeTokens } from "./useAppTheme";
-import PersonalizationModal from "./PersonalizationModal";
+import { CounsellorLine } from "./YourCounsellor";
+import SettingsModal from "./SettingsModal";
 import { startGuide } from "../lib/guideTour";
 import { HappyEmoji, GoodEmoji, OkayEmoji, SadEmoji } from "../dashboard/ResponsiveAssets";
 
@@ -166,12 +167,13 @@ export default function AppSidebar({
           <SidebarTabs />
           <div className="mt-auto border-t border-[#e4e2ee] pt-1.5">
             <button type="button" onClick={startGuide} className={sideRow}><Star size={21} className="text-[#5d5f72]" /> Take the tour</button>
-            <button type="button" data-guide="personalise" onClick={() => setPersonalising(true)} className={sideRow}><SlidersHorizontal size={21} className="text-[#5d5f72]" /> Personalisation</button>
+            <CounsellorLine onOpen={() => setPersonalising(true)} />
+            <button type="button" data-guide="settings" onClick={() => setPersonalising(true)} className={sideRow}><GearSix size={21} className="text-[#5d5f72]" /> Settings</button>
             <button type="button" onClick={logout} className={`${sideRow} !text-rose-600 hover:!bg-rose-50`}><SignOut size={21} weight="duotone" /> Logout</button>
           </div>
         </aside>
       )}
-      {personalising && <PersonalizationModal onClose={() => setPersonalising(false)} />}
+      {personalising && <SettingsModal onClose={() => setPersonalising(false)} />}
 
       {/* Smaller laptops, or when collapsed: the icon rail. */}
       <aside className={`hidden ${hideHomeLogo || collapsed ? "lg:flex" : "lg:flex xl:hidden"} lg:w-[84px] lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:border-r ${theme.sidebar}`}>
