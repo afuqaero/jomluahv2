@@ -59,6 +59,7 @@ export default function JournalPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const submitInFlightRef = useRef(false);
   const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const loadEntries = async (uid: string) => {
     const { data, error } = await neon.from("journal_entries").select("*").order("timestamp", { ascending: false });
@@ -88,7 +89,7 @@ export default function JournalPage() {
         router.replace(`/login?reason=private-history&redirectTo=${encodeURIComponent(returnPath)}`);
         return;
       }
-      try { await loadEntries(session.user.id); } catch (error) { console.error("Could not load journal entries:", error); }
+      try { await loadEntries(session.user.id); } catch (error) { console.error("Could not load journal entries:", error); if (!cancelled) setLoadFailed(true); }
       if (!cancelled) setLoading(false);
     };
     load();
@@ -167,6 +168,7 @@ export default function JournalPage() {
             entries={entries}
             today={today}
             loading={loading}
+            loadFailed={loadFailed}
             isFirstDiary={hasLoaded && entries.length === 0}
             month={month}
             picked={pickedDay}

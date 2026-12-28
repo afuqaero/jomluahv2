@@ -39,7 +39,7 @@ import {
   clearChatEncryptionKeys,
   ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
-import { upsertBotFallback } from "../lib/chatFallback";
+import { replyProblemText, unansweredMessage, type ReplyProblem } from "../lib/chatFallback";
 import { offlineSafetyReply } from "../lib/chatSafety";
 import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChatContext";
 import { getCheckinSlot, readMoodCheckin, syncMoodOnlyCheckin, undoMoodCheckin } from "../lib/syncMoodOnlyCheckin";
@@ -201,6 +201,10 @@ export default function ChatPage() {
   const [isTyping, setIsTyping] = useState(false);
   const [thinkingPhraseIndex, setThinkingPhraseIndex] = useState(0);
   const [stoppedNotice, setStoppedNotice] = useState("");
+  const [replyProblem, setReplyProblem] = useState<ReplyProblem>(null);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  // Messages shown but not yet in the database, with the mood picked for each.
+  const unsavedMessagesRef = useRef(new Map<string, string | null>());
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isHistoryClosing, setIsHistoryClosing] = useState(false);
   const [isConversationSidebarCollapsed, toggleConversationSidebar] = useSidebarCollapsed();
@@ -689,6 +693,8 @@ export default function ChatPage() {
     }
     setCurrentSessionId(chatId);
     setAttachedJournal(null);
+    setStoppedNotice("");
+    setReplyProblem(null);
     setJournalOffer(null);
     setContextSummary("");
     setSummaryMessageCount(0);
@@ -783,7 +789,7 @@ export default function ChatPage() {
       // Text arriving in a reply is followed directly: a glide per word would fight the student's own scrolling.
       behavior: justOpened || !hasNewMessage ? "auto" : "smooth",
     });
-  }, [messages, isTyping, isAuthReady, currentSessionId, journalOffer?.status]);
+  }, [messages, isTyping, isAuthReady, currentSessionId, journalOffer?.status, sendingId]);
 
   const trackReadingPosition = (pane: HTMLDivElement) => {
     const distance = pane.scrollHeight - pane.clientHeight - pane.scrollTop;
@@ -816,6 +822,8 @@ export default function ChatPage() {
       stopRequestedRef.current = false;
     }
     let botMsgId: string | null = null;
+    let tooManyMessages = false;
+    let hasReply = false;
 
     try {
       const contextLimits = CONTEXT_PROFILES[contextProfile];
@@ -853,6 +861,7 @@ export default function ChatPage() {
       });
 
       if (!res.ok) {
+        tooManyMessages = res.status === 429;
         const errorBody = await res.text();
         throw new Error(errorBody || "Failed to fetch AI response");
       }
@@ -922,6 +931,9 @@ export default function ChatPage() {
         ));
       }
 
+      hasReply = true;
+      setIsTyping(false);
+
       if (summaryUpdate) {
         const nextSummary = summaryUpdate as { contextSummary: string; summaryMessageCount: number };
         setContextSummary(nextSummary.contextSummary);
@@ -964,8 +976,6 @@ export default function ChatPage() {
       if (session) {
         loadRecentChats(session.user.id);
       }
-
-      setIsTyping(false);
     } catch (err) {
       if (requestController.signal.aborted) {
         if (botMsgId) setMessages((prev) => prev.filter((message) => message.id !== botMsgId));
@@ -976,29 +986,13 @@ export default function ChatPage() {
         return;
       }
       console.error(err);
+      // The student has the whole reply. Only saving it or refreshing the list went wrong.
+      if (hasReply) return;
       signalChat("failed");
       setIsTyping(false);
-      
-      const said = currentMessages.filter((message) => message.sender === "user").map((message) => [message.journal?.title, message.text].filter(Boolean).join("\n"));
-      const replyText = offlineSafetyReply(said.at(-1) ?? userText, said.slice(-3, -1))
-        ?? "I'm having a bit of trouble connecting right now, but I am still here. Take a gentle breath.";
-      const fallbackMessage = {
-        id: botMsgId ?? crypto.randomUUID(),
-        sender: "bot" as const,
-        text: replyText,
-        timestamp: getFormattedTime(),
-      };
-
-      setMessages((prev) => upsertBotFallback(prev, botMsgId, fallbackMessage));
-
-      // Save fallback to DB
-      await neon
-        .from("chat_messages")
-        .insert({
-          session_id: sessionId,
-          sender: "bot",
-          text: await encryptChatPayload(userId, { text: replyText })
-        });
+      // Nothing is added to the chat. The unanswered message shows what happened, with Try again.
+      if (botMsgId) setMessages((prev) => prev.filter((message) => message.id !== botMsgId));
+      setReplyProblem(tooManyMessages ? "busy" : "connection");
     } finally {
       if (activeRequestRef.current === requestController) activeRequestRef.current = null;
     }
@@ -1174,7 +1168,7 @@ export default function ChatPage() {
       journal: journal ?? undefined,
     };
     const updatedMessages = [...messages, userMsg];
-    const pickedMood = textToSend ? null : selectedMood;
+    unsavedMessagesRef.current.set(userMsg.id, textToSend ? null : selectedMood);
 
     // Optimistic UI: show the sent bubble and clear the composer before any
     // authentication, session creation, or database round trips begin.
@@ -1194,7 +1188,16 @@ export default function ChatPage() {
       return next;
     });
     setIsTyping(false);
+    await deliver(updatedMessages);
+  };
 
+  /** Saves whatever is not saved yet, then asks for the reply. Also used by Try again. */
+  const deliver = async (chat: Message[]) => {
+    const latest = chat.at(-1);
+    if (latest?.sender !== "user") return;
+    const text = latest.text;
+    setSendingId(latest.id);
+    setReplyProblem(null);
     try {
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
       setIsTyping(true);
@@ -1208,7 +1211,7 @@ export default function ChatPage() {
       // 1. Create session if it doesn't exist
       if (!sessionId) {
         const words = text.split(" ");
-        const title = journal ? `Journal: ${journal.title}` : words.slice(0, 4).join(" ") + (words.length > 4 ? "..." : "");
+        const title = latest.journal ? `Journal: ${latest.journal.title}` : words.slice(0, 4).join(" ") + (words.length > 4 ? "..." : "");
 
         const { data: newSession, error: sErr } = await neon
           .from("chat_sessions")
@@ -1229,37 +1232,42 @@ export default function ChatPage() {
         setSummaryMessageCount(0);
       }
 
-      // Save the already-rendered user message to the database.
-      const { error: msgErr } = await neon
-        .from("chat_messages")
-        .insert({
-          session_id: sessionId,
-          sender: "user",
-          text: await encryptChatPayload(uid, {
-            text,
-            replyToText: userMsg.replyToText,
-            replyToSender: userMsg.replyToSender,
-            journal: userMsg.journal,
-          }),
-        });
-
-      if (msgErr) console.error("Error saving user message:", msgErr);
-      if (pickedMood) void saveMoodFromChat(userMsg.id, pickedMood, text, new Date().getTime());
+      // 2. Save the already-rendered messages, with any that failed to save before.
+      for (const message of chat) {
+        if (!unsavedMessagesRef.current.has(message.id)) continue;
+        const { error: msgErr } = await neon
+          .from("chat_messages")
+          .insert({
+            session_id: sessionId,
+            sender: "user",
+            text: await encryptChatPayload(uid, {
+              text: message.text,
+              replyToText: message.replyToText,
+              replyToSender: message.replyToSender,
+              journal: message.journal,
+            }),
+          });
+        if (msgErr) {
+          console.error("Error saving user message:", msgErr);
+          break;
+        }
+        const mood = unsavedMessagesRef.current.get(message.id);
+        unsavedMessagesRef.current.delete(message.id);
+        if (mood) void saveMoodFromChat(message.id, mood, message.text, message.createdAt ?? new Date().getTime());
+      }
 
       // Reload sidebar list
       loadRecentChats(uid);
-      
+
       // 3. Query companion response
-      if (sessionId) {
-        simulateBotResponse(text, updatedMessages, sessionId, uid);
-      }
+      if (sessionId) await simulateBotResponse(text, chat, sessionId, uid);
     } catch (err) {
       console.error("Error sending message:", err);
-      setMessages((previous) => previous.filter((message) => message.id !== userMsg.id));
-      setInputValue(text === JOURNAL_OPENER ? "" : text);
-      setAttachedJournal(journal);
-      setSelectedMood(pickedMood);
+      signalChat("failed");
+      setReplyProblem("connection");
       setIsTyping(false);
+    } finally {
+      setSendingId((current) => current === latest.id ? null : current);
     }
   };
 
@@ -1453,6 +1461,10 @@ export default function ChatPage() {
   const shownMessages = messages.filter((msg) => !(isTyping && msg.sender === "bot" && !msg.text.trim()));
   const lastBotMessageId = [...shownMessages].reverse().find((msg) => msg.sender === "bot")?.id;
   const lastUserMessageId = [...messages].reverse().find((msg) => msg.sender === "user")?.id;
+  const unanswered = sendingId || isTyping || stoppedNotice ? null : unansweredMessage(messages);
+  const said = messages.filter((msg) => msg.sender === "user").map((msg) => [msg.journal?.title, msg.text].filter(Boolean).join("\n"));
+  // A message about being at risk always gets the helplines, even with no connection.
+  const unansweredText = unanswered ? offlineSafetyReply(said.at(-1) ?? "", said.slice(-3, -1)) ?? replyProblemText(replyProblem) : "";
   const savedToJournal = Boolean(lastUserMessageId) && lastUserMessageId === journalSavedAfter;
   const currentTitle = recentChats.find((chat) => chat.id === currentSessionId)?.title;
   const latestChat = [...recentChats].sort((a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime())[0];
@@ -1618,6 +1630,14 @@ export default function ChatPage() {
                   )}
                 </div>
               ))}
+
+              {unanswered && (
+                <div role="status" className="flex w-full flex-col items-start py-2 text-left animate-fade-slide-up">
+                  <div className="mb-1 flex items-center gap-2 text-[15px] font-semibold text-[#5148cf]"><ProximaOrb size={28} state="composing" paused />Proxima</div>
+                  <div className="w-full break-words text-[16px] leading-[1.55] text-[#1d2030] [&_strong]:text-[#5148cf]">{renderFormattedText(unansweredText)}</div>
+                  <button type="button" onClick={() => void deliver(messages)} className="mt-3 h-11 rounded-xl bg-[#635bdf] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#524ac9]">Try again</button>
+                </div>
+              )}
 
               {journalOffer && !isTyping && (
                 <ChatJournalCard

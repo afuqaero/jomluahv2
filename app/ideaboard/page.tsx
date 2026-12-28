@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CaretLeft, CaretRight, Check, CheckSquare, Lightbulb, MagnifyingGlass, NotePencil, Plus, TrashSimple } from "@phosphor-icons/react";
 import { useAppTheme } from "../components/useAppTheme";
+import LoadFailed from "../components/LoadFailed";
 import AppSidebar, { MobileBottomNav, MobileLogoutButton } from "../components/AppSidebar";
 import NoteEditorModal, { type NotePayload } from "../journal/NoteEditorModal";
 import NewFolderModal, { coverOptions, iconOptions, type NewFolderPayload } from "../journal/NewFolderModal";
@@ -71,6 +72,7 @@ export default function IdeaBoardPage() {
   const [taskProblem, setTaskProblem] = useState("");
   const [hideCompleted, setHideCompleted] = useState(false);
   const [notice, setNotice] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const activeFolder = folders.find((folder) => folder.id === activeFolderId) ?? null;
   const editingNote = activeFolder?.notes.find((note) => note.id === editingNoteId) ?? null;
@@ -84,7 +86,7 @@ export default function IdeaBoardPage() {
       }
       setUserId(session.user.id);
       const { data, error } = await neon.from("folders").select("*, notes(*)").order("created_at", { ascending: true });
-      if (error) setNotice("Your notebooks could not be loaded. Refresh to try again.");
+      if (error) setLoadFailed(true);
       else setFolders(((data ?? []) as DbFolder[]).map(toFolder));
       setLoading(false);
     };
@@ -411,7 +413,7 @@ export default function IdeaBoardPage() {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <div className="flex justify-end px-4 pt-4 lg:hidden"><MobileLogoutButton /></div>
         <MobileBottomNav />
-        <main className="flex flex-1 flex-col">{activeFolder ? renderFolder(activeFolder) : renderBoard()}</main>
+        <main className="flex flex-1 flex-col">{loadFailed ? <LoadFailed what="notebooks" /> : activeFolder ? renderFolder(activeFolder) : renderBoard()}</main>
       </div>
 
       {activeFolder && (

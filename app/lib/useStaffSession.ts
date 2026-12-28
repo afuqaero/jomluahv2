@@ -50,8 +50,15 @@ export function useStaffSession(role: StaffRole) {
       if (locked.current || Date.now() - last >= IDLE_TIMEOUT_MS) return;
       sent = Date.now();
       void send(role, "activity").then(response => {
-        if (!response.ok) void logout(true);
-      }).catch(() => void logout(true));
+        // Only a clear refusal ends the session, not a server hiccup.
+        if (response.status === 401 || response.status === 403) void logout(true);
+        else if (!response.ok) throw new Error("Session could not be renewed");
+      }).catch(() => {
+        // The connection dropped, which says nothing about access. Try again soon.
+        // The server still ends the session itself after the same idle limit.
+        clearTimeout(pending);
+        pending = setTimeout(renew, 5000);
+      });
     };
     const check = () => {
       if (Date.now() - last >= IDLE_TIMEOUT_MS) void logout(true);
