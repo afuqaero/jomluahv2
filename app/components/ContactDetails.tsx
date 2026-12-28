@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { checkStudentDetails, emptyStudentDetails, type StudentDetails, type StudentDetailsErrors } from "../lib/studentDetails";
 import { ConsentBox, StudentDetailsFields } from "./StudentDetailsFields";
+import { LoadingIcon } from "./LoadingIcon";
 import { CounsellorCard } from "./YourCounsellor";
 
 /** Settings tab with the student's own details, which are what their counsellor can see. */
@@ -64,7 +65,7 @@ export function ContactDetails() {
     setMessage({ text: "", bad: false });
   };
 
-  if (state === "loading") return <p role="status" className="py-20 text-center text-sm text-[#6b6b78]">Loading contact details…</p>;
+  if (state === "loading") return <LoadingIcon label="Loading your details…" />;
   if (state === "failed") return <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">Your contact details could not be loaded. Please try again later.</p>;
   return <form onSubmit={save} noValidate className="space-y-5">
     <div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">My details</h3><p className="mt-1 text-sm leading-6 text-[#6b6b78]">{shared ? "" : "Fill these in so your counsellor can reach you. "}Only your assigned counsellor can see these. The AI never reads them.</p></div>

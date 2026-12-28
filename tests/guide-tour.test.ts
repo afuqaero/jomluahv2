@@ -8,7 +8,8 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 test("every page has its own short guide", () => {
   for (const guide of GUIDES) {
     const steps = GUIDE_STEPS.filter((step) => step.topic === guide.id);
-    assert.ok(steps.length >= 3 && steps.length <= 5, `${guide.id} has ${steps.length} tips`);
+    // Chat has the most to explain; the other pages stay shorter.
+    assert.ok(steps.length >= 3 && steps.length <= (guide.id === "chat" ? 7 : 5), `${guide.id} has ${steps.length} tips`);
     for (const step of steps) assert.equal(step.on, guide.path, step.id);
     for (const pose of guide.art ? ["wave", "point", "cheer"] : []) assert.ok(existsSync(new URL(`../public/assets/guides/${guide.art}-${pose}.webp`, import.meta.url)), `${guide.art}-${pose}`);
   }

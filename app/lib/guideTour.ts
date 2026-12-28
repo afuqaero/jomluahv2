@@ -86,9 +86,11 @@ const openPicker = ['[data-guide="composer"] [aria-label="Talk about a journal e
 // A few tips only: students said a long tour was too much.
 export const GUIDE_STEPS: GuideStep[] = [
   { id: "hello", topic: "chat", on: "/chat", pose: "wave", say: "Saya **kawan AI** awak. Saya **bukan manusia atau kaunselor**, jadi jawapan saya **boleh salah**." },
-  { id: "mood", topic: "chat", pose: "heart", on: "/chat", appears: '[data-guide="moods"] [aria-pressed="true"]', press: [guide("new-chat"), MENU], hand: "button", target: [guide("moods")], say: "**Pilih mood** awak hari ini.", cheer: "Terima kasih sebab beritahu!" },
+  { id: "mood", topic: "chat", pose: "heart", on: "/chat", appears: '[data-guide="moods"] [aria-pressed="true"]', press: [guide("new-chat"), MENU], hand: "button", target: [guide("moods")], say: "**Pilih mood** awak. Bila hantar mesej, mood **disimpan** dan nampak dalam Journal.", cheer: "Terima kasih sebab beritahu!" },
   { id: "send", topic: "chat", pose: "write", on: "/chat", answered: true, target: [guide("composer")], say: "**Tulis cerita awak**, lepas tu tekan **butang bulat ↑**.", cheer: "Bagus! Macam itulah cara **berbual dengan saya**." },
-  { id: "attach", topic: "chat", pose: "read", on: "/chat", target: openPicker, say: "Nak borak pasal **diari lama**? Tekan **Journal** di sini." },
+  { id: "attach", topic: "chat", pose: "read", on: "/chat", target: openPicker, say: "**Diari dalam chat**: tekan **Journal**, pilih satu diari. Saya baca dan **petik ayat awak** bawah jawapan." },
+  { id: "save-chat", topic: "chat", pose: "write", on: "/chat", target: [guide("save-chat")], say: "Cerita dalam chat boleh jadi **diari**. Tekan **Save to journal** di atas, baca dulu, baru simpan." },
+  { id: "memory", topic: "chat", pose: "idea", on: "/chat", target: [guide("settings"), guide("composer")], say: "**Save to memory**: tulis **ingat, saya suka jawapan pendek** dan saya akan ingat. Tengok atau padam di **Settings**." },
   { id: "safety", topic: "chat", pose: "care", on: "/chat", target: [guide("safety")], say: "Kalau AI kesan awak **dalam bahaya**, kaunselor boleh dapat amaran. Kecemasan? Telefon **999** atau Talian Kasih **15999**." },
 
   { id: "diary", topic: "journal", on: "/journal", target: [guide("diary-add"), guide("day-card")], say: "Nak tulis? Tekan **+** pada hari ini, **pilih mood**, lepas tu tulis." },
