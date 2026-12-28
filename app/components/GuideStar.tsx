@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import type { Box, GuidePose } from "../lib/guideTour";
 
@@ -25,9 +25,23 @@ const ART: Record<GuidePose, { width: number; height: number; eyes: Eye[]; size?
   shrug: { width: 480, height: 437, eyes: [[201.5, 160.5, 14.5, 21.5], [275, 159.5, 15.0, 21.5]], size: 1.2 },
 };
 
+// The other pages' friends wave, point and cheer. Sizes are the pictures' own.
+type FriendPose = "wave" | "point" | "cheer";
+const FRIENDS: Record<string, Record<FriendPose, [width: number, height: number]>> = {
+  journal: { wave: [408, 480], point: [480, 428], cheer: [410, 480] },
+  memories: { wave: [470, 480], point: [480, 428], cheer: [444, 480] },
+  analysis: { wave: [480, 358], point: [480, 259], cheer: [480, 405] },
+  ideas: { wave: [331, 480], point: [383, 480], cheer: [416, 480] },
+};
+const friendPose = (pose: GuidePose): FriendPose => pose === "wave" || pose === "bye" ? "wave" : pose === "cheer" ? "cheer" : "point";
+
 /** Proxima as a star. Looks at the thing it is explaining, or follows the pointer. */
-export default function GuideStar({ pose, flip, lookAt, small = false }: { pose: GuidePose; flip: boolean; lookAt: Box | null; small?: boolean }) {
-  const art = ART[pose];
+export default function GuideStar({ pose, flip, lookAt, small = false, friend = "" }: { pose: GuidePose; flip: boolean; lookAt: Box | null; small?: boolean; friend?: string }) {
+  // Proxima is the star. The other pages have a friend of their own.
+  const drawn = FRIENDS[friend];
+  const [wide, tall] = drawn?.[friendPose(pose)] ?? [1, 1];
+  // A wide picture gets more room than a tall one, so they look the same size.
+  const art = useMemo(() => drawn ? { width: wide, height: tall, eyes: [] as Eye[], size: Math.sqrt(wide / tall) } : ART[pose], [drawn, wide, tall, pose]);
   const ref = useRef<HTMLDivElement>(null);
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
 
@@ -52,9 +66,12 @@ export default function GuideStar({ pose, flip, lookAt, small = false }: { pose:
 
   return (
     <div ref={ref} aria-hidden="true" className={`guide-star shrink-0 ${small ? "[--star:64px]" : "[--star:96px] sm:[--star:122px]"}`} style={{ width: `calc(var(--star) * ${art.size ?? 1})` }}>
-      <div className={flip ? "-scale-x-100" : ""}>
+      {/* The star points left and the friends point right. */}
+      <div className={(drawn && friendPose(pose) === "point" ? !flip : flip) ? "-scale-x-100" : ""}>
         <div className={`guide-body guide-body-${pose} relative`}>
-          {pose === "wave" ? (
+          {drawn ? (
+            <Image src={`/assets/guides/${friend}-${friendPose(pose)}.webp`} alt="" width={art.width} height={art.height} unoptimized priority className="h-auto w-full" />
+          ) : pose === "wave" ? (
             // The hello has a real waving arm, so it is an animated picture.
             <picture>
               <source media="(prefers-reduced-motion: reduce)" srcSet="/assets/guide/star-wave.webp" />
