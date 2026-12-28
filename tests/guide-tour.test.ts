@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { GUIDE_DIALOGS, GUIDE_PATHS, GUIDE_STEPS, GUIDE_TOPICS, nextGuideStep, placeAtStar, placeGuide } from "../app/lib/guideTour.ts";
+import { GUIDE_DIALOGS, GUIDE_STEPS, GUIDES, nextGuideStep, placeAtStar, placeGuide } from "../app/lib/guideTour.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("the tour covers every page and topic", () => {
-  assert.deepEqual(GUIDE_STEPS.flatMap((step) => step.path ?? []).sort(), [...GUIDE_PATHS].sort());
-  for (const topic of GUIDE_TOPICS) assert.ok(GUIDE_STEPS.some((step) => step.topic === topic.id), topic.id);
-  for (const step of GUIDE_STEPS) {
-    assert.ok(step.path || step.on, `${step.id} has no page`);
-    assert.ok(!step.inside || step.press, `${step.id} cannot be opened by Next`);
+test("every page has its own short guide", () => {
+  for (const guide of GUIDES) {
+    const steps = GUIDE_STEPS.filter((step) => step.topic === guide.id);
+    assert.ok(steps.length >= 3 && steps.length <= 5, `${guide.id} has ${steps.length} tips`);
+    for (const step of steps) assert.equal(step.on, guide.path, step.id);
+    if (guide.art) assert.ok(existsSync(new URL(`../public/assets/friends/${guide.art}.webp`, import.meta.url)), guide.art);
   }
+  assert.equal(new Set(GUIDES.map((guide) => guide.art)).size, GUIDES.length);
 });
 
 test("every step marks its important words", () => {
@@ -36,9 +37,9 @@ test("the things the guide points at exist in the app", () => {
 test("Next passes over what is done, and Back passes over opening pages", () => {
   const at = (id: string) => GUIDE_STEPS.findIndex((step) => step.id === id);
   assert.equal(nextGuideStep(0, 1, () => false), 0);
-  assert.equal(nextGuideStep(at("chat"), 1, (step) => step.id === "chat"), at("new-chat"));
+  assert.equal(nextGuideStep(at("hello"), 1, (step) => step.id === "hello"), at("mood"));
   assert.equal(nextGuideStep(GUIDE_STEPS.length, 1, () => false), GUIDE_STEPS.length);
-  assert.equal(nextGuideStep(at("journal"), -1, () => false), at("logout"));
+  assert.equal(nextGuideStep(at("diary"), -1, () => false), at("diary"));
   assert.equal(nextGuideStep(-1, -1, () => false), 0);
 });
 
