@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, CaretDown, X } from "@phosphor-icons/react";
+import { ArrowRight, Lightbulb, X } from "@phosphor-icons/react";
 import { backupFact, factSlot } from "../lib/funFact";
 import { findPatterns, MIN_ENTRIES, weekLabel, weekLine, withinWeeks, type Finding, type MoodEntry } from "../lib/moodFindings";
 
@@ -101,9 +101,13 @@ export default function MoodTiles<E extends MoodEntry>({ entries, moodOnly, load
         </div>
       </header>
 
-      <p className="mq-fact"><b>Did you know?</b> {fact || "Finding a fact for you..."}</p>
+      <p className="mq-fact"><Lightbulb weight="fill" size={22} aria-hidden="true" /><span><b>Did you know?</b> {fact || "Finding a fact for you..."}</span></p>
 
       <div className="mq-grid" aria-busy={loading}>
+        {common
+          ? finding(`big mq-${FACES[common.key] ?? "neutral"}`, `mood-${common.key.toLowerCase()}`, COMMON[common.key] ?? common.key, `${common.entries.length} of ${recent.length} ${moodOnly.length ? "days" : "diaries"}`, common.entries, { "data-guide": "mood-common" })
+          : finding("big mq-neutral", "mood-okay", loading ? "Gathering your diaries" : recent.length ? "A bit of everything" : "Your first diary starts here", recent.length ? `No mood stands out in ${recent.length} ${moodOnly.length ? (recent.length === 1 ? "day" : "days") : recent.length === 1 ? "diary" : "diaries"}` : loading ? "" : "One honest line is enough", undefined)}
+
         <section data-guide="week-bars" className="mq-tile mq-week">
           <div className="mq-week-head"><b>Your week</b><span>{loading ? "Gathering your week" : weekLine(written.map((entry) => entry.mood))}</span></div>
           <div className="mq-tubes">
@@ -134,33 +138,14 @@ export default function MoodTiles<E extends MoodEntry>({ entries, moodOnly, load
           )}
         </section>
 
-        <Link href="/journal" className="mq-tile mq-reflect">
-          <small>A small reflection</small>
-          <b>{written.length ? "You kept showing up, even on the quieter days." : "Your first honest line is enough for today."}</b>
-          <span>Open your journal <ArrowRight weight="bold" size={16} /></span>
-          <Art name="reflect" />
-        </Link>
-
-        <section data-guide="mood-stats" className="mq-tile mq-stats" aria-label="This year">
-          {[
-            { value: stats.days, label: "Journalled days" },
-            { value: `${stats.streak} ${stats.streak === 1 ? "day" : "days"}`, label: "Longest streak" },
-            { value: stats.words > 999 ? `${(stats.words / 1000).toFixed(1)}k` : stats.words, label: "Words written" },
-          ].map(({ value, label }) => (
-            <div key={label}><b>{value}</b><span>{label}</span></div>
-          ))}
-        </section>
-      </div>
-      <details className="mq-more">
-        <summary data-guide="mood-more">See your patterns <CaretDown weight="bold" size={16} /></summary>
-        <div data-guide="mood-period" className="mq-period" role="group" aria-label="Period">
+        <section data-guide="mood-patterns" className="mq-patterns" aria-label="Your patterns">
+          <header>
+            <h2>Your patterns</h2>
+            <div data-guide="mood-period" className="mq-period" role="group" aria-label="Period">
             {[4, 12].map((value) => <button key={value} type="button" aria-pressed={weeks === value} onClick={() => setWeeks(value)}>{value} weeks</button>)}
           </div>
-        <div className="mq-grid">
-        {common
-          ? finding(`big mq-${FACES[common.key] ?? "neutral"}`, `mood-${common.key.toLowerCase()}`, COMMON[common.key] ?? common.key, `${common.entries.length} of ${recent.length} ${moodOnly.length ? "days" : "diaries"}`, common.entries, { "data-guide": "mood-common" })
-          : finding("big mq-neutral", "mood-okay", loading ? "Gathering your diaries" : recent.length ? "A bit of everything" : "Your first diary starts here", recent.length ? `No mood stands out in ${recent.length} ${moodOnly.length ? (recent.length === 1 ? "day" : "days") : recent.length === 1 ? "diary" : "diaries"}` : loading ? "" : "One honest line is enough", undefined)}
-
+          </header>
+          <div>
         {lift
           ? finding("lift", TAGS[lift.key]?.art ?? "lift", `${doing(lift.key)} lifts you up`, `${lift.key}: ${lightCount(lift)}`, lift.entries, { "data-guide": "mood-pattern" })
           : finding("lift", "lift", "What lifts you up?", "Add tags to your diaries to find out", undefined)}
@@ -175,8 +160,27 @@ export default function MoodTiles<E extends MoodEntry>({ entries, moodOnly, load
         {time
           ? finding("time", `time-${time.key}`, TIMES[time.key as keyof typeof TIMES], lightCount(time), time.entries)
           : finding("time", "time-morning", "Your best time", "It shows here after a few more diaries", undefined)}
-        </div>
-      </details>
+          </div>
+        </section>
+
+        <Link href="/journal" className="mq-tile mq-reflect">
+          <small>A small reflection</small>
+          <b>{written.length ? "You kept showing up, even on the quieter days." : "Your first honest line is enough for today."}</b>
+          <span>Open your journal <ArrowRight weight="bold" size={16} /></span>
+          <Art name="reflect" />
+        </Link>
+
+        <section data-guide="mood-stats" className="mq-tile mq-stats" aria-label="This year">
+          <h2>Your year so far</h2>
+          {[
+            { art: "books", value: stats.days, label: "Journalled days" },
+            { art: "streak", value: `${stats.streak} ${stats.streak === 1 ? "day" : "days"}`, label: "Longest streak" },
+            { art: "write", value: stats.words > 999 ? `${(stats.words / 1000).toFixed(1)}k` : stats.words, label: "Words written" },
+          ].map(({ art, value, label }) => (
+            <div key={label}><Art name={art} sizes="84px" /><b>{value}</b><span>{label}</span></div>
+          ))}
+        </section>
+      </div>
       <p className="mq-note">This comes from your own diaries, not a score or a diagnosis.</p>
 
       <dialog ref={dialogRef} className="mq-dialog" aria-labelledby="mood-behind-title" onClose={() => setBehind(null)} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
