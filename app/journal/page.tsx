@@ -58,6 +58,7 @@ export default function JournalPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const submitInFlightRef = useRef(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   const loadEntries = async (uid: string) => {
     const { data, error } = await neon.from("journal_entries").select("*").order("timestamp", { ascending: false });
@@ -72,6 +73,7 @@ export default function JournalPage() {
       favorite: entry.favorite ?? false,
       images: await decryptJournalImages(uid, entry.images || []),
     }))));
+    setHasLoaded(true);
   };
 
   useEffect(() => {
@@ -165,6 +167,7 @@ export default function JournalPage() {
             entries={entries}
             today={today}
             loading={loading}
+            isFirstDiary={hasLoaded && entries.length === 0}
             month={month}
             picked={pickedDay}
             freshId={freshId}

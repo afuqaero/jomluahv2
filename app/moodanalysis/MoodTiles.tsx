@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, X } from "@phosphor-icons/react";
 import { backupFact, factSlot } from "../lib/funFact";
-import { findPatterns, weekLabel, weekLine, withinWeeks, type Finding, type MoodEntry } from "../lib/moodFindings";
+import { findPatterns, MIN_ENTRIES, weekLabel, weekLine, withinWeeks, type Finding, type MoodEntry } from "../lib/moodFindings";
 
 type WeekDay = { name: string; dateStr: string; day: string };
 type Props<E extends MoodEntry> = {
@@ -147,7 +147,9 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
           : finding("day", "day", "Your best day", "It shows here after a few more diaries", undefined)}
         {weigh
           ? finding("weigh", TAGS[weigh.key]?.art ?? "heavy", `${doing(weigh.key)} weighs on you`, `${weigh.key}: ${heavyCount(weigh)}`, weigh.entries)
-          : finding("weigh", "heavy", "Nothing weighs on you often", "No tag stands out on quieter days", undefined)}
+          : recent.length < MIN_ENTRIES
+            ? finding("weigh", "heavy", "What weighs on you?", "It shows here after a few more diaries", undefined)
+            : finding("weigh", "heavy", "Nothing weighs on you often", "No tag stands out on quieter days", undefined)}
         {time
           ? finding("time", `time-${time.key}`, TIMES[time.key as keyof typeof TIMES], lightCount(time), time.entries)
           : finding("time", "time-morning", "Your best time", "It shows here after a few more diaries", undefined)}

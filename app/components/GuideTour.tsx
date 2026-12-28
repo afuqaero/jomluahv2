@@ -124,7 +124,9 @@ export default function GuideTour() {
     if (open && step?.inside !== open) {
       // Closing would lose what they wrote, so that choice is theirs.
       if (unsavedRef.current) { setNote(UNSAVED); return; }
-      document.querySelector(GUIDE_DIALOGS[open])?.querySelector<HTMLElement>('[aria-label^="Close"]')?.click();
+      const closer = document.querySelector(GUIDE_DIALOGS[open])?.querySelector<HTMLElement>('[aria-label^="Close"]');
+      closer?.setAttribute("data-discard", "true");
+      closer?.click();
     }
     if (!step) { finish("bye"); return; }
     // On a phone the menu covers the page.
@@ -218,7 +220,8 @@ export default function GuideTour() {
       const button = (event.target as Element).closest("button");
       if (!button || !inForm(button)) return;
       if (button.hasAttribute("aria-pressed")) unsavedRef.current = true;
-      else if (/^\s*(save|close)/i.test(button.getAttribute("aria-label") ?? button.textContent ?? "")) unsavedRef.current = false;
+      // Closing can be cancelled, so only the pop-up being gone clears it then.
+      else if (/^\s*save/i.test(button.getAttribute("aria-label") ?? button.textContent ?? "")) unsavedRef.current = false;
     };
     document.addEventListener("input", changed, true);
     document.addEventListener("click", clicked, true);

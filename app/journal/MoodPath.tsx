@@ -41,6 +41,8 @@ type Props = {
   entries: PathEntry[];
   today: number;
   loading: boolean;
+  /** The diaries loaded and there are none yet. */
+  isFirstDiary: boolean;
   month: number;
   picked: number | null;
   freshId: string | null;
@@ -53,7 +55,7 @@ type Props = {
   onWrite: (day: number) => void;
 };
 
-export default function MoodPath({ entries, today, loading, month, picked, freshId, search, onSearch, onMonth, onPick, onOpen, onChat, onWrite }: Props) {
+export default function MoodPath({ entries, today, loading, isFirstDiary, month, picked, freshId, search, onSearch, onMonth, onPick, onOpen, onChat, onWrite }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
   const { top: TOP, drop: DROP, height: HEIGHT } = phone ? NARROW : WIDE;
@@ -154,7 +156,7 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
 
           <section className="mp-stop" aria-label="Selected day">
             <button type="button" className="mp-step" aria-label="Earlier entry" title="Earlier entry" disabled={earlier === undefined} onClick={() => earlier !== undefined && onPick(earlier)}><ArrowLeft size={22} weight="bold" /></button>
-            <div data-guide={list.length ? "day-card" : undefined} className={list.length || !count ? "mp-card" : "mp-blank"} key={selected} aria-live="polite">
+            <div data-guide={list.length ? "day-card" : undefined} className={list.length || !count || isFirstDiary ? "mp-card" : "mp-blank"} key={selected} aria-live="polite">
               {list.length ? <>{list.map((entry) => (
                 <article key={entry.id}>
                   <Face mood={entry.mood} size={104} />
@@ -174,6 +176,8 @@ export default function MoodPath({ entries, today, loading, month, picked, fresh
                 <div className="mp-more"><button type="button" data-guide={selected === currentDay ? "diary-add" : undefined} onClick={() => onWrite(selected)}><Plus size={16} weight="bold" />Write another</button></div>
               </> : !count ? (
                 <p className="mp-empty">This month has not started yet.</p>
+              ) : isFirstDiary ? (
+                <p className="mp-empty">Tap <b>+</b> to write your first diary</p>
               ) : null}
             </div>
             <button type="button" className="mp-step" aria-label="Later entry" title="Later entry" disabled={later === undefined} onClick={() => later !== undefined && onPick(later)}><ArrowRight size={22} weight="bold" /></button>

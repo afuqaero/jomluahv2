@@ -102,15 +102,30 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, isReadOnly]);
 
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((value, at) => value === b[at]);
+  const hasUnsavedWork = !localReadOnly && (
+    title !== (initialEntry?.title ?? "")
+    || description !== (initialEntry?.description ?? "")
+    || Boolean(tagInput.trim())
+    || !same(selectedTags, initialEntry?.tags ?? [])
+    || !same(images, initialEntry?.images ?? [])
+  );
+
+  // The X, a click outside and Escape all come here, so writing is never thrown away unasked.
+  const requestClose = () => {
+    if (hasUnsavedWork && !window.confirm(isEditingProp ? "Discard your changes? They have not been saved." : "Discard this diary? It has not been saved.")) return;
+    onClose();
+  };
+
   // Allow closing the popup with Escape
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  });
 
   if (!isOpen || !mood) return null;
 
@@ -239,7 +254,7 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       {/* Backdrop */}
-      <div onClick={onClose} aria-hidden="true" className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-backdrop-fade" />
+      <div onClick={requestClose} aria-hidden="true" className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-backdrop-fade" />
 
       {/* Wrapper, lets decorative tape spill over the panel edges */}
       <div className="relative w-full max-w-3xl max-h-[90vh] animate-modal-pop">
@@ -254,7 +269,8 @@ export default function MoodEntryModal({ isOpen, mood, isDarkMode, initialEntry,
         >
           {/* Close button */}
           <button
-            onClick={onClose}
+            // The guide asks about unsaved writing itself, so it is not asked twice.
+            onClick={(event) => { if (event.currentTarget.dataset.discard) onClose(); else requestClose(); }}
             aria-label="Close"
             className={`absolute top-4 right-4 z-10 w-10 h-10 flex items-center justify-center rounded-full border transition-all duration-300 hover:scale-110 active:scale-95 ${
               "border-transparent bg-white text-[#3c3489] shadow-sm hover:text-rose-600"
