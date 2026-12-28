@@ -23,13 +23,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Profile could not be verified." }, { status: 500, headers });
   }
 
-  // Students who joined before contact details existed are asked for them once.
-  let detailsMissing = false;
-  if (profile?.role === "user" && profile.onboarding_completed) {
-    const { data: details, error: detailsError } = await db.from("student_details").select("student_id").eq("student_id", user.id).maybeSingle();
-    if (detailsError) console.error("Could not check contact details:", detailsError.message);
-    else detailsMissing = !details;
-  }
-
-  return NextResponse.json({ profile: profile ?? null, detailsMissing }, { headers });
+  return NextResponse.json({ profile: profile ?? null }, { headers });
 }

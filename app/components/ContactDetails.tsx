@@ -67,7 +67,7 @@ export function ContactDetails() {
   if (state === "loading") return <p role="status" className="py-20 text-center text-sm text-[#6b6b78]">Loading contact details…</p>;
   if (state === "failed") return <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">Your contact details could not be loaded. Please try again later.</p>;
   return <form onSubmit={save} noValidate className="space-y-5">
-    <div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">My details</h3><p className="mt-1 text-sm leading-6 text-[#6b6b78]">Only your assigned counsellor can see these. The AI never reads them.</p></div>
+    <div><h3 className="text-xl font-semibold tracking-tight text-[#202130]">My details</h3><p className="mt-1 text-sm leading-6 text-[#6b6b78]">{shared ? "" : "Fill these in so your counsellor can reach you. "}Only your assigned counsellor can see these. The AI never reads them.</p></div>
     <CounsellorCard />
     <div data-guide="contact-details" className="space-y-4"><div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
       <div><label htmlFor="contact-student-id" className="text-sm font-bold text-[#3c3489]">Student ID</label><input id="contact-student-id" value={studentNumber} onChange={(event) => { setStudentNumber(event.target.value); setMessage({ text: "", bad: false }); }} maxLength={64} autoComplete="off" className="mt-1.5 w-full rounded-xl border border-[#e4e2fb] bg-white px-4 py-3 text-base text-[#1e1b4b] outline-none focus:border-[#635bdf]" /></div>

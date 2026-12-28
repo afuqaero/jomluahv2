@@ -82,14 +82,3 @@ export function checkStudentDetails(input: Partial<Record<keyof StudentDetails, 
   else values.guardian_phone = guardianPhone;
   return { values, errors };
 }
-
-const askedKey = (userId: string) => `jl_details_asked:${userId}`;
-
-/** Students who chose "Not now" are not asked again on this device. */
-export function wasAskedForDetails(userId: string) {
-  try { return localStorage.getItem(askedKey(userId)) === "1"; } catch { return false; }
-}
-
-export function rememberAskedForDetails(userId: string) {
-  try { localStorage.setItem(askedKey(userId), "1"); } catch { /* Private browsing: they may be asked again. */ }
-}

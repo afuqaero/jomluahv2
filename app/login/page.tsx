@@ -10,7 +10,6 @@ import {
   googleAccountConflictMessage,
   isGoogleAccountConflict,
 } from "../lib/authMethodPolicy";
-import { wasAskedForDetails } from "../lib/studentDetails";
 import { Buddy } from "../components/Buddy";
 
 export default function LoginPage() {
@@ -134,10 +133,7 @@ function LoginPageContent() {
 
         if (profile?.onboarding_completed) {
           document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
-          const { data: details, error: detailsError } = await neon.from("student_details").select("student_id").eq("student_id", data.session.user.id).maybeSingle();
-          if (!isCurrent) return;
-          const askForDetails = !detailsError && !details && !wasAskedForDetails(data.session.user.id);
-          redirectAfterAuthentication(askForDetails ? "/onboarding?details=1" : redirectTo);
+          redirectAfterAuthentication(redirectTo);
           return;
         }
 
@@ -237,8 +233,7 @@ function LoginPageContent() {
           return;
         }
       }
-      const askForDetails = profilePayload.detailsMissing === true && !wasAskedForDetails(userId);
-      const destination = !profile.onboarding_completed ? "/onboarding" : askForDetails ? "/onboarding?details=1" : redirectTo;
+      const destination = profile.onboarding_completed ? redirectTo : "/onboarding";
 
       setSuccessMsg("Signed in! Redirecting...");
       redirectAfterAuthentication(destination);

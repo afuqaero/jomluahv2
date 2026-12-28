@@ -51,7 +51,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const onboardingCompleted = request.cookies.get("jl_ob")?.value === "1";
-  const hasResetParam = request.nextUrl.searchParams.get("reset") === "true" || request.nextUrl.searchParams.get("details") === "1";
+  const hasResetParam = request.nextUrl.searchParams.get("reset") === "true";
 
   if (pathname === "/onboarding" && onboardingCompleted && !hasResetParam) {
     return NextResponse.redirect(new URL("/moodanalysis", request.url));

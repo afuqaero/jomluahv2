@@ -134,7 +134,7 @@ export function StudentProfile({ student, cases, onBack }: { student: Student; c
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
         {!details && !detailsError && <p role="status" className={`${card} text-sm text-[#5b6278]`}>Loading student details…</p>}
         {detailsError && <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm text-red-700">{detailsError}</p>}
-        {details && !shared && <section className={card}><h2 className="text-lg font-extrabold">No contact details yet</h2><p className="mt-2 text-sm leading-6 text-[#5b6278]">This student has not shared a phone number or guardian. JomLuah asks when they next sign in, and they can add them in Settings.</p></section>}
+        {details && !shared && <section className={card}><h2 className="text-lg font-extrabold">No contact details yet</h2><p className="mt-2 text-sm leading-6 text-[#5b6278]">This student has not shared a phone number or guardian. They can add these any time in Settings, under My details.</p></section>}
         {shared && details && <>
           <section className={card} aria-labelledby="contact-title">
             <h2 id="contact-title" className="flex items-center gap-2 text-lg font-extrabold"><IdentificationCard size={22} className="text-[#635bdf]" />Student</h2>
