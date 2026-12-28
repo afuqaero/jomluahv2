@@ -40,6 +40,7 @@ import {
   ensureDeviceChatEncryptionKey,
 } from "../lib/chatEncryption";
 import { upsertBotFallback } from "../lib/chatFallback";
+import { offlineSafetyReply } from "../lib/chatSafety";
 import { buildRecentChatDigests, type RecentChatSource } from "../lib/recentChatContext";
 import { getCheckinSlot, readMoodCheckin, syncMoodOnlyCheckin, undoMoodCheckin } from "../lib/syncMoodOnlyCheckin";
 import ScrollButtons from "../components/ScrollButtons";
@@ -978,7 +979,9 @@ export default function ChatPage() {
       signalChat("failed");
       setIsTyping(false);
       
-      const replyText = "I'm having a bit of trouble connecting right now, but I am still here. Take a gentle breath.";
+      const said = currentMessages.filter((message) => message.sender === "user").map((message) => [message.journal?.title, message.text].filter(Boolean).join("\n"));
+      const replyText = offlineSafetyReply(said.at(-1) ?? userText, said.slice(-3, -1))
+        ?? "I'm having a bit of trouble connecting right now, but I am still here. Take a gentle breath.";
       const fallbackMessage = {
         id: botMsgId ?? crypto.randomUUID(),
         sender: "bot" as const,
