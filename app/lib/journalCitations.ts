@@ -14,7 +14,8 @@ export function readJournalCitations(text: string, writing = false): { text: str
     let at = sources.findIndex((source) => source.title === title && source.day === day);
     if (at < 0) at = sources.push({ title, day }) - 1;
     return `⟦${at + 1}⟧`;
-  });
+  // A mark that opens a list item took the space after the bullet with it.
+  }).replace(/^([ \t]*(?:[-*+]|\d+\.))(?=⟦)/gm, "$1 ");
   return { text: writing ? marked.replace(UNFINISHED, "") : marked, sources };
 }
 

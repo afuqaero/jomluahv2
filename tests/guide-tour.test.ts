@@ -23,7 +23,7 @@ test("every step marks its important words", () => {
 });
 
 test("the things the guide points at exist in the app", () => {
-  const sources = ["app/chat/page.tsx", "app/journal/page.tsx", "app/journal/MoodPath.tsx", "app/memories/page.tsx", "app/memories/ThrowbackFeed.tsx", "app/moodanalysis/page.tsx", "app/moodanalysis/MoodTiles.tsx", "app/ideaboard/page.tsx", "app/journal/NewFolderModal.tsx", "app/components/ChatJournalCard.tsx", "app/components/JournalPicker.tsx", "app/components/PersonalizationModal.tsx", "app/components/JournalPeek.tsx", "app/components/ScrollButtons.tsx", "app/dashboard/MoodEntryModal.tsx"].map(read).join("\n");
+  const sources = ["app/chat/page.tsx", "app/journal/page.tsx", "app/journal/MoodPath.tsx", "app/memories/page.tsx", "app/memories/ThrowbackFeed.tsx", "app/moodanalysis/page.tsx", "app/moodanalysis/MoodTiles.tsx", "app/ideaboard/page.tsx", "app/journal/NewFolderModal.tsx", "app/components/ChatJournalCard.tsx", "app/components/JournalPicker.tsx", "app/components/PersonalizationModal.tsx", "app/components/JournalPeek.tsx", "app/components/JournalSources.tsx", "app/components/ScrollButtons.tsx", "app/dashboard/MoodEntryModal.tsx"].map(read).join("\n");
   const selectors = GUIDE_STEPS.flatMap((step) => [...(step.target ?? []), ...(step.press ?? []), step.appears ?? ""]).concat(Object.values(GUIDE_DIALOGS));
   for (const selector of selectors) {
     for (const [, name] of selector.matchAll(/data-guide="([^"]+)"/g)) assert.match(sources, new RegExp(`data-guide"?[=:][^>]{0,70}"${name}"`), name);

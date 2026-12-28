@@ -32,3 +32,8 @@ test("the entry is matched by title and day, never by title alone", () => {
   assert.equal(findCitedEntry({ title: "Exam week", day: "2026-06-01" }, entries), undefined);
   assert.equal(findCitedEntry({ title: "Invented", day: "2026-10-01" }, entries), undefined);
 });
+
+test("a list item that starts with a mark stays a list item", () => {
+  const { text } = readJournalCitations("- [Journal: Video call | 2026-12-24] Mak jumpa filter.\n2. [Journal: Kurma | 2026-12-20] Masa azan.");
+  assert.equal(text, "- ⟦1⟧ Mak jumpa filter.\n2. ⟦2⟧ Masa azan.");
+});

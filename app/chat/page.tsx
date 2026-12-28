@@ -1580,6 +1580,7 @@ export default function ChatPage() {
                       <div className="w-full break-words text-[16px] leading-[1.55] text-[#1d2030] [&_strong]:text-[#5148cf]">{renderFormattedText(readJournalCitations(msg.text, msg.id === lastBotMessageId).text)}</div>
                       {chatUserId && msg.text.includes("[Journal:") && readJournalCitations(msg.text).sources.length > 0 && (
                         <JournalSources
+                          latest={msg.id === lastBotMessageId}
                           userId={chatUserId}
                           sources={readJournalCitations(msg.text).sources}
                           onTalk={(journal) => { setAttachedJournal(journal); inputRef.current?.focus(); }}

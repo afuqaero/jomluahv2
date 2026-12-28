@@ -11,7 +11,7 @@ import { journalDate, journalMoodImage } from "./JournalPicker";
 const LONG = 170;
 
 /** The diary entries a reply was based on, in the student's own words. */
-export default function JournalSources({ userId, sources, onTalk }: { userId: string; sources: JournalCitation[]; onTalk: (journal: JournalReference) => void }) {
+export default function JournalSources({ userId, sources, onTalk, latest }: { userId: string; sources: JournalCitation[]; onTalk: (journal: JournalReference) => void; latest?: boolean }) {
   const [entries, setEntries] = useState<AttachedJournal[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<number[]>([]);
@@ -30,7 +30,7 @@ export default function JournalSources({ userId, sources, onTalk }: { userId: st
   }, [userId, titles]);
 
   return (
-    <section aria-label="From your journal" className="mt-3 w-full max-w-[560px]">
+    <section data-guide={latest ? "sources" : undefined} aria-label="From your journal" className="mt-3 w-full max-w-[560px]">
       <h4 className="mb-1.5 text-[14px] font-semibold text-[#5d5f72]">From your journal</h4>
       <ol className="grid gap-2">
         {sources.map((source, index) => {
@@ -53,7 +53,7 @@ export default function JournalSources({ userId, sources, onTalk }: { userId: st
               {entry && (
                 <div className="-mb-1.5 -ml-2 mt-1 flex flex-wrap text-[14px] font-semibold text-[#5148cf]">
                   {long && <button type="button" aria-expanded={whole} onClick={() => setOpen((current) => whole ? current.filter((item) => item !== index) : [...current, index])} className="min-h-10 rounded-xl px-2 hover:bg-[#ecebfb]">{whole ? "Show less" : "Read all"}</button>}
-                  <button type="button" onClick={() => onTalk({ id: entry.id, title: entry.title, mood: entry.mood, timestamp: entry.timestamp })} className="flex min-h-10 items-center gap-1.5 rounded-xl px-2 hover:bg-[#ecebfb]"><ChatCircleDots size={17} weight="duotone" aria-hidden="true" />Talk about this entry</button>
+                  <button type="button" data-guide={latest ? "source-talk" : undefined} onClick={() => onTalk({ id: entry.id, title: entry.title, mood: entry.mood, timestamp: entry.timestamp })} className="flex min-h-10 items-center gap-1.5 rounded-xl px-2 hover:bg-[#ecebfb]"><ChatCircleDots size={17} weight="duotone" aria-hidden="true" />Talk about this entry</button>
                 </div>
               )}
             </li>
