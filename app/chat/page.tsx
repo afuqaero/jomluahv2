@@ -1429,7 +1429,7 @@ export default function ChatPage() {
 
   if (!isAuthReady) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-white px-5 py-10 text-[#5d5f72]">
+      <main data-session-check className="min-h-screen flex items-center justify-center bg-white px-5 py-10 text-[#5d5f72]">
         <section role="status" aria-live="polite" className="flex flex-col items-center gap-4 text-[15px]">
           <ProximaOrb size={72} state="composing" />
           <span>Checking your secure session…</span>

@@ -16,6 +16,8 @@ type Phase = "hidden" | "invite" | "ask" | "waiting" | "cheer" | "bye" | "topics
 
 const seenKey = (userId: string) => `jomluah:guide:${userId}`;
 const RUN_KEY = "jomluah:guide-run";
+// A page still checking who is signed in. The guide stays away until it is done.
+const CHECKING = "[data-session-check]";
 const UNSAVED = "Awak ada tulisan yang **belum disimpan**. Nak simpan dulu?";
 
 const visible = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((element) => {
@@ -158,11 +160,14 @@ export default function GuideTour() {
       if (cancelled || !userId) return;
       if (userRef.current === userId) return;
       userRef.current = userId;
+      const onceReady = (run: () => void, delay: number) => {
+        timer = window.setTimeout(() => document.querySelector(CHECKING) ? onceReady(run, delay) : run(), delay);
+      };
       const [runUser, runStep] = (window.sessionStorage.getItem(RUN_KEY) ?? "").split(":");
       if (runUser === userId) {
-        timer = window.setTimeout(() => goTo(Number(runStep) || 0), 900);
+        onceReady(() => goTo(Number(runStep) || 0), 900);
       } else if (!window.localStorage.getItem(seenKey(userId))) {
-        timer = window.setTimeout(() => setPhase("invite"), 1400);
+        onceReady(() => setPhase("invite"), 1400);
       }
     }).catch(() => {});
     // Only a sign-out clears the timer. Changing tabs must not lose the offer.
@@ -246,10 +251,11 @@ export default function GuideTour() {
       const shown = openDialog();
       const open = shown && GUIDE_STEPS[firstStepInside(shown)].on === pathname ? shown : undefined;
       const running = !small && (phase === "ask" || phase === "waiting" || phase === "cheer" || phase === "topics");
-      setCovered(anyDialogOpen() && !(open && running));
+      const checking = Boolean(document.querySelector(CHECKING));
+      setCovered(checking || (anyDialogOpen() && !(open && running)));
       setDialogNode(open && running ? document.querySelector<HTMLDialogElement>("dialog[open]") : null);
       if (!open) unsavedRef.current = false;
-      if (!running || phase === "topics" || shown !== open) return;
+      if (checking || !running || phase === "topics" || shown !== open) return;
 
       if (open && step.inside !== open) {
         // A pop-up we just closed can take a moment to go.
