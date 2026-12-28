@@ -1,6 +1,6 @@
 {
-  "run_id": "jl-rag20-d0ef033e-767b-48f5-be09-ea18a8c6f59d",
-  "executed_at": "2026-12-10T17:27:09.154Z",
+  "run_id": "jl-rag20-50022d89-1dc9-4b75-bf77-81b2cf5e2312",
+  "executed_at": "2026-12-28T02:28:09.437Z",
   "mode": "real Qwen provider + isolated Neon Data API; synthetic journals only",
   "fixture_count": 8,
   "query_count": 0,

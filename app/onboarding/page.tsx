@@ -6,6 +6,8 @@ import { ArrowLeft, Check } from "@phosphor-icons/react";
 import { neon as neon } from "../lib/neonClient";
 import { clearChatEncryptionKeys } from "../lib/chatEncryption";
 import { Buddy, BuddyCrowd } from "../components/Buddy";
+import { rememberAskedForDetails } from "../lib/studentDetails";
+import { StudentDetailsSteps } from "./StudentDetailsSteps";
 import { useInactivityLogout } from "../lib/useInactivityLogout";
 import { goalOptions, mentalHistoryOptions, toggleGoal, toggleMentalHistory } from "../lib/onboardingProfile";
 
@@ -20,9 +22,12 @@ export default function OnboardingPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
 
-  // Wizard state: 1 (intro) | 2 (age) | 3 (gender) | 4 (mental illness) | 5 (goals) | 6 (success)
+  // Wizard state: 1 (intro) | 2 (age) | 3 (gender) | 4 (mental illness) | 5 (goals) | 6 (success) | 7 (set password) | 8 (contact details)
   const [step, setStep] = useState<number>(1);
   const [errorMsg, setErrorMsg] = useState("");
+  // Students who finished onboarding before contact details existed see only that part.
+  const [detailsOnly, setDetailsOnly] = useState(false);
+  const [hasStudentId, setHasStudentId] = useState(true);
 
   // Answers states
   const [age, setAge] = useState<number | "">("");
@@ -76,7 +81,7 @@ export default function OnboardingPage() {
           // Check if user already finished onboarding
           const { data: profile, error } = await neon
             .from("profiles")
-            .select("onboarding_completed")
+            .select("onboarding_completed, student_id")
             .eq("id", session.user.id)
             .single();
 
@@ -84,10 +89,16 @@ export default function OnboardingPage() {
             console.error("Error fetching onboarding profile:", error);
             // If the profile doesn't exist yet or query fails, let them proceed with onboarding to create/update it
             setLoading(false);
+          } else if (profile?.onboarding_completed && searchParams.get("details") === "1") {
+            setHasStudentId(Boolean(profile.student_id));
+            setDetailsOnly(true);
+            setStep(8);
+            setLoading(false);
           } else if (profile?.onboarding_completed) {
             document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
             router.push("/chat");
           } else {
+            setHasStudentId(Boolean(profile?.student_id));
             setLoading(false);
           }
         }
@@ -182,13 +193,25 @@ export default function OnboardingPage() {
       } else {
         // Set lightweight cookie so middleware can skip the DB profile query on every request
         document.cookie = "jl_ob=1; path=/; max-age=31536000; SameSite=Lax";
-        setStep(6);
+        setStep(8);
       }
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to save details");
     } finally {
       setSaving(false);
     }
+  };
+
+  const saveStudentId = async (studentId: string) => {
+    if (!userId) return "Sign in again to save your details.";
+    const { error } = await neon.from("profiles").update({ student_id: studentId }).eq("id", userId);
+    return error ? "Your student ID could not be saved. Please try again." : "";
+  };
+
+  const finishDetails = () => {
+    if (userId) rememberAskedForDetails(userId);
+    if (detailsOnly) window.location.href = "/chat";
+    else setStep(6);
   };
 
   const handleSetPassword = async () => {
@@ -248,8 +271,10 @@ export default function OnboardingPage() {
           </button>
         </header>
 
+        {step === 8 && <StudentDetailsSteps needsStudentId={!hasStudentId} saveStudentId={saveStudentId} onDone={finishDetails} onSkip={finishDetails} />}
+
         {/* Wizard Main Content */}
-        <div className="text-center flex-1 flex flex-col justify-center mb-8">
+        {step !== 8 && <><div className="text-center flex-1 flex flex-col justify-center mb-8">
           {step === 6 && !needsPassword ? <BuddyCrowd say="Yay!" /> : <Buddy who={(["clipboard", "birthday", "mirror", "listenMug", "goalFlag", "wave", "holdKey"] as const)[step - 1]} say={["Let's get to know you!", "How old?", "About you", "I'm listening.", "Aim for it!", "Almost there!", "Lock it up!"][step - 1]} />}
 
           {/* Step titles */}
@@ -393,7 +418,7 @@ export default function OnboardingPage() {
             )}
             {step === 5 && (
               <button onClick={handleNext} disabled={saving} className="w-full py-4 px-8 rounded-2xl bg-[#635bdf] text-white font-extrabold text-base tracking-wider shadow-lg shadow-[#635bdf]/25 hover:-translate-y-0.5 hover:bg-[#5148cf] active:scale-[0.99] transition-all cursor-pointer disabled:cursor-wait disabled:opacity-70">
-                {saving ? "SAVING..." : "COMPLETE SETUP"}
+                {saving ? "SAVING..." : "CONTINUE"}
               </button>
             )}
             {step === 6 && needsPassword && (
@@ -432,7 +457,7 @@ export default function OnboardingPage() {
               ))}
             </div>
           )}
-        </div>
+        </div></>}
 
       </div>
     </div>

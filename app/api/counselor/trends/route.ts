@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const { data: roster, error: rosterError } = await db.rpc("counselor_list_students", {});
   if (rosterError?.code === "PGRST202") {
     return NextResponse.json(
-      { error: "Counsellor roster is not visible in the Neon Data API. Apply migration 018_counselor_assigned_student_scope.sql to the production branch, then refresh the schema cache under Postgres database → Data API." },
+      { error: "Counsellor roster is not visible in the Neon Data API. Apply migrations up to 019_student_contact_details.sql to the production branch, then refresh the schema cache under Postgres database → Data API." },
       { status: 503, headers }
     );
   }

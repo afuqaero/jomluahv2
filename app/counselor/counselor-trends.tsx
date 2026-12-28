@@ -1,27 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChartNoAxesCombined, Smile, UsersRound } from "lucide-react";
 
 type Month = { month: string; label: string; averageMood: number | null; checkinCount: number };
 type Trends = { months: Month[]; improvingClients: number; clientsWithData: number };
-
-function linePath(values: (number | null)[], max: number, width: number, height: number) {
-  const step = width / Math.max(values.length - 1, 1);
-  let path = "";
-  let previous: { x: number; y: number } | null = null;
-  values.forEach((value, index) => {
-    if (value === null) { previous = null; return; }
-    const x = index * step;
-    const y = height - (value / max) * height;
-    if (previous) {
-      const middle = (previous.x + x) / 2;
-      path += ` C ${middle} ${previous.y}, ${middle} ${y}, ${x} ${y}`;
-    } else path += ` M ${x} ${y}`;
-    previous = { x, y };
-  });
-  return path;
-}
 
 export function CounselorTrends() {
   const [range, setRange] = useState(6);
@@ -46,30 +28,24 @@ export function CounselorTrends() {
     return () => controller.abort();
   }, [range]);
 
-  const shown = trends;
-  const months = shown?.months ?? [];
-  const moodValues = months.map((month) => month.averageMood);
-  const countValues = months.map((month) => month.checkinCount);
-  const maxCount = Math.max(1, ...countValues);
-  const first = moodValues.find((value) => value !== null);
-  const last = [...moodValues].reverse().find((value) => value !== null);
-  const moodChange = moodValues.filter((value) => value !== null).length >= 2 && first !== undefined && last !== undefined ? `${last! - first! > 0 ? "+" : ""}${last! - first!} pts` : "—";
-  const width = 600;
-  const height = 164;
+  const months = trends?.months ?? [];
+  const known = months.flatMap((month) => month.averageMood === null ? [] : [month.averageMood]);
+  const change = known.length >= 2 ? known[known.length - 1] - known[0] : null;
+  const total = months.reduce((sum, month) => sum + month.checkinCount, 0);
 
-  return <section className="mt-5 rounded-2xl bg-white p-5 shadow-[0_4px_20px_rgba(50,80,130,0.04)] sm:p-6" aria-labelledby="client-trends-title">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="client-trends-title" className="text-xl font-extrabold">Student mood trends</h2><p className="mt-1 text-xs text-[#6a7899]">Numeric morning and evening check-ins for your assigned students</p></div><label className="text-xs text-[#6a7899]"><span className="sr-only">Trend date range</span><select value={range} onChange={(event) => { setRange(Number(event.target.value)); setLoading(true); }} className="min-h-10 rounded-lg border border-[#e4ebf7] bg-white px-3 text-sm text-[#3d507b] focus-visible:outline-2 focus-visible:outline-[#4269f4]"><option value={3}>Last 3 months</option><option value={6}>Last 6 months</option><option value={12}>Last 12 months</option></select></label></div>
+  return <section className="min-w-0 rounded-2xl border border-[#e4e2fb] bg-white p-5 sm:p-6" aria-labelledby="client-trends-title">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div><h2 id="client-trends-title" className="text-xl font-extrabold">Average mood by month</h2><p className="mt-1 text-sm text-[#5b6278]">All your students together, from 0 (low) to 100 (happy)</p></div>
+      <label><span className="sr-only">Trend date range</span><select value={range} onChange={(event) => { setRange(Number(event.target.value)); setLoading(true); }} className="min-h-11 rounded-xl border border-[#e4e2fb] bg-white px-3 text-sm font-semibold text-[#3c3489] outline-none focus:border-[#635bdf]"><option value={3}>Last 3 months</option><option value={6}>Last 6 months</option><option value={12}>Last 12 months</option></select></label>
+    </div>
     {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-    {loading ? <p role="status" className="py-20 text-center text-sm text-[#6a7899]">Loading shared mood trends…</p> : !months.some((month) => month.checkinCount) ? <p className="py-20 text-center text-sm text-[#6a7899]">No shared mood check-ins in this period.</p> : <>
-      <div className="mt-6 overflow-x-auto"><div className="min-w-[560px]"><div className="flex"><div className="flex h-[196px] w-9 shrink-0 flex-col justify-between pb-5 text-[11px] text-[#7181a3]"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div><svg viewBox={`-8 -8 ${width + 16} ${height + 35}`} role="img" aria-label={`Average mood percentage and mood check-in count by month: ${months.map((month) => `${month.label} ${month.averageMood ?? "no mood data"} percent, ${month.checkinCount} check-ins`).join("; ")}`} className="h-[196px] w-full overflow-visible">
-        {[0, 25, 50, 75, 100].map((tick) => <line key={tick} x1="0" x2={width} y1={height - tick / 100 * height} y2={height - tick / 100 * height} stroke="#e6edf7" strokeDasharray={tick === 0 ? undefined : "3 4"} />)}
-        {months.map((month, index) => <g key={month.month}><line x1={index * width / Math.max(months.length - 1, 1)} x2={index * width / Math.max(months.length - 1, 1)} y1="0" y2={height} stroke="#f0f4fa" /><text x={index * width / Math.max(months.length - 1, 1)} y={height + 25} textAnchor="middle" fill="#7181a3" fontSize="12">{month.label}</text></g>)}
-        <path d={linePath(moodValues, 100, width, height)} fill="none" stroke="#416fff" strokeWidth="2.5" />
-        <path d={linePath(countValues, maxCount * 1.4, width, height)} fill="none" stroke="#00bcd4" strokeWidth="2" />
-        {months.map((month, index) => <g key={month.month}>{month.averageMood !== null && <circle cx={index * width / Math.max(months.length - 1, 1)} cy={height - month.averageMood / 100 * height} r="4.5" fill="#416fff" stroke="white" strokeWidth="2" />}<circle cx={index * width / Math.max(months.length - 1, 1)} cy={height - month.checkinCount / (maxCount * 1.4) * height} r="4" fill="#00bcd4" stroke="white" strokeWidth="2" /></g>)}
-      </svg></div></div></div>
-      <div className="mt-2 flex flex-wrap justify-center gap-x-7 gap-y-2 text-xs text-[#687898]"><span><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#416fff]" />Average mood (0–100)</span><span><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#00bcd4]" />Mood check-in count</span></div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-3"><div className="flex items-center gap-3 rounded-xl border border-[#edf1f8] p-3"><Smile className="text-[#17baa9]" size={25} /><div><strong className="block text-lg">{moodChange}</strong><span className="text-xs text-[#6a7899]">Mood change, first to last</span></div></div><div className="flex items-center gap-3 rounded-xl border border-[#edf1f8] p-3"><UsersRound className="text-[#416fff]" size={25} /><div><strong className="block text-lg">{shown?.improvingClients ?? 0} / {shown?.clientsWithData ?? 0}</strong><span className="text-xs text-[#6a7899]">Students with higher monthly mood</span></div></div><div className="flex items-center gap-3 rounded-xl border border-[#edf1f8] p-3"><ChartNoAxesCombined className="text-[#e6a824]" size={25} /><div><strong className="block text-lg">{countValues.reduce((sum, count) => sum + count, 0)}</strong><span className="text-xs text-[#6a7899]">Mood check-ins</span></div></div></div>
+    {loading ? <p role="status" className="py-20 text-center text-sm text-[#5b6278]">Loading mood trends…</p> : !error && !total ? <p className="py-20 text-center text-sm text-[#5b6278]">No mood check-ins in this period.</p> : !error && <>
+      <ol className="mt-6 flex h-52 items-stretch gap-2 sm:gap-3">{months.map((month) => <li key={month.month} title={`${month.label}: ${month.averageMood ?? "no"} average, ${month.checkinCount} check-ins`} className="flex min-w-0 flex-1 flex-col items-center">
+        <span className="flex w-full flex-1 flex-col items-center justify-end border-b border-[#d9d6f3]"><span className="mb-1 text-[13px] font-bold">{month.averageMood ?? ""}</span>{month.averageMood !== null && <span aria-hidden="true" className="w-full max-w-10 rounded-t bg-[#635bdf]" style={{ height: `${Math.max(2, month.averageMood * 0.8)}%` }} />}</span>
+        <span className="mt-2 text-[13px] font-semibold">{month.label}</span><span className="text-xs text-[#5b6278]">{month.checkinCount}<span className="sr-only"> check-ins</span></span>
+      </li>)}</ol>
+      <p className="mt-1 text-xs text-[#5b6278]">The small number under each month is how many check-ins it had.</p>
+      <p className="mt-4 border-t border-[#eeedf8] pt-4 text-sm leading-6 text-[#40435a]">{change === null ? "One month of check-ins so far, so there is no change to show yet." : change === 0 ? "Average mood is the same as in the first month shown." : `Average mood is ${Math.abs(change)} points ${change > 0 ? "higher" : "lower"} than in the first month shown.`} {trends!.clientsWithData > 0 && `${trends!.improvingClients} of ${trends!.clientsWithData} students with check-ins improved.`}</p>
     </>}
   </section>;
 }
