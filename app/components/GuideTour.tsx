@@ -376,6 +376,8 @@ export default function GuideTour() {
   };
   const grab = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    // Without this the browser starts selecting the page as the star is dragged.
+    event.preventDefault();
     const centre = starCentre();
     grabRef.current = { x: event.clientX - centre.x, y: event.clientY - centre.y };
     event.currentTarget.setPointerCapture(event.pointerId);
