@@ -41,6 +41,8 @@ const words = (entry: PathEntry) => entry.excerpt || "Nothing written yet.";
 
 type Props = {
   entries: PathEntry[];
+  /** Moods saved without a diary, one for each such day. */
+  moodOnly: { timestamp: number; mood: string }[];
   today: number;
   loading: boolean;
   loadFailed: boolean;
@@ -55,10 +57,10 @@ type Props = {
   onPick: (day: number) => void;
   onOpen: (entry: PathEntry) => void;
   onChat: (entry: PathEntry) => void;
-  onWrite: (day: number) => void;
+  onWrite: (day: number, mood?: string) => void;
 };
 
-export default function MoodPath({ entries, today, loading, loadFailed, isFirstDiary, month, picked, freshId, search, onSearch, onMonth, onPick, onOpen, onChat, onWrite }: Props) {
+export default function MoodPath({ entries, moodOnly, today, loading, loadFailed, isFirstDiary, month, picked, freshId, search, onSearch, onMonth, onPick, onOpen, onChat, onWrite }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const phone = useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
   const { top: TOP, drop: DROP, height: HEIGHT } = phone ? NARROW : WIDE;
@@ -72,14 +74,15 @@ export default function MoodPath({ entries, today, loading, loadFailed, isFirstD
     const key = dayKey(entry.timestamp);
     byDay.set(key, [...(byDay.get(key) ?? []), entry]);
   }
-  const days = Array.from({ length: count }, (_, i) => ({ day: first + i, list: byDay.get(first + i) ?? [] }));
-  const latest = [...days].reverse().find((d) => d.list.length)?.day;
+  const moodDays = new Map(moodOnly.map((item) => [dayKey(item.timestamp), item.mood]));
+  const days = Array.from({ length: count }, (_, i) => ({ day: first + i, list: byDay.get(first + i) ?? [], mood: moodDays.get(first + i) }));
+  const latest = [...days].reverse().find((d) => d.list.length || d.mood)?.day;
   const fallback = month === currentMonth ? currentDay : latest ?? first;
   const selected = picked !== null && monthKey(picked) === month ? picked : fallback;
   const list = byDay.get(selected) ?? [];
 
   // Days without an entry sit on the line between the days around them.
-  const known = days.map((d) => d.list.length ? LEVELS.indexOf(moodOf(d.list[0].mood)) : null);
+  const known = days.map((d) => { const mood = d.list[0]?.mood ?? d.mood; return mood ? LEVELS.indexOf(moodOf(mood)) : null; });
   const points = known.map((level, i) => {
     let value = level;
     if (value === null) {
@@ -107,7 +110,8 @@ export default function MoodPath({ entries, today, loading, loadFailed, isFirstD
   useLayoutEffect(() => { centre(selected, "auto"); }, [month, loading, Boolean(query)]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { centre(selected, "smooth"); }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const stops = days.filter((d) => d.list.length || d.day === currentDay).map((d) => d.day);
+  const only = list.length ? undefined : moodDays.get(selected);
+  const stops = days.filter((d) => d.list.length || d.mood || d.day === currentDay).map((d) => d.day);
   const earlier = [...stops].reverse().find((day) => day < selected);
   const later = stops.find((day) => day > selected);
   const found = query ? entries.filter((entry) => `${entry.title} ${entry.excerpt} ${entry.tags.join(" ")}`.toLowerCase().includes(query)) : [];
@@ -143,12 +147,12 @@ export default function MoodPath({ entries, today, loading, loadFailed, isFirstD
                   <path d={far} className="mp-far" />
                   {count > 0 && <><path d={hill} className="mp-hill" /><path d={trail} className="mp-trail" pathLength={1} /></>}
                 </svg>
-                {days.map(({ day, list: inDay }, i) => {
+                {days.map(({ day, list: inDay, mood }, i) => {
                   const entry = inDay[0];
                   const isToday = day === currentDay;
                   return (
-                    <button key={day} type="button" className={`mp-day ${isToday ? "mp-today" : ""} ${inDay.some((e) => e.id === freshId) ? "mp-land-in" : ""}`} style={{ left: points[i][0], top: points[i][1], "--i": i } as CSSProperties} data-guide={isToday && !entry ? "diary-add" : undefined} aria-pressed={day === selected} aria-label={`${longDate(dayNoon(day))}, ${inDay.length ? inDay.map((e) => e.mood).join(" and ") : "no entry"}`} onClick={() => { onPick(day); if (!entry && (isToday || day === selected)) onWrite(day); }}>
-                      {entry ? <Face mood={entry.mood} size={76} /> : isToday || day === selected ? <span className="mp-flag"><Plus size={22} weight="bold" /></span> : <i />}
+                    <button key={day} type="button" className={`mp-day ${!entry && mood ? "mp-only" : ""} ${isToday ? "mp-today" : ""} ${inDay.some((e) => e.id === freshId) ? "mp-land-in" : ""}`} style={{ left: points[i][0], top: points[i][1], "--i": i } as CSSProperties} data-guide={isToday && !entry && !mood ? "diary-add" : undefined} aria-pressed={day === selected} aria-label={`${longDate(dayNoon(day))}, ${inDay.length ? inDay.map((e) => e.mood).join(" and ") : mood ? `${mood}, mood only` : "no entry"}`} onClick={() => { onPick(day); if (!entry && !mood && (isToday || day === selected)) onWrite(day); }}>
+                      {entry || mood ? <Face mood={entry?.mood ?? mood!} size={76} /> : isToday || day === selected ? <span className="mp-flag"><Plus size={22} weight="bold" /></span> : <i />}
                       <small>{isToday ? `Today, ${day - first + 1}` : day - first + 1}</small>
                     </button>
                   );
@@ -159,7 +163,7 @@ export default function MoodPath({ entries, today, loading, loadFailed, isFirstD
 
           <section className="mp-stop" aria-label="Selected day">
             <button type="button" className="mp-step" aria-label="Earlier entry" title="Earlier entry" disabled={earlier === undefined} onClick={() => earlier !== undefined && onPick(earlier)}><ArrowLeft size={22} weight="bold" /></button>
-            <div data-guide={list.length ? "day-card" : undefined} className={list.length || !count || isFirstDiary ? "mp-card" : "mp-blank"} key={selected} aria-live="polite">
+            <div data-guide={list.length ? "day-card" : undefined} className={list.length || only || !count || isFirstDiary ? "mp-card" : "mp-blank"} key={selected} aria-live="polite">
               {list.length ? <>{list.map((entry) => (
                 <article key={entry.id}>
                   <Face mood={entry.mood} size={104} />
@@ -177,7 +181,19 @@ export default function MoodPath({ entries, today, loading, loadFailed, isFirstD
                 </article>
               ))}
                 <div className="mp-more"><button type="button" data-guide={selected === currentDay ? "diary-add" : undefined} onClick={() => onWrite(selected)}><Plus size={16} weight="bold" />Write another</button></div>
-              </> : !count ? (
+              </> : only ? (
+                <article>
+                  <Face mood={only} size={104} />
+                  <div className="mp-text">
+                    <p className="mp-date">{longDate(dayNoon(selected))}</p>
+                    <h3>{only}, mood only</h3>
+                    <p className="mp-excerpt">You saved how you felt, but there is no diary for this day yet.</p>
+                  </div>
+                  <div className="mp-actions">
+                    <button type="button" data-guide={selected === currentDay ? "diary-add" : undefined} onClick={() => onWrite(selected, only)}><Plus size={16} weight="bold" />Write a diary</button>
+                  </div>
+                </article>
+              ) : !count ? (
                 <p className="mp-empty">This month has not started yet.</p>
               ) : isFirstDiary ? (
                 <p className="mp-empty">Tap <b>+</b> to write your first diary</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { syncMoodOnlyCheckin } from "../lib/syncMoodOnlyCheckin";
+import { loadMoodCheckins, moodOnlyDays, type MoodCheckin } from "../lib/moodOnly";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,6 +43,7 @@ export default function JournalPage() {
   const { isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, theme } = useAppTheme();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [user, setUser] = useState<JournalUser | null>(null);
+  const [checkins, setCheckins] = useState<MoodCheckin[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeMood, setActiveMood] = useState<MoodName>("Good");
@@ -74,6 +76,7 @@ export default function JournalPage() {
       favorite: entry.favorite ?? false,
       images: await decryptJournalImages(uid, entry.images || []),
     }))));
+    setCheckins(await loadMoodCheckins());
     setHasLoaded(true);
   };
 
@@ -99,7 +102,7 @@ export default function JournalPage() {
   const editingEntry = editingId ? entries.find((entry) => entry.id === editingId) ?? null : null;
   const initialEntry: ModalInitialEntry | null = editingEntry ? { title: editingEntry.title, tags: editingEntry.tags, description: editingEntry.excerpt, images: editingEntry.images, timestamp: editingEntry.timestamp } : writeAt !== null ? { title: "", tags: [], description: "", images: [], timestamp: writeAt } : null;
   const activeMoodOption = moods.find((mood) => mood.name === activeMood) ?? moods[1];
-  const openNewEntry = (at: number | null = null) => { setNeedsMood(true); setEditingId(null); setWriteAt(at); setReadOnly(false); setSaveError(null); setModalOpen(true); };
+  const openNewEntry = (at: number | null = null, mood?: string) => { const known = moods.find((option) => option.name === mood)?.name; setNeedsMood(!known); if (known) setActiveMood(known); setEditingId(null); setWriteAt(at); setReadOnly(false); setSaveError(null); setModalOpen(true); };
   const openEntry = (entry: { id: string; mood: string }) => { setNeedsMood(false); setActiveMood(moods.find((mood) => mood.name === entry.mood)?.name ?? "Okay"); setEditingId(entry.id); setWriteAt(null); setReadOnly(true); setSaveError(null); setModalOpen(true); };
   const showDay = (timestamp: number) => { const day = dayKey(timestamp); setMonth(monthKey(day)); setPickedDay(day); };
 
@@ -166,6 +169,7 @@ export default function JournalPage() {
         <main className={`relative z-10 flex min-h-screen w-full flex-col pb-28 lg:pb-12 ${isDarkMode ? "mp-dark bg-[#453cb8]" : "bg-[#635bdf]"}`}>
           <MoodPath
             entries={entries}
+            moodOnly={moodOnlyDays(checkins, entries.map((entry) => entry.timestamp))}
             today={today}
             loading={loading}
             loadFailed={loadFailed}
@@ -179,7 +183,7 @@ export default function JournalPage() {
             onPick={setPickedDay}
             onOpen={openEntry}
             onChat={(entry) => router.push(`/chat?entryId=${entry.id}`)}
-            onWrite={(day) => openNewEntry(day === dayKey(Date.now()) ? null : dayNoon(day))}
+            onWrite={(day, mood) => openNewEntry(day === dayKey(Date.now()) ? null : dayNoon(day), mood)}
           />
 
         </main>

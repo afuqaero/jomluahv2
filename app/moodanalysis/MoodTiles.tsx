@@ -10,6 +10,8 @@ import { findPatterns, MIN_ENTRIES, weekLabel, weekLine, withinWeeks, type Findi
 type WeekDay = { name: string; dateStr: string; day: string };
 type Props<E extends MoodEntry> = {
   entries: E[];
+  /** Days with a saved mood and no diary. */
+  moodOnly: E[];
   loading: boolean;
   now: number;
   dateLabel: string;
@@ -45,7 +47,7 @@ const heavyCount = (found: Finding) => `${found.entries.length - found.light} of
 const entryDate = (timestamp: number) =>
   new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true }).format(timestamp);
 
-export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, dateLabel, week, todayStr, dateOf, stats, onWriteToday, onWriteDay, onOpenEntry }: Props<E>) {
+export default function MoodTiles<E extends MoodEntry>({ entries, moodOnly, loading, now, dateLabel, week, todayStr, dateOf, stats, onWriteToday, onWriteDay, onOpenEntry }: Props<E>) {
   const [weeks, setWeeks] = useState(12);
   const [behind, setBehind] = useState<{ title: string; entries: E[] } | null>(null);
   // A day with no diary only says so; writing starts from its own button.
@@ -60,10 +62,12 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
     return () => { gone = true; };
   }, []);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const recent = useMemo(() => withinWeeks(entries, weeks, now), [entries, weeks, now]);
+  const days = useMemo(() => [...entries, ...moodOnly], [entries, moodOnly]);
+  const recent = useMemo(() => withinWeeks(days, weeks, now), [days, weeks, now]);
+  const isMoodOnly = (entry: E) => "moodOnly" in entry;
   const found = useMemo(() => findPatterns(recent), [recent]);
-  const weekEntries = week.map((day) => ({ ...day, entry: entries.find((entry) => dateOf(entry.timestamp) === day.dateStr) }));
-  const empty = weekEntries.find(({ dateStr, entry }) => dateStr === quiet && !entry);
+  const weekEntries = week.map((day) => ({ ...day, entry: days.find((entry) => dateOf(entry.timestamp) === day.dateStr) }));
+  const empty = weekEntries.find(({ dateStr, entry }) => dateStr === quiet && (!entry || "moodOnly" in entry));
   const written = weekEntries.flatMap(({ entry }) => (entry ? [entry] : []));
 
   useEffect(() => {
@@ -107,8 +111,8 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
 
       <div className="mq-grid" aria-busy={loading}>
         {common
-          ? finding(`big mq-${FACES[common.key] ?? "neutral"}`, `mood-${common.key.toLowerCase()}`, COMMON[common.key] ?? common.key, `${common.entries.length} of ${recent.length} diaries`, common.entries, { "data-guide": "mood-common" })
-          : finding("big mq-neutral", "mood-okay", loading ? "Gathering your diaries" : recent.length ? "A bit of everything" : "Your first diary starts here", recent.length ? `No mood stands out in ${recent.length} ${recent.length === 1 ? "diary" : "diaries"}` : loading ? "" : "One honest line is enough", undefined)}
+          ? finding(`big mq-${FACES[common.key] ?? "neutral"}`, `mood-${common.key.toLowerCase()}`, COMMON[common.key] ?? common.key, `${common.entries.length} of ${recent.length} ${moodOnly.length ? "days" : "diaries"}`, common.entries, { "data-guide": "mood-common" })
+          : finding("big mq-neutral", "mood-okay", loading ? "Gathering your diaries" : recent.length ? "A bit of everything" : "Your first diary starts here", recent.length ? `No mood stands out in ${recent.length} ${moodOnly.length ? (recent.length === 1 ? "day" : "days") : recent.length === 1 ? "diary" : "diaries"}` : loading ? "" : "One honest line is enough", undefined)}
 
         <section data-guide="week-bars" className="mq-tile mq-week">
           <div className="mq-week-head"><b>Your week</b><span>{loading ? "Gathering your week" : weekLine(written.map((entry) => entry.mood))}</span></div>
@@ -117,11 +121,12 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
               <button
                 key={dateStr}
                 type="button"
+                className={entry && isMoodOnly(entry) ? "mq-only" : undefined}
                 disabled={!entry && dateStr > todayStr}
-                aria-label={`${name} ${date}: ${entry ? `${weekLabel(entry.mood)}, ${entry.mood}. Read it` : dateStr > todayStr ? "not here yet" : "no diary"}`}
+                aria-label={`${name} ${date}: ${entry ? `${weekLabel(entry.mood)}, ${entry.mood}. ${isMoodOnly(entry) ? "Mood only, write a diary" : "Read it"}` : dateStr > todayStr ? "not here yet" : "no diary"}`}
                 aria-current={dateStr === todayStr ? "date" : undefined}
                 aria-expanded={entry ? undefined : empty?.dateStr === dateStr}
-                onClick={() => { if (entry) onOpenEntry(entry); else setQuiet(quiet === dateStr ? "" : dateStr); }}
+                onClick={() => { if (entry && !isMoodOnly(entry)) onOpenEntry(entry); else setQuiet(quiet === dateStr ? "" : dateStr); }}
               >
                 <span className="mq-tube">
                   {entry && <i className={`mq-${FACES[entry.mood] ?? "neutral"}`} style={{ height: FILL_HEIGHT[entry.mood] ?? "56%" }}><Face mood={entry.mood} /></i>}
@@ -178,7 +183,7 @@ export default function MoodTiles<E extends MoodEntry>({ entries, loading, now, 
           <div>
             <header><h2 id="mood-behind-title">{behind.title}</h2><button type="button" onClick={close} aria-label="Close diaries"><X weight="bold" size={18} /></button></header>
             {behind.entries.map((entry) => (
-              <button key={entry.id} type="button" data-guide="mood-entry" className="mq-entry" onClick={() => { close(); onOpenEntry(entry); }}>
+              <button key={entry.id} type="button" data-guide="mood-entry" className="mq-entry" onClick={() => { close(); if (isMoodOnly(entry)) onWriteDay(dateOf(entry.timestamp).slice(-2)); else onOpenEntry(entry); }}>
                 <Face mood={entry.mood} />
                 <span><small>{entryDate(entry.timestamp)}</small><b>{entry.title}</b><em>{entry.excerpt}</em></span>
               </button>

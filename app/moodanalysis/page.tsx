@@ -1,6 +1,7 @@
 "use client";
 
 import { syncMoodOnlyCheckin } from "../lib/syncMoodOnlyCheckin";
+import { loadMoodCheckins, moodOnlyDays, type MoodCheckin } from "../lib/moodOnly";
 import Image from "next/image";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -201,6 +202,7 @@ export default function StudentDashboard() {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [checkins, setCheckins] = useState<MoodCheckin[]>([]);
 
   const loadDiaryEntries = async (uid: string) => {
     const { data, error } = await neon
@@ -219,6 +221,7 @@ export default function StudentDashboard() {
       images: await decryptJournalImages(uid, entry.images || []),
     })));
     setRecentEntries(mapped);
+    setCheckins(await loadMoodCheckins());
   };
 
   // Selected date states (for mock weekly calendar view)
@@ -1053,6 +1056,7 @@ export default function StudentDashboard() {
         <main>
           {loadFailed ? <LoadFailed what="diaries" /> : <MoodTiles
             entries={recentEntries}
+            moodOnly={moodOnlyDays(checkins, recentEntries.map((entry) => entry.timestamp))}
             loading={isLoading}
             now={now?.getTime() ?? 0}
             dateLabel={malaysiaDateLabel}

@@ -599,6 +599,8 @@ input[type="number"] {
 .mp-day small { align-self: center; border-radius: 999px; padding: 1px 11px; color: #fff; font-size: 15px; font-weight: 600; }
 .mp-day[aria-pressed="true"] small { background: #fff; color: #3c3489; }
 .mp-day.mp-today small, .mp-day.mp-today[aria-pressed="true"] small { background: #ffd84d; color: #2b2458; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 4px rgba(255, 216, 77, 0.35); }
+/* A mood with no diary behind it yet. */
+.mp-day.mp-only .mp-face { width: 66px; height: 63px; padding: 3px; border: 3px dashed #fff; border-radius: 50%; opacity: 0.85; }
 .mp-day.mp-land-in .mp-face { animation: mpPop 0.7s cubic-bezier(0.34, 1.5, 0.64, 1); }
 .mp-flag { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #3c3489; box-shadow: 0 6px 16px rgba(69, 60, 184, 0.25); }
 .mp-stop { flex: 1; align-content: start; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 16px; background: var(--mp-ground); padding: 4px clamp(12px, 3vw, 44px) 28px; }
@@ -932,3 +934,4 @@ input[type="number"] {
    Boxes the person types in still select, copy and paste as usual. */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.mq-tubes button.mq-only i { opacity: 0.55; outline: 2px dashed #635bdf; outline-offset: -3px; }
