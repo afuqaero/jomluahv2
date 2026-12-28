@@ -10,7 +10,7 @@ test("every page has its own short guide", () => {
     const steps = GUIDE_STEPS.filter((step) => step.topic === guide.id);
     assert.ok(steps.length >= 3 && steps.length <= 5, `${guide.id} has ${steps.length} tips`);
     for (const step of steps) assert.equal(step.on, guide.path, step.id);
-    if (guide.art) assert.ok(existsSync(new URL(`../public/assets/friends/${guide.art}.webp`, import.meta.url)), guide.art);
+    for (const pose of guide.art ? ["wave", "point", "cheer"] : []) assert.ok(existsSync(new URL(`../public/assets/guides/${guide.art}-${pose}.webp`, import.meta.url)), `${guide.art}-${pose}`);
   }
   assert.equal(new Set(GUIDES.map((guide) => guide.art)).size, GUIDES.length);
 });

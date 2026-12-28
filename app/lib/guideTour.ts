@@ -35,10 +35,10 @@ export type GuideDialog = keyof typeof GUIDE_DIALOGS;
 /** One short guide for each page, each with its own character. */
 export const GUIDES = [
   { id: "chat", path: "/chat", name: "Proxima", art: "", invite: "Hai! Saya **Proxima**. Nak saya tunjuk **cara guna chat ni**? Sekejap saja." },
-  { id: "journal", path: "/journal", name: "Nota", art: "friend-sprout", invite: "Hai! Saya **Nota**. Saya jaga halaman **Journal**. Nak tengok sekejap?" },
-  { id: "memories", path: "/memories", name: "Klik", art: "friend-moon", invite: "Hai! Saya **Klik**. Saya jaga **Memories**. Nak tengok sekejap?" },
-  { id: "analysis", path: "/moodanalysis", name: "Awan", art: "friend-cloud", invite: "Hai! Saya **Awan**. Saya jaga **Mood analysis**. Nak tengok sekejap?" },
-  { id: "ideas", path: "/ideaboard", name: "Lampu", art: "friend-drop", invite: "Hai! Saya **Lampu**. Saya jaga **Idea Board**. Nak tengok sekejap?" },
+  { id: "journal", path: "/journal", name: "Nota", art: "journal", invite: "Hai! Saya **Nota**. Saya jaga halaman **Journal**. Nak tengok sekejap?" },
+  { id: "memories", path: "/memories", name: "Klik", art: "memories", invite: "Hai! Saya **Klik**. Saya jaga **Memories**. Nak tengok sekejap?" },
+  { id: "analysis", path: "/moodanalysis", name: "Awan", art: "analysis", invite: "Hai! Saya **Awan**. Saya jaga **Mood analysis**. Nak tengok sekejap?" },
+  { id: "ideas", path: "/ideaboard", name: "Lampu", art: "ideas", invite: "Hai! Saya **Lampu**. Saya jaga **Idea Board**. Nak tengok sekejap?" },
 ] as const;
 export type GuideTopic = (typeof GUIDES)[number]["id"];
 
