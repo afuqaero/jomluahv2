@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { hasRiskCue, reviewRisk } from "../../lib/counselorRisk";
+import { decideRisk } from "../../lib/riskDecision";
 import { createEmbedding, createEmbeddings, rankRecords } from "../../lib/aiRetrieval";
 import { planRetrieval, shouldUseRecallAgent } from "../../lib/aiRetrievalPlan";
 import {
@@ -12,7 +13,7 @@ import {
   normaliseMemoryCategory,
   normaliseMemoryContent,
 } from "../../lib/aiPolicy";
-import { assessSafety, getSafetyFallback, shouldRetrieveForSafety, journalEventPrompt, journalSafetyLead, urgentReplyFor, type SafetyLevel } from "../../lib/chatSafety";
+import { assessSafety, friendFallbackFor, getSafetyFallback, shouldRetrieveForSafety, journalEventPrompt, journalSafetyLead, urgentReplyFor, type SafetyLevel } from "../../lib/chatSafety";
 import { formatRecentChatContext, normaliseRecentChats } from "../../lib/recentChatContext";
 import { runRecallAgent, type RecallHit, type RecallSearch, type RecallSource } from "../../lib/recallAgent";
 import { createRouteNeonClient } from "../../lib/serverNeon";
@@ -448,23 +449,32 @@ export async function POST(req: Request) {
     let rate = enforceChatRateLimit(user.id);
     if (!rate.allowed && mayBeAtRisk) rate = enforceChatRateLimit(`risk:${user.id}`);
     if (!rate.allowed) return NextResponse.json({ error: "Too many chat requests. Please try again shortly." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
-    if (currentUserText && (safety.level === "urgent" || hasRiskCue(currentUserText) || followUp)) {
+    const riskCue = hasRiskCue(currentUserText) || followUp;
+    const typedUrgent = finalMessage?.sender === "user" && assessSafety(finalMessage.text).level === "urgent";
+    let aboutOther = false;
+    const applyRisk = (risk: ReturnType<typeof decideRisk>) => {
+      safety.level = risk.level;
+      aboutOther = risk.aboutOther;
+    };
+    // The AI reads every real message, because risk is often said without any
+    // known word. "ok" and "hi" are only read as answers to an earlier worry.
+    const reviewed = Boolean(currentUserText) && (mayBeAtRisk || currentUserText.replace(/[^\p{L}]/gu, "").length > 5);
+    let quietReview: Promise<ReturnType<typeof decideRisk>> | null = null;
+    if (reviewed) {
+      const rules = safety.level;
       const review = reviewRisk(currentUserText, previous).catch(() => {
         console.error("Risk review unavailable");
-        return "UNCLEAR" as const;
-      });
+        return null;
+      }).then((label) => decideRisk({ rules, cue: riskCue, label, typedUrgent }));
       // Start immediately. Keep the task alive without delaying an urgent reply.
-      const notify = review.then(async label => {
-        if (label !== "SELF_CURRENT") return;
+      const notify = review.then(async ({ alert }) => {
+        if (!alert) return;
         const { error } = await neon.rpc("record_suicide_keyword_alert", {});
         if (error) throw new Error("Alert unavailable");
       }).catch(() => console.error("Could not record risk alert"));
       after(() => notify);
-      if (safety.level !== "urgent") {
-        const label = await review;
-        if (label === "SELF_CURRENT") safety.level = "urgent";
-        else if (label === "UNCLEAR") safety.level = "concern";
-      }
+      if (mayBeAtRisk && safety.level !== "urgent") applyRisk(await review);
+      else if (safety.level !== "urgent") quietReview = review;
     }
 
     let memories: MemoryRecord[] = [];
@@ -627,6 +637,12 @@ export async function POST(req: Request) {
       }
     }
 
+    // Ran alongside the lookups above. A late answer still reaches the counsellor.
+    if (quietReview) {
+      const risk = await Promise.race([quietReview, new Promise<null>((resolve) => setTimeout(resolve, 2_500, null))]);
+      if (risk) applyRisk(risk);
+    }
+
     const retrievedContext = formatRetrievedContext(memories, journals, contextBudget.retrievalTokens);
     // Other recent chats, decrypted and trimmed in the browser. Only used when
     // saved memory is on and the message carries no safety concern.
@@ -639,7 +655,7 @@ export async function POST(req: Request) {
       recentChatContext,
       retrievedContext,
       agentContext ? clipToEstimatedTokens(agentContext, contextBudget.retrievalTokens) : "",
-      safety.level === "concern" ? "Safety classifier detected possible distress. Respond supportively and ask whether the user is currently safe." : "",
+      aboutOther ? "The student is worried about someone else who may be at risk of suicide. Do not treat the student as the one at risk. Acknowledge how heavy this is, help them support that person (stay with them, listen, ask directly, tell a trusted adult or UTHM PCU, call 999 if there is danger now), give the helplines, and check briefly how the student is coping." : safety.level === "concern" ? "Safety classifier detected possible distress. Respond supportively and ask whether the user is currently safe." : "",
     ].filter(Boolean);
     const answerMessages = summaryFailed ? [...messagesToSummarize, ...messages] : messages;
     const boundedAnswerMessages = limitMessagesByBudget(
@@ -817,7 +833,7 @@ export async function POST(req: Request) {
             : error instanceof Error ? "provider_stream_error" : "unknown_error";
           console.error("Chat provider streaming failed:", error);
           if (!req.signal.aborted) {
-            const safetyFallback = getSafetyFallback(safety.level, currentUserText);
+            const safetyFallback = aboutOther ? friendFallbackFor(currentUserText) : getSafetyFallback(safety.level, currentUserText);
             if (safetyFallback) {
               send(controller, { type: "delta", text: safetyFallback });
               send(controller, { type: "done", usage });

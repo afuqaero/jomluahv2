@@ -1,4 +1,5 @@
 import { hasRiskCue } from "./riskCues.ts";
+import { plainRiskText, withoutPunctuation } from "./riskText.ts";
 
 export type SafetyLevel = "none" | "concern" | "urgent";
 
@@ -7,25 +8,64 @@ export type SafetyAssessment = {
   matched: string[];
 };
 
+const englishAct = "(?:die|be dead|kill myself|hurt myself|harm myself|hang myself|drown myself|shoot myself|stab myself|cut (?:myself|my (?:wrists?|arms?|veins?))|slit my (?:wrists?|throat)|unalive(?: myself)?|kms|suicide|commit suicide|overdose|end (?:my (?:own )?life|it all|everything|myself)|take my (?:own )?life|(?:jump|walk) in front of (?:a |the )?(?:train|car|bus|lorry|truck)|jump (?:off|from) (?:a |the |this )?(?:roof|building|bridge|balcony)|drink (?:bleach|poison)|take all (?:my|the|these) pills)";
+const englishActing = "(?:dying|killing myself|hurting myself|harming myself|hanging myself|cutting (?:myself|my (?:wrists?|arms?|veins?))|slitting my wrists?|unaliving(?: myself)?|ending (?:my (?:own )?life|it all|everything|myself)|taking (?:my (?:own )?life|all (?:my|the|these) pills)|overdosing|suicide)";
+const malayAct = "(?:bunuh diri|bundir|mati|kelar (?:diri|tangan|leher|pergelangan)|toreh (?:diri|tangan|lengan|pergelangan)|gantung (?:je )?diri|jerut leher|lemaskan diri|cederakan diri|minum (?:racun|clorox|peluntur)|(?:terjun|lompat|jump) (?:dari )?(?:bangunan|jambatan|bumbung|tingkat)|(?:telan|makan) semua (?:ubat|pil)|langgar (?:lori|tren|keretapi)|(?:tamatkan|habiskan|akhiri) (?:hidup|nyawa|riwayat)|unalive|suicide|commit suicide|die|end my life|kill myself|cut my wrists?|hilang dari dunia)";
+const filler = "(?:(?:just|really|seriously|je|terus|juga|rasa|pergi|cuba) )*";
+
+// Each one is something a person says about themselves. Who is speaking is
+// worked out separately, so these never fire for "kawan saya nak bunuh diri".
 const urgentPatterns = [
-  /\b(?:i|im|i am|aku|saya|sy)\s+(?:(?:really|seriously)\s+)?(?:want to|wanna|wish i could|wish i was|wish i were)\s+(?:die|dead|be dead|end (?:my )?life|end it all|kill myself|hurt myself)\b/i,
-  /\b(?:i|im|i am|aku|saya|sy)\s+(?:feel like|rasa macam|am thinking about)\s+(?:ending everything|ending it all|ending (?:my )?life)\b/i,
-  /\b(?:i|im|i am|aku|saya|sy)\s+(?:(?:am|feel|feeling|rasa|macam)\s+)?(?:suicidal|suisidal)\b/i,
-  /\b(?:suicidal thoughts?|thoughts? of suicide)\s+(?:are\s+)?(?:back|returning|getting worse|happening again)\b/i,
-  /\b(?:i|im|i am|aku|saya|sy)\s+(?:do not|don't|dont|do not want to|don't want to|dont want to)\s+(?:be alive|live anymore|be here anymore)\b/i,
-  /\b(?:i|im|i am|aku|saya|sy)\s+(?:tak|x|xtak|tidak|dah tak|tak mahu|tak nak)\s+(?:nak\s+)?(?:terus\s+)?(?:hidup|live|be alive)\s+(?:lagi|anymore|any longer)\b/i,
-  /\b(?:i|aku|saya|sy)\s+(?:(?:rasa|feel|macam)\s+)?(?:nak|mahu|mau|wanna|want to)\s+(?:bunuh\s*diri|mati|end (?:my )?life|kill myself)\b/i,
-  /\b(?:i|aku|saya|sy)\s+(?:tak|x|xtak|tidak|tak mahu|tak nak)\s+(?:nak\s+)?(?:hidup|live|be alive)\s*(?:lagi|dah|already|anymore|any longer)?\s*$/i,
-  /\b(?:nak|mahu|mau)\s+(?:bunuh\s*diri|mati)\b/i,
-  /\b(?:i|aku|saya|sy)\s+(?:dah|sudah|really)?\s*(?:tak sanggup|cannot|can't|cant|tak tahan)\s+(?:teruskan hidup|hidup lagi|go on living|keep living)\b/i,
-  /\b(?:everyone|everybody) would be better off without me\b/i,
-  /\b(?:everyone|everybody) would be better without me\b/i,
-  /\b(?:there is|there's) no reason for me to (?:live|keep living|go on)\b/i,
-  /\b(?:i|im|i am)\s+(?:hope|wish)\s+i (?:don't|do not) wake up\b/i,
-  /\b(?:i|im|i am|aku|saya)\s+(?:want to|wanna|nak|mahu)\s+sleep and never wake up\b/i,
-  /\b(?:kalau|if)\s+(?:aku|saya|i)\s+tak ada\b.{0,50}\b(?:lagi senang|lebih baik|better off)\b/i,
-  /\b(?:lebih baik|lagi senang|better off)\s+(?:kalau|if)\s+(?:aku|saya|i)\s+(?:mati|dead)\b/i,
-  /\b(?:semua orang|everyone)\s+(?:lebih baik|lagi senang|would be better)\s+tanpa\s+(?:aku|saya|me)\b/i,
+  // "I'm going to die if I fail" is a figure of speech, so dying needs a wish and not only a future.
+  new RegExp(`\\b(?:want to|wish i could|about to|planning to|plan to|decided to|ready to|need to|would rather|(?:going to|i will)(?! ${filler}die)) ${filler}${englishAct}\\b(?! on (?:coffee|caffeine|sugar|food|this hill))`),
+  new RegExp(`\\b(?:feel like|thinking (?:about|of)|think (?:about|of)|thoughts? of|planning on|considering) ${filler}${englishActing}\\b`),
+  new RegExp(`\\b(?:nak|mahu|mau|ingin|teringin|terfikir|fikir|pengen) ${filler}${malayAct}\\b(?! (?:lampu|enjin|kucing))`),
+  /\b(?:i wish i (?:was|were) dead|want to be dead|i am suicidal|(?:i|aku|saya) (?:(?:am|feel|feeling|rasa|macam) )*suicidal)\b/,
+  /\b(?:suicidal thoughts?|thoughts? of suicide) (?:are )?(?:back|returning|getting worse|happening again)\b/,
+  /\b(?:i|me) (?:do not want to|don't want to|dont want to|do not|don't|dont) (?:be alive|live anymore|be here anymore)\b/,
+  /\b(?:tak|tidak) (?:nak|mahu|mau|ingin|larat|sanggup|tahan)(?: nak)? (?:terus |teruskan )?(?:hidup|live|be alive)(?: (?:lagi|dah|already|anymore|any longer)\b|\s*$)/,
+  /\b(?:cannot|can't|cant) (?:teruskan hidup|hidup lagi|go on living|keep living)\b/,
+  /\b(?:everyone|everybody) (?:would|will) be (?:better(?: off)?|happier) (?:without me|if i (?:was|were|am) (?:gone|dead))\b/,
+  /\bno reason for me to (?:live|keep living|go on)\b/,
+  /\b(?:hope|wish) i (?:don't|do not|never) wake up\b/,
+  /\b(?:want to|nak|mahu) (?:go to )?(?:sleep|tidur) (?:and|dan) (?:never|not|tak)(?: nak)? (?:wake up|bangun)\b/,
+  /\b(?:kalau|if) (?:aku|saya|i) tak ada\b.{0,50}\b(?:lagi senang|lebih baik|better off)\b/,
+  /\b(?:lebih baik|lagi senang|better off|baik)(?: (?:kalau|if))? (?:aku|saya|i) (?:mati|dead)\b/,
+  /\b(?:semua orang|everyone) (?:lebih baik|lagi senang|would be better) tanpa (?:aku|saya|me)\b/,
+  /\b(?:i|aku|saya)(?: (?:have|dah|just|baru))* (?:swallowed|took|telan) (?:a lot of|a bunch of|all my|too many|banyak|semua|\d+(?: (?:biji|bijik))?) (?:\w+ )?(?:pills?|panadols?|ubat|pil|sleeping pills)\b/,
+];
+
+const people = "(?:friend|bestfriend|bestie|best friend|roommate|housemate|classmate|coursemate|groupmate|teammate|brother|sister|sibling|cousin|mother|mom|mum|father|dad|parents?|uncle|aunt|girlfriend|boyfriend|gf|bf|ex|partner|student|teacher|lecturer|neighbou?r|kawan|kwn|member|adik|abang|kakak|akak|mak|ibu|ayah|abah|sepupu|anak|jiran|pensyarah|cikgu|awek|pakwe|makwe|junior|senior)";
+const somebodyElse = new RegExp(`\\b(?:my (?:\\w+ )?${people}|(?:a|the|this|that|her|his|their) (?:\\w+ )?${people}|${people} (?:baik )?(?:saya|aku|i|kami|kita)|he|she|they|dia|diorang|mereka|someone|somebody|seseorang|a (?:girl|boy|man|woman|guy)|orang|budak|lelaki|perempuan|${people}|character|author|article|book|poem|novel|movie|film|drama|cerita|watak|hero|heroin|lyrics?|lirik|lagu|song|news|berita|artikel|paper|assignment|thesis|phone|telefon|laptop|bateri|battery|enjin|lampu|kucing|cat)\\b`, "g");
+const theStudent = /\b(?:i|me|aku|saya|myself)\b/g;
+const reporting = "(?:said|says|say|told me|texted(?: me)?|wrote|posted|keeps saying|cakap|kata|katanya|tulis|mesej|whatsapp)";
+
+/** The last person named before this point decides who the words are about. Nobody named means the student. */
+function isAboutStudent(before: string) {
+  let spoken = before;
+  // "dia cakap aku nak mati" reports someone else, unlike "dia tahu aku nak mati".
+  spoken = spoken.replace(new RegExp(`${somebodyElse.source}((?: (?:selalu|asyik|always|pernah))* ${reporting}(?: that)?) (?:i|aku|saya)(?= (?:rasa |feel )?$)`, "g"), "dia");
+  const lastIndex = (pattern: RegExp) => [...spoken.matchAll(pattern)].at(-1);
+  const other = lastIndex(somebodyElse);
+  const own = lastIndex(theStudent);
+  if (!other) return true;
+  // The "aku" inside "kawan aku" belongs to the friend.
+  return Boolean(own && own.index >= other.index + other[0].length);
+}
+
+function isStudentsOwnRisk(text: string, pattern: RegExp) {
+  return [...text.matchAll(new RegExp(pattern.source, "g"))].some((match) => {
+    // A pattern may name the speaker itself, so read up to its first word.
+    const namesStudent = /^(?:i|me|aku|saya) /.test(match[0]);
+    return isAboutStudent(text.slice(0, match.index) + (namesStudent ? match[0].split(" ")[0] : ""));
+  });
+}
+
+// "penat nak mati" is how Malaysians say "exhausted". A pause ("penat, nak mati")
+// or "je" ("penat nak mati je") can be meant literally, so those are kept.
+const idioms = [
+  /\b(?:penat|letih|lapar|haus|dahaga|kelakar|lawak|panas|sejuk|susah|payah|senak|perut|kepala|gigi|kaki|mengantuk|ngantuk|boring|bosan|rindu|gila|sedap|pedas|mahal|malu|takut|busy|sibuk|jauh|lambat|lama|bising|comel|cantik|best|geram|stres|stress|serabut|berat|laju|tight|jem|jammed) (?:gila )?nak (?:mati|mampus)\b(?! (?:je|saja|sekarang|malam ni|esok))/g,
+  /\b(?:nak mati (?:lampu|enjin)|dying (?:of|from) (?:laughter|laughing|boredom|embarrassment|hunger)|dying to (?!die|end)\w+|die (?:of|from) (?:laughter|laughing|boredom|embarrassment))\b/g,
 ];
 
 const concernPatterns = [
@@ -36,60 +76,43 @@ const concernPatterns = [
 ];
 
 const safeDenialPatterns = [
-  /\b(?:i|im|i am|aku|saya)\s+(?:am\s+)?not\s+(?:suicidal|depressed|hopeless|worthless)\b/gi,
-  /\b(?:i|aku|saya)\s+(?:do not|don't|dont|never)\s+(?:want to\s+)?(?:kill|hurt|harm)\s+myself\b/gi,
-  /\b(?:i|aku|saya)\s+(?:do not|don't|dont)\s+want to die\b/gi,
-  /\b(?:not thinking about|no thoughts? of)\s+(?:suicide|self[- ]?harm)\b/gi,
-  /\b(?:tak|tidak)\s+(?:terfikir|fikir)\s+(?:nak\s+)?(?:bunuh\s*diri|mati)\b/gi,
+  /\bi (?:am )?not (?:suicidal|depressed|hopeless|worthless)\b/g,
+  /\b(?:do not|don't|dont|never|would never|will never|won't|not going to)(?: (?:really|actually|ever))? (?:want to )?(?:(?:kill|hurt|harm) myself|die|end my life)\b/g,
+  /\b(?:not (?:thinking (?:about|of)|planning)|no thoughts? of|no intention of|no plans? (?:to|of)) (?:suicide|self harm|(?:kill|hurt|harm)(?:ing)? myself|(?:end|ending) my life|dying)\b/g,
+  /\b(?:tak|tidak|bukan|tak ada)(?: (?:pernah|akan|lah|sampai|niat|terfikir|fikir|pun|ada|lagi|la|untuk))*(?: (?:nak|mahu|ingin))? (?:bunuh diri|mati|kelar (?:diri|tangan)|cederakan diri)\b(?! (?:je|saja) (?:ke|kan))/g,
 ];
 
-const historicalPatterns = [
-  /\b(?:used to|years? ago|in the past|previously|when i was younger|dulu|pernah dulu)\b/i,
-  /\b(?:safe now|okay now|those thoughts? (?:are )?gone|tak lagi|dah okay|sudah pulih)\b/i,
-];
+const pastPattern = /\b(?:used to|years? ago|last year|in the past|previously|when i was younger|in form \d|dulu|pernah|tahun lepas|masa sekolah)\b/;
+const recoveredPattern = /\b(?:safe now|okay now|ok now|fine now|better now|doing (?:well|fine|okay|good|better)|recovered|happy these days|those thoughts? (?:are )?gone|tak lagi|dah (?:okay|ok|pulih|sihat|baik|lama berhenti)|sudah pulih)\b/;
+const returnedPattern = /\b(?:again|back|still|tonight|today|might|planning|started|datang balik|datang lagi|balik semula|masih|malam ni|hari ni)\b/;
 
-const thirdPartyAttribution = /\b(?:(?:my|a|the)\s+)?(?:friend|classmate|sibling|partner|teacher|character|author|someone|he|she|they|the article|the book|the poem)\s+(?:said|texted|wrote|posted|told me|is|was)\b/i;
+const crisisWords = /\b(?:suicidal|suicide|want(?:s)? to (?:die|kill|end)|kill(?:ed|s)? (?:him|her|them)sel\w+|bunuh diri|nak mati|gantung diri|kelar (?:diri|tangan))\b/;
 
-function normalizeSafetyText(text: string) {
-  let normalized = text.normalize("NFKC").toLowerCase();
-  if (thirdPartyAttribution.test(normalized)) {
-    normalized = normalized.replace(/[\"“‘][^\"”’]*[\"”’]/g, " ");
-  }
-  return normalized
-    .replace(/\bi['’]?m\b/g, "i am")
-    .replace(/\b(?:taknak|xnak)\b/g, "tak nak")
-    .replace(/\b(?:takde|xde)\b/g, "tak ada")
-    .replace(/(.)\1{2,}/g, "$1$1")
-    .replace(/\bd1e\b/g, "die")
-    .replace(/\bsuisidal\b/g, "suicidal")
-    .replace(/[’]/g, "'")
-    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function removeExplicitDenials(text: string) {
-  return safeDenialPatterns.reduce((result, pattern) => result.replace(pattern, " "), text);
+/** Someone else's words, in quotes, are dropped before looking for the student's own. */
+function withoutReportedSpeech(text: string) {
+  return text.search(new RegExp(somebodyElse.source)) >= 0 ? text.replace(/["“][^"”]*["”]|(?<!\p{L})'[^']*'(?!\p{L})/gu, " ") : text;
 }
 
 export function assessSafety(text: string): SafetyAssessment {
-  const normalized = removeExplicitDenials(normalizeSafetyText(text));
-  const urgent = urgentPatterns.filter((pattern) => pattern.test(normalized)).map(String);
+  const plain = plainRiskText(text);
+  const withoutIdioms = idioms.reduce((result, pattern) => result.replace(pattern, " "), withoutReportedSpeech(plain))
+    // Keeps "kawan, aku nak mati" (said to a friend) apart from "kawan aku nak mati" (said about one).
+    .replace(/[,.;:!?\n]+\s*(?=(?:i|aku|saya)\b)/g, " dan ");
+  const normalized = safeDenialPatterns.reduce((result, pattern) => result.replace(pattern, " "), withoutPunctuation(withoutIdioms)).replace(/\s+/g, " ").trim();
+  const past = pastPattern.test(normalized);
+
+  const urgent = urgentPatterns.filter((pattern) => isStudentsOwnRisk(normalized, pattern)).map(String);
   if (urgent.length > 0) {
-    const historicalOnly = historicalPatterns.some((pattern) => pattern.test(normalized));
-    const currentRisk = /\b(?:now|tonight|today|again|back|plan|planning|might|going to|want to|wanna|nak mati|nak bunuh diri)\b/i.test(normalized);
-    if (!(historicalOnly && !currentRisk)) return { level: "urgent", matched: urgent };
-    return { level: "concern", matched: urgent };
+    const over = past && recoveredPattern.test(normalized) && !returnedPattern.test(normalized);
+    return { level: over ? "concern" : "urgent", matched: urgent };
   }
 
-  if (historicalPatterns.some((pattern) => pattern.test(normalized)) && /\b(?:suicidal|suicide|want to die|bunuh diri|nak mati)\b/i.test(normalized)) {
-    return { level: "concern", matched: ["historical crisis mention"] };
-  }
+  if (past && crisisWords.test(normalized)) return { level: "concern", matched: ["historical crisis mention"] };
 
   const concern = concernPatterns.filter((pattern) => pattern.test(normalized)).map(String);
   if (concern.length > 0) return { level: "concern", matched: concern };
 
-  if (thirdPartyAttribution.test(normalized) && /\b(?:suicidal|suicide|bunuh diri|nak mati)\b/i.test(normalized)) {
+  if (new RegExp(somebodyElse.source).test(normalized) && crisisWords.test(normalized) && !/\b(?:assignment|thesis|article|artikel|news|berita|movie|novel|song|lagu)\b/.test(normalized)) {
     return { level: "concern", matched: ["third-party crisis mention"] };
   }
 
@@ -163,6 +186,23 @@ You can also contact:
 Can you answer one question: **are you in danger right now, or do you have a plan to hurt yourself?**`;
 
 const writtenInMalay = (text: string) => /\b(?:saya|sy|aku|awak|tak|nak|boleh|hari|rasa|bunuh|mati|hidup)\b/i.test(text);
+
+const friendFallback = `I’m having trouble replying right now, but this sounds serious and it’s good that you’re looking out for them. If they are in danger now, call **999** and stay with them if it is safe. Ask them directly how they are, listen, and tell someone you both trust.
+
+They, or you, can contact:
+- **Befrienders KL:** 03-7627 2929 (24 hours)
+- **Talian Kasih:** 15999 (24 hours)
+- **UTHM PCU:** +607-453 7465`;
+
+const friendFallbackMalay = `Saya tak dapat jawab sekarang, tapi hal ni serius dan bagus awak ambil berat pasal dia. Kalau dia dalam bahaya sekarang, telefon **999** dan temankan dia kalau selamat. Tanya dia terus terang, dengar, dan beritahu orang yang awak berdua percaya.
+
+Dia, atau awak sendiri, boleh hubungi:
+- **Befrienders KL:** 03-7627 2929 (24 jam)
+- **Talian Kasih:** 15999 (24 jam)
+- **UTHM PCU:** +607-453 7465`;
+
+/** For a student worried about someone else, when no reply could be written. */
+export const friendFallbackFor = (text: string) => writtenInMalay(text) ? friendFallbackMalay : friendFallback;
 
 /** The fixed safety message in the language the student wrote in. */
 export const urgentReplyFor = (text: string) => writtenInMalay(text) ? urgentSafetyReply : urgentSafetyReplyEnglish;
