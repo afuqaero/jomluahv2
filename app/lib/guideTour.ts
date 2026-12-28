@@ -101,8 +101,8 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "look-back", topic: "memories", on: "/memories", optional: true, hand: "button", target: [guide("look-back")], say: "Nak tengok **lebih banyak**? Tekan satu folder." },
 
   { id: "week-bars", topic: "analysis", on: "/moodanalysis", target: [guide("week-bars")], say: "Ini **mood minggu ni**. Satu tabung satu hari." },
-  { id: "mood-period", topic: "analysis", on: "/moodanalysis", target: [guide("mood-period")], hand: 'button[aria-pressed="false"]', say: "Tukar jangka masa di sini: **4 atau 12 minggu**." },
-  { id: "mood-pattern", topic: "analysis", on: "/moodanalysis", optional: true, hover: true, target: [guide("mood-pattern")], say: "Kad ni tunjuk **corak** awak. Ia **bukan diagnosis**." },
+  { id: "mood-stats", topic: "analysis", on: "/moodanalysis", target: [guide("mood-stats")], say: "Ini **rekod tahun ni**: hari menulis, **streak** dan jumlah perkataan." },
+  { id: "mood-more", topic: "analysis", on: "/moodanalysis", target: [guide("mood-more")], say: "Nak tengok **corak** awak? Tekan **See your patterns**. Ia **bukan diagnosis**." },
 
   { id: "notebook", topic: "ideas", on: "/ideaboard", optional: true, target: [".ib-choices button", guide("new-notebook")], say: "Tekan **+** untuk buat folder **idea** atau **to-do**." },
   { id: "folder-open", topic: "ideas", on: "/ideaboard", optional: true, target: [guide("folder-journal"), guide("folder-todo"), guide("board-empty")], say: "**Tekan folder** untuk buka. Dalamnya awak boleh **tambah, ubah** atau tanda siap." },
