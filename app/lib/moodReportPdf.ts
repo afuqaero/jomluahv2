@@ -207,7 +207,7 @@ export async function createMoodReportPdf(input: {
       write(status, right - 4, y + 5.9, 9.5, ink, true, "right");
       y += 14.5;
       for (const event of alert.events) {
-        const notes = [...(event.note ? fit(event.note, width - 50, 9.5) : []), ...(event.follow_up_on ? [`Follow up on ${longDate(event.follow_up_on)}`] : [])];
+        const notes = event.note ? fit(event.note, width - 50, 9.5) : [];
         // Keep an entry and its note on one page unless the note is very long.
         room(Math.min(60, 6 + notes.length * 4.7));
         write(time(event.at), left + 4, y, 8.5, muted);

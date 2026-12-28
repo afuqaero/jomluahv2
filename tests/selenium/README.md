@@ -80,7 +80,7 @@ Statuses:
 | TC603 Change Role | Use the staff account from TC108. In the admin panel change its role to counsellor, then sign in as that staff and check /counselor opens. |
 | TC604 Assign Student | In Student assignments choose a student and a counsellor, save, then check the student appears on that counsellor's dashboard. |
 | TC605 Delete Account | Delete a throwaway test account (for example the one from TC101) and check it leaves the list. |
-| TC701 to TC703 | Either run with `--include-safety` after telling the counsellor, or do by hand: send a risk message as the student, check the reply shows helplines, check the counsellor's Safety alerts list, then click Acknowledge. |
+| TC701 to TC703 | Either run with `--include-safety` after telling the counsellor, or do by hand: send a risk message as the student, check the reply shows helplines, check the counsellor's Safety alerts list, then open the alert from the Students page. |
 
 ## Running in a cloud container
 

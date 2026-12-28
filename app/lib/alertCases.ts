@@ -6,7 +6,6 @@ export type AlertEvent = {
   contact_with: ContactWith | null;
   outcome: ContactOutcome | null;
   note: string | null;
-  follow_up_on: string | null;
   at: string;
   by: string | null;
   mine: boolean | null;
@@ -26,7 +25,6 @@ export type AlertCase = {
   first_occurred_at: string;
   last_occurred_at: string;
   closed_at: string | null;
-  follow_up_on: string | null;
   events: AlertEvent[];
 };
 
@@ -42,23 +40,21 @@ export const isClosed = (status: AlertStatus) => status === "resolved" || status
 
 export type AlertUpdate =
   | { action: "seen" }
-  | { action: "note"; note: string; followUpOn: string | null }
-  | { action: "contact"; contactWith: ContactWith; outcome: ContactOutcome; note: string; followUpOn: string | null }
+  | { action: "note"; note: string }
+  | { action: "contact"; contactWith: ContactWith; outcome: ContactOutcome; note: string }
   | { action: "resolve"; resolution: Resolution; note: string };
 
 /** Checks an update from the browser. The database applies the same rules again. */
 export function parseAlertUpdate(body: Record<string, unknown>): { update: AlertUpdate } | { error: string } {
   const note = typeof body.note === "string" ? body.note.trim() : "";
   if (note.length > 1000) return { error: "Keep the note under 1,000 characters." };
-  const followUpOn = body.followUpOn ? String(body.followUpOn) : null;
-  if (followUpOn && (!/^\d{4}-\d{2}-\d{2}$/.test(followUpOn) || Number.isNaN(Date.parse(followUpOn)))) return { error: "Choose a valid follow-up date." };
   const listed = (value: unknown, options: object) => typeof value === "string" && Object.hasOwn(options, value);
   switch (body.action) {
     case "seen": return { update: { action: "seen" } };
-    case "note": return note ? { update: { action: "note", note, followUpOn } } : { error: "Write a note first." };
+    case "note": return note ? { update: { action: "note", note } } : { error: "Write a note first." };
     case "contact":
       if (!listed(body.contactWith, contactLabels) || !listed(body.outcome, outcomeLabels)) return { error: "Choose who you contacted and what happened." };
-      return { update: { action: "contact", contactWith: body.contactWith as ContactWith, outcome: body.outcome as ContactOutcome, note, followUpOn } };
+      return { update: { action: "contact", contactWith: body.contactWith as ContactWith, outcome: body.outcome as ContactOutcome, note } };
     case "resolve":
       if (!listed(body.resolution, resolutionLabels)) return { error: "Choose how it ended." };
       return note ? { update: { action: "resolve", resolution: body.resolution as Resolution, note } } : { error: "Write a short note about how it ended." };

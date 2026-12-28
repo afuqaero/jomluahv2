@@ -12,7 +12,7 @@ export default async function CounselorPage() {
 
   const { data: profile, error } = await db
     .from("profiles")
-    .select("role")
+    .select("role, full_name")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -20,5 +20,5 @@ export default async function CounselorPage() {
     redirect("/counselor/login?reason=unauthorized");
   }
 
-  return <CounselorDashboard />;
+  return <CounselorDashboard name={profile.full_name ?? ""} />;
 }

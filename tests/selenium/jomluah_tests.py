@@ -75,7 +75,7 @@ TEST_NAMES = {
     "TC603": "Change User Role", "TC604": "Assign Student to Counsellor",
     "TC605": "Delete User Account",
     "TC701": "Raise Safety Alert", "TC702": "No Alert for Non-risk Message",
-    "TC703": "Counsellor Acknowledges Alert", "TC704": "In-chat Safety Notice",
+    "TC703": "Counsellor Opens Alert", "TC704": "In-chat Safety Notice",
 }
 
 # Test cases that stay manual, with the reason. See README.md for the steps.
@@ -645,22 +645,21 @@ def tc701(app: App) -> str:
 
 def tc104(app: App) -> str:
     app.wait_for_manual_sign_in("/counselor/login", lambda: app.path().startswith("/counselor") and not app.path().startswith("/counselor/login"))
-    ok = app.wait_text("Counsellor overview", 30)
+    ok = app.wait_text("Your students", 30)
     app.shot("TC104")
     check(ok, "The counsellor dashboard did not open after sign-in.")
-    return "After entering the work email and password, the counsellor dashboard (Counsellor overview) opened."
+    return "After entering the work email and password, the counsellor dashboard (Overview) opened."
 
 
 def _student_analytics(app: App):
-    if "Student directory" not in app.body():
+    if not app.finds("section[aria-labelledby='student-list-title']"):
         app.click(app.button("Students", exact=True))
         time.sleep(4)
 
 
 def _student_buttons(app: App):
-    directory = app.find("section[aria-labelledby='student-directory-title']", 15)
-    return [b for b in directory.find_elements(By.CSS_SELECTOR, "button") if b.is_displayed() and b.text.strip()
-            and "Refresh" not in b.text]
+    directory = app.find("section[aria-labelledby='student-list-title']", 15)
+    return [b for b in directory.find_elements(By.CSS_SELECTOR, "li button") if b.is_displayed()]
 
 
 def tc501(app: App) -> str:
@@ -670,7 +669,7 @@ def tc501(app: App) -> str:
     if not students:
         raise CheckFailed("No students were listed for this counsellor.")
     STATE["student_count"] = len(students)
-    return (f"NEEDS CHECK: {len(students)} student(s) were listed in the Student directory. Compare with the "
+    return (f"NEEDS CHECK: {len(students)} student(s) were listed on the Students page. Compare with the "
             "admin's Active assignments for this counsellor to confirm only assigned students appear.")
 
 
@@ -692,15 +691,15 @@ def tc502(app: App) -> str:
     time.sleep(4)
     text = app.body()
     app.shot("TC502")
-    check("Mood over time" in text, "The mood check-ins for the range were not shown.")
+    check("Mood report" in text and "Average mood" in text, "The mood check-ins for the range were not shown.")
     return ("After selecting an assigned student and a 60-day date range, the mood check-ins for that range "
             "were shown as mood scores only, with no chat or journal text.")
 
 
 def tc503(app: App) -> str:
     # A full page reload signs staff out (fresh sign-in rule), so switch tabs inside the app.
-    if "Counsellor overview" not in app.body():
-        app.click(app.button("Dashboard", exact=True))
+    if "Average mood by month" not in app.body():
+        app.click(app.button("Overview", exact=True))
         time.sleep(4)
     sel_el = app.wait(lambda d: next((s for s in d.find_elements(By.TAG_NAME, "select")
                                        if "months" in s.text), False), 20)
@@ -714,7 +713,7 @@ def tc503(app: App) -> str:
             seen.append(label)
     app.shot("TC503")
     check(len(seen) == 3, f"Not all trend periods could be chosen (got {seen}).")
-    check("Student mood trends" in app.body(), "The monthly mood trend section was not shown.")
+    check("Average mood by month" in app.body(), "The monthly mood trend section was not shown.")
     return "The monthly mood trend was shown for 3, 6 and 12 months when each period was selected."
 
 
@@ -748,21 +747,22 @@ def tc504(app: App) -> str:
 
 
 def tc703(app: App) -> str:
-    time.sleep(5)  # alerts list is shown on every counsellor tab; no reload (it signs staff out)
-    btns = [b for b in app.finds("button") if "Acknowledge" in b.text]
-    if not btns:
-        raise Skip("No open safety alert to acknowledge.")
-    count = len(btns)
+    # Opening a new alert marks it as seen. No reload (it signs staff out).
+    _student_analytics(app)
+    rows = [b for b in _student_buttons(app) if "Alert: new" in b.text]
+    if not rows:
+        raise Skip("No new safety alert to open.")
+    app.click(rows[0])
+    time.sleep(2)
     app.shot("TC703_before")
     check("kill myself" not in app.body().lower(),
           "The safety alert showed the student's private message text.")
-    app.click(btns[0])
+    app.click(app.button("Open alert"))
     time.sleep(4)
     app.shot("TC703")
-    left = len([b for b in app.finds("button") if "Acknowledge" in b.text])
-    check(left < count, "The alert was not marked as acknowledged.")
-    return (f"{count} open safety alert(s) for the assigned student were shown without the message text "
-            "(screenshot TC703_before), and the alert was marked as acknowledged after clicking Acknowledge.")
+    check("Opened the alert" in app.body(), "Opening the alert was not recorded in its history.")
+    return ("A new safety alert was shown without the message text (screenshot TC703_before). Opening it "
+            "marked it as seen and added the step to its history.")
 
 
 # ---- admin -------------------------------------------------------------------
@@ -990,7 +990,7 @@ def tc603b(app: App) -> str:
     if email:
         app.find("input[type=email]").send_keys(email)
     app.wait_for_manual_sign_in("/counselor/login", lambda: app.path().startswith("/counselor") and not app.path().startswith("/counselor/login"))
-    ok = app.wait_text("Counsellor overview", 30)
+    ok = app.wait_text("Your students", 30)
     app.shot("TC603")
     check(ok, "The promoted staff account could not open the counsellor portal.")
     return ("The pending staff account was changed to Counsellor in the admin panel; signing in with it then "

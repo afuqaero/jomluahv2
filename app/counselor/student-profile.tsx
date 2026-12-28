@@ -6,7 +6,7 @@ import { formatPhone } from "../lib/studentDetails";
 import { dayNumber, dayStamp, directionText, longDate, moodLabel, summariseMoods, summarySentences, type MoodCheckin } from "../lib/moodSummary";
 import { MoodLine, MoodShares } from "./mood-charts";
 import { AlertCaseCard, type AlertCases } from "./counselor-alerts";
-import { initials, type Student } from "./counselor-clients";
+import { type Student } from "./counselor-clients";
 import { isClosed } from "../lib/alertCases";
 
 type Details = {
@@ -117,21 +117,22 @@ export function StudentProfile({ student, cases, onBack }: { student: Student; c
   }
 
   return <div>
-    <button type="button" onClick={onBack} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-[#3c3489] hover:bg-[#f0efff]"><ArrowLeft size={17} weight="bold" /> All students</button>
+    <button type="button" onClick={onBack} className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-[#3c3489] hover:bg-[#ecebfb] lg:hidden"><ArrowLeft size={17} weight="bold" /> All students</button>
 
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-2xl bg-[#635bdf] p-5 text-white sm:p-7">
-      <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white text-xl font-extrabold text-[#5148cf]">{initials(name)}</span>
-      <div className="min-w-0 flex-1 basis-60">
-        <h1 className="break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{name}</h1>
-        <p className="mt-1 text-sm text-[#edebff]">{[number, details?.faculty].filter(Boolean).join(" · ") || "No student ID"}</p>
-        {shared && details?.preferred_name && details.preferred_name !== name && <p className="mt-0.5 text-sm text-[#edebff]">Likes to be called {details.preferred_name}</p>}
+    <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-4">
+      <div className="min-w-0 flex-1 basis-72">
+        <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-[30px]">{name}</h1>
+        <p className="mt-1 text-sm text-[#5b6278]">{[number, details?.faculty].filter(Boolean).join(" · ") || "No student ID"}</p>
+        {shared && details?.preferred_name && details.preferred_name !== name && <p className="mt-0.5 text-sm text-[#5b6278]">Likes to be called {details.preferred_name}</p>}
       </div>
+      <button type="button" onClick={() => void downloadReport()} disabled={!ready || report.state === "busy" || (!details && !detailsError)} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#635bdf] px-5 text-sm font-bold text-white transition hover:bg-[#5148cf] disabled:cursor-not-allowed disabled:opacity-50"><DownloadSimple size={19} weight="bold" />{report.state === "busy" ? "Making the PDF…" : "Download PDF report"}</button>
+      <p role="status" className={`basis-full text-sm empty:hidden ${report.state === "failed" ? "text-red-700" : "text-emerald-800"}`}>{report.state === "done" ? "Report downloaded. Keep it somewhere private." : report.state === "failed" ? "The report could not be made. Please try again." : ""}</p>
     </header>
 
     {alerts.length > 0 && <section aria-labelledby="student-alerts-title" className="mt-5"><h2 id="student-alerts-title" className="mb-3 text-xl font-extrabold">Safety alerts</h2><div className="space-y-3">{alerts.map((alert) => <AlertCaseCard key={alert.alert_id} alert={alert} update={cases.update} startOpen={!isClosed(alert.status) && alert.status !== "open"} />)}</div></section>}
 
-    <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
+    <div className="mt-5 space-y-5">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         {!details && !detailsError && <p role="status" className={`${card} text-sm text-[#5b6278]`}>Loading student details…</p>}
         {detailsError && <p role="alert" className="rounded-2xl bg-red-50 p-5 text-sm text-red-700">{detailsError}</p>}
         {details && !shared && <section className={card}><h2 className="text-lg font-extrabold">No contact details yet</h2><p className="mt-2 text-sm leading-6 text-[#5b6278]">This student has not shared a phone number or guardian. They can add these any time in Settings, under My details.</p></section>}
@@ -153,7 +154,7 @@ export function StudentProfile({ student, cases, onBack }: { student: Student; c
             <PhoneLine label={details.guardian_name || "guardian"} value={details.guardian_phone} />
             <p className="mt-4 text-[13px] leading-5 text-[#5b6278]">Speak to the student first where you can. Call the guardian when you are worried about their safety.</p>
           </section>
-          <p className="flex items-start gap-2 px-1 text-[13px] leading-5 text-[#5b6278] md:col-span-2 xl:col-span-1"><ShieldCheck size={17} className="mt-0.5 shrink-0" />{details.shared_at && `Shared by the student on ${longDate(dayStamp(new Date(details.shared_at)))}. `}Only you can see this.</p>
+          <p className="flex items-start gap-2 px-1 text-[13px] leading-5 text-[#5b6278] md:col-span-2 lg:col-span-1 xl:col-span-2"><ShieldCheck size={17} className="mt-0.5 shrink-0" />{details.shared_at && `Shared by the student on ${longDate(dayStamp(new Date(details.shared_at)))}. `}Only you can see this.</p>
         </>}
       </div>
 
@@ -178,12 +179,10 @@ export function StudentProfile({ student, cases, onBack }: { student: Student; c
             <details className="mt-7 rounded-xl border border-[#e4e2fb]"><summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-bold text-[#3c3489]">All check-ins</summary><div className="max-h-80 overflow-y-auto px-4 pb-3"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-white text-[13px] text-[#5b6278]"><tr><th scope="col" className="py-2 font-semibold">Date</th><th scope="col" className="py-2 font-semibold">Morning</th><th scope="col" className="py-2 font-semibold">Evening</th></tr></thead><tbody>{[...summary.days].reverse().map(({ day, entries }) => <tr key={day} className="border-t border-[#eeedf8]"><th scope="row" className="py-2 font-normal">{longDate(day)}</th>{(["morning", "evening"] as const).map((period) => { const entry = entries.find((row) => row.period === period); return <td key={period} className="py-2">{entry ? moodLabel(entry) : "-"}</td>; })}</tr>)}</tbody></table></div></details>
           </>}
 
-        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[#eeedf8] pt-5">
-          <button type="button" onClick={() => void downloadReport()} disabled={!ready || report.state === "busy" || (!details && !detailsError)} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#635bdf] px-5 text-sm font-bold text-white transition hover:bg-[#5148cf] disabled:cursor-not-allowed disabled:opacity-50"><DownloadSimple size={19} weight="bold" />{report.state === "busy" ? "Making the PDF…" : "Download PDF report"}</button>
-          {shared && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[#40435a]"><input type="checkbox" checked={includeContacts} onChange={(event) => setIncludeContacts(event.target.checked)} className="h-5 w-5 accent-[#635bdf]" />Include phone, email and guardian</label>}
-          {periodAlerts.length > 0 && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[#40435a]"><input type="checkbox" checked={includeAlerts} onChange={(event) => setIncludeAlerts(event.target.checked)} className="h-5 w-5 accent-[#635bdf]" />Include safety alerts and notes</label>}
-          <p role="status" className={`text-sm ${report.state === "failed" ? "text-red-700" : "text-emerald-800"}`}>{report.state === "done" ? "Report downloaded. Keep it somewhere private." : report.state === "failed" ? "The report could not be made. Please try again." : ""}</p>
-        </div>
+        {(shared || periodAlerts.length > 0) && <fieldset className="mt-7 border-t border-[#eeedf8] pt-4"><legend className="sr-only">What the PDF report includes</legend><p aria-hidden="true" className="text-sm font-bold">In the PDF report</p><div className="mt-1 flex flex-wrap gap-x-6">
+          {shared && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[#40435a]"><input type="checkbox" checked={includeContacts} onChange={(event) => setIncludeContacts(event.target.checked)} className="h-5 w-5 accent-[#635bdf]" />Phone, email and guardian</label>}
+          {periodAlerts.length > 0 && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[#40435a]"><input type="checkbox" checked={includeAlerts} onChange={(event) => setIncludeAlerts(event.target.checked)} className="h-5 w-5 accent-[#635bdf]" />Safety alerts and notes</label>}
+        </div></fieldset>}
       </section>
     </div>
   </div>;

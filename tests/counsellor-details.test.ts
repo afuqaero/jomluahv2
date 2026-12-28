@@ -33,10 +33,10 @@ test("contact details never reach the AI companion", () => {
 
 test("alert updates need the facts that make the history useful", () => {
   assert.deepEqual(parseAlertUpdate({ action: "seen" }), { update: { action: "seen" } });
-  for (const body of [{}, { action: "delete" }, { action: "note", note: " " }, { action: "contact", contactWith: "student" }, { action: "contact", contactWith: "toString", outcome: "reached" }, { action: "resolve", resolution: "safe" }, { action: "note", note: "x", followUpOn: "tomorrow" }]) {
+  for (const body of [{}, { action: "delete" }, { action: "note", note: " " }, { action: "contact", contactWith: "student" }, { action: "contact", contactWith: "toString", outcome: "reached" }, { action: "resolve", resolution: "safe" }]) {
     assert.ok("error" in parseAlertUpdate(body), JSON.stringify(body));
   }
-  assert.deepEqual(parseAlertUpdate({ action: "contact", contactWith: "guardian", outcome: "no_answer", note: "", followUpOn: "2026-12-30" }), { update: { action: "contact", contactWith: "guardian", outcome: "no_answer", note: "", followUpOn: "2026-12-30" } });
+  assert.deepEqual(parseAlertUpdate({ action: "contact", contactWith: "guardian", outcome: "no_answer", note: "" }), { update: { action: "contact", contactWith: "guardian", outcome: "no_answer", note: "" } });
 });
 
 const row = (day: string, score: number, period: "morning" | "evening" = "morning"): MoodCheckin => ({ checkin_date: day, period, mood_score: score, mood_label: null, submitted_at: day });

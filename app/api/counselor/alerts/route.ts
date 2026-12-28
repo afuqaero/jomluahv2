@@ -43,7 +43,6 @@ export async function PATCH(request: Request) {
     p_outcome: update.action === "contact" ? update.outcome : null,
     p_note: "note" in update ? update.note : null,
     p_resolution: update.action === "resolve" ? update.resolution : null,
-    p_follow_up_on: "followUpOn" in update ? update.followUpOn : null,
   });
   if (error) {
     const message = error.message || "";
