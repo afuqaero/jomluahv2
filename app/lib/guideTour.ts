@@ -90,10 +90,10 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "send", topic: "chat", pose: "write", on: "/chat", answered: true, target: [guide("composer")], say: "**Tulis cerita awak**, lepas tu tekan **butang bulat ↑**.", cheer: "Bagus! Macam itulah cara **berbual dengan saya**." },
   { id: "attach", topic: "chat", pose: "read", on: "/chat", target: openPicker, say: "**Diari dalam chat**: tekan **Journal**, pilih satu diari. Saya baca dan **petik ayat awak** bawah jawapan." },
   { id: "save-chat", topic: "chat", pose: "write", on: "/chat", target: [guide("save-chat")], say: "Cerita dalam chat boleh jadi **diari**. Tekan **Save to journal** di atas, baca dulu, baru simpan." },
-  { id: "memory", topic: "chat", pose: "idea", on: "/chat", target: [guide("settings"), guide("composer")], say: "**Save to memory**: tulis **ingat, saya suka jawapan pendek** dan saya akan ingat. Tengok atau padam di **Settings**." },
+  { id: "memory", topic: "chat", pose: "idea", on: "/chat", target: [guide("settings"), guide("composer")], say: "**Save to memory**: tulis **ingat, saya suka jawapan pendek** dan saya akan ingat. Di **Settings** ada **ringkasan memori** dan **My details** awak." },
   { id: "safety", topic: "chat", pose: "care", on: "/chat", target: [guide("safety")], say: "Kalau AI kesan awak **dalam bahaya**, kaunselor boleh dapat amaran. Kecemasan? Telefon **999** atau Talian Kasih **15999**." },
 
-  { id: "diary", topic: "journal", on: "/journal", target: [guide("diary-add"), guide("day-card")], say: "Nak tulis? Tekan **+** pada hari ini, **pilih mood**, lepas tu tulis." },
+  { id: "diary", topic: "journal", on: "/journal", target: [guide("diary-add"), guide("day-card")], say: "Nak tulis? Tekan **+** atau **Write a diary** pada hari ini, **pilih mood**, lepas tu tulis." },
   { id: "entries", topic: "journal", on: "/journal", target: [guide("entries")], say: "Setiap muka ialah **satu hari**. Tekan untuk baca. Muka **bergaris putus-putus** maksudnya mood saja." },
   { id: "mood-line", topic: "journal", on: "/journal", target: [guide("mood-line")], say: "Garisan **naik** bila happy, **turun** bila sad. Mood sama, garisan **rata**." },
   { id: "entry-search", topic: "journal", on: "/journal", target: [guide("entry-search")], say: "**Cari diari lama** di sini." },
@@ -102,12 +102,13 @@ export const GUIDE_STEPS: GuideStep[] = [
   { id: "throwback", topic: "memories", on: "/memories", optional: true, target: [guide("throwback")], say: "**Read all of it** untuk baca penuh, **Chat about this** untuk borak." },
   { id: "look-back", topic: "memories", on: "/memories", optional: true, hand: "button", target: [guide("look-back")], say: "Nak tengok **lebih banyak**? Tekan satu folder." },
 
-  { id: "week-bars", topic: "analysis", on: "/moodanalysis", target: [guide("week-bars")], say: "Ini **mood minggu ni**. Satu tabung satu hari." },
+  { id: "week-bars", topic: "analysis", on: "/moodanalysis", target: [guide("week-bars")], say: "Ini **mood minggu ni**, termasuk mood dari chat. **Tekan hari** untuk baca diarinya." },
   { id: "mood-period", topic: "analysis", on: "/moodanalysis", target: [guide("mood-period")], hand: 'button[aria-pressed="false"]', say: "Tukar jangka masa di sini: **4 atau 12 minggu**." },
   { id: "mood-pattern", topic: "analysis", on: "/moodanalysis", optional: true, hover: true, target: [guide("mood-pattern")], say: "Kad ni tunjuk **corak** awak. Ia **bukan diagnosis**." },
+  { id: "mood-write", topic: "analysis", on: "/moodanalysis", optional: true, target: [guide("mood-write")], say: "Belum tulis hari ini? Tekan **Write today**." },
 
   { id: "notebook", topic: "ideas", on: "/ideaboard", optional: true, target: [".ib-choices button", guide("new-notebook")], say: "Tekan **+** untuk buat folder **idea** atau **to-do**." },
-  { id: "folder-open", topic: "ideas", on: "/ideaboard", optional: true, target: [guide("folder-journal"), guide("folder-todo"), guide("board-empty")], say: "**Tekan folder** untuk buka. Dalamnya awak boleh **tambah, ubah** atau tanda siap." },
+  { id: "folder-open", topic: "ideas", on: "/ideaboard", optional: true, target: [guide("folder-journal"), guide("folder-todo"), guide("board-empty")], say: "**Tekan folder** untuk buka. Dalamnya, **New Note** tambah idea, dan **kotak** untuk tugas yang siap." },
   { id: "idea-search", topic: "ideas", on: "/ideaboard", optional: true, target: [guide("idea-search")], say: "**Cari** folder, idea atau tugas di sini." },
 ];
 
